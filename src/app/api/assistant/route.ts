@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireNeonEditor } from "@/lib/neon/auth";
 import { queryNeon, withNeonTransaction } from "@/lib/neon/server";
-import { createOpenAIResponse, getOpenAIConfig, type AssistantTurn } from "@/lib/openai";
-import { getRepositoryFile, requireWorkspaceRepository } from "@/lib/github";
+import { AssistantError, createOpenAIResponse, getOpenAIConfig, type AssistantTurn } from "@/lib/openai";
+import { getRepositoryFile, GitHubWorkspaceError, requireWorkspaceRepository } from "@/lib/github";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -98,7 +98,8 @@ function assistantInstructions(displayName: string, role: string) {
   return `คุณคือ LCS Assistant ผู้ช่วยภายในทีม Limit Code Studio
 - ตอบภาษาไทยธรรมชาติ กระชับ ชัดเจน เว้นแต่ผู้ใช้ขอภาษาอื่น
 - ผู้ถามคือ ${displayName} (${role})
-- ช่วยอ่าน อธิบาย ตรวจ และสรุปโค้ดกับข้อมูลงานที่ได้รับเท่านั้น
+- ช่วยอ่าน อธิบาย ตรวจ และสรุปจากข้อความกับไฟล์ที่ผู้ใช้ส่งมาเท่านั้น
+- คุณมองไม่เห็นงาน แชท การเงิน หรือข้อมูลลูกค้าในระบบ ถ้าถูกถาม ให้บอกตรงๆ แล้วขอให้ผู้ใช้วางข้อมูลมาในข้อความ
 - ถ้าไม่พบหลักฐานในบริบท ให้บอกว่าไม่พบ ห้ามเดาไฟล์ ฟังก์ชัน สถานะงาน หรือผลการ deploy
 - เมื่ออ้างโค้ด ให้ระบุชื่อไฟล์และจุดที่เกี่ยวข้อง
 - ห้ามอ้างว่าคุณได้แก้โค้ด merge หรือ deploy เพราะห้องนี้เป็น read-only
@@ -107,9 +108,9 @@ function assistantInstructions(displayName: string, role: string) {
 
 function apiError(error: unknown) {
   console.error("[assistant]", error);
-  const message = error instanceof Error ? error.message : "เรียกผู้ช่วย AI ไม่สำเร็จ";
-  const expected = /ยังไม่ได้ตั้งค่า|Repository|ไฟล์|GitHub|OpenAI|ใหญ่เกิน|ถูกซ่อน|ไม่ถูกต้อง/.test(message);
-  return NextResponse.json({ error: message }, { status: expected ? 400 : 500 });
+  if (error instanceof AssistantError) return NextResponse.json({ error: error.message }, { status: error.status });
+  if (error instanceof GitHubWorkspaceError) return NextResponse.json({ error: error.message }, { status: error.status });
+  return NextResponse.json({ error: "ใช้ผู้ช่วยไม่ได้ชั่วคราว ลองอีกครั้ง" }, { status: 500 });
 }
 
 export async function GET(request: Request) {
@@ -156,6 +157,7 @@ export async function POST(request: Request) {
     await ensureSchema();
     const body = (await request.json()) as {
       action?: unknown;
+      id?: unknown;
       conversationId?: unknown;
       content?: unknown;
       repository?: unknown;
@@ -195,6 +197,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "ข้อความต้องมีความยาว 1–8,000 ตัวอักษร" }, { status: 400 });
     }
 
+    const { key } = getOpenAIConfig();
+    if (!key) throw new AssistantError("ผู้ช่วยยังไม่พร้อมใช้ แจ้งแอดมินให้ตั้งค่า AI ก่อน", 503);
+    const messageId = typeof body.id === "string" ? body.id : crypto.randomUUID();
+    if (!UUID_RE.test(messageId)) return NextResponse.json({ error: "รหัสข้อความไม่ถูกต้อง" }, { status: 400 });
+    // ครั้งก่อนตอบสำเร็จแต่คำตอบหายระหว่างทาง คืนของเดิม ไม่ถาม AI ซ้ำ
+    const saved = await queryNeon<MessageRow>(`
+      SELECT m.id, m.conversation_id, m.role, m.content, m.model, m.context_files, m.created_at
+      FROM public.ai_messages asked
+      JOIN public.ai_conversations c ON c.id = asked.conversation_id AND c.created_by = $2 AND c.archived_at IS NULL
+      JOIN public.ai_messages m ON m.conversation_id = asked.conversation_id AND m.created_at >= asked.created_at
+      WHERE asked.id = $1 ORDER BY m.created_at LIMIT 2
+    `, [messageId, auth.context.userId]);
+    if (saved.rows.length) {
+      return NextResponse.json({ conversationId: saved.rows[0].conversation_id, messages: saved.rows });
+    }
+
     let conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
     if (conversationId && !UUID_RE.test(conversationId)) {
       return NextResponse.json({ error: "รหัสบทสนทนาไม่ถูกต้อง" }, { status: 400 });
@@ -202,22 +220,15 @@ export async function POST(request: Request) {
     const context = await loadContext(Array.isArray(body.contextFiles) ? body.contextFiles : []);
     const contextMetadata = context.map(({ repository, path, ref }) => ({ repository, path, ref }));
 
-    if (!conversationId) {
-      const repository = context[0]?.repository ?? null;
-      const { rows } = await queryNeon<{ id: string }>(`
-        INSERT INTO public.ai_conversations (created_by, title, repository)
-        VALUES ($1, $2, $3) RETURNING id
-      `, [auth.context.userId, cleanTitle(content), repository]);
-      conversationId = rows[0].id;
+    if (conversationId) {
+      const owned = await queryNeon<{ id: string }>(`
+        SELECT id FROM public.ai_conversations
+        WHERE id = $1 AND created_by = $2 AND archived_at IS NULL
+      `, [conversationId, auth.context.userId]);
+      if (!owned.rows[0]) return NextResponse.json({ error: "ไม่พบบทสนทนา" }, { status: 404 });
     }
 
-    const owned = await queryNeon<{ id: string }>(`
-      SELECT id FROM public.ai_conversations
-      WHERE id = $1 AND created_by = $2 AND archived_at IS NULL
-    `, [conversationId, auth.context.userId]);
-    if (!owned.rows[0]) return NextResponse.json({ error: "ไม่พบบทสนทนา" }, { status: 404 });
-
-    const history = await queryNeon<{ role: "user" | "assistant"; content: string }>(`
+    const history = !conversationId ? { rows: [] } : await queryNeon<{ role: "user" | "assistant"; content: string }>(`
       SELECT role, content FROM public.ai_messages
       WHERE conversation_id = $1
       ORDER BY created_at DESC LIMIT 18
@@ -233,21 +244,28 @@ export async function POST(request: Request) {
       { role: "user", content: `${content}${contextBlock}` },
     ];
 
-    const userMessage = await queryNeon<MessageRow>(`
-      INSERT INTO public.ai_messages (conversation_id, role, content, context_files)
-      VALUES ($1, 'user', $2, $3::jsonb)
-      RETURNING id, conversation_id, role, content, model, context_files, created_at
-    `, [conversationId, content, JSON.stringify(contextMetadata)]);
-
     const result = await createOpenAIResponse(turns, {
       instructions: assistantInstructions(auth.context.profile.display_name, auth.context.profile.role),
       maxOutputTokens: 4096,
     });
 
-    const assistantMessage = await withNeonTransaction(async (client) => {
+    // บันทึกคำถามพร้อมคำตอบ ถ้า AI ล้มจะไม่มีคำถามค้างหรือบทสนทนาซ้ำ
+    const messages = await withNeonTransaction(async (client) => {
+      if (!conversationId) {
+        const { rows } = await client.query<{ id: string }>(`
+          INSERT INTO public.ai_conversations (created_by, title, repository)
+          VALUES ($1, $2, $3) RETURNING id
+        `, [auth.context.userId, cleanTitle(content), context[0]?.repository ?? null]);
+        conversationId = rows[0].id;
+      }
+      const asked = await client.query<MessageRow>(`
+        INSERT INTO public.ai_messages (id, conversation_id, role, content, context_files, created_at)
+        VALUES ($1, $2, 'user', $3, $4::jsonb, clock_timestamp())
+        RETURNING id, conversation_id, role, content, model, context_files, created_at
+      `, [messageId, conversationId, content, JSON.stringify(contextMetadata)]);
       const inserted = await client.query<MessageRow>(`
-        INSERT INTO public.ai_messages (conversation_id, role, content, model)
-        VALUES ($1, 'assistant', $2, $3)
+        INSERT INTO public.ai_messages (conversation_id, role, content, model, created_at)
+        VALUES ($1, 'assistant', $2, $3, clock_timestamp())
         RETURNING id, conversation_id, role, content, model, context_files, created_at
       `, [conversationId, result.text, result.model]);
       await client.query(`
@@ -257,12 +275,12 @@ export async function POST(request: Request) {
             repository = COALESCE(repository, $3)
         WHERE id = $1
       `, [conversationId, cleanTitle(content), context[0]?.repository ?? null]);
-      return inserted.rows[0];
+      return [asked.rows[0], inserted.rows[0]];
     });
 
     return NextResponse.json({
       conversationId,
-      messages: [userMessage.rows[0], assistantMessage],
+      messages,
       model: result.model,
       usage: result.usage,
     }, { status: 201 });

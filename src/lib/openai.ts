@@ -12,6 +12,11 @@ type OpenAIResponsePayload = {
   usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number };
 };
 
+/** ข้อความที่แสดงให้ผู้ใช้เห็นได้ */
+export class AssistantError extends Error {
+  constructor(message: string, readonly status = 502) { super(message); }
+}
+
 export type AssistantTurn = { role: "user" | "assistant"; content: string };
 
 export function getOpenAIConfig() {
@@ -37,7 +42,7 @@ export async function createOpenAIResponse(
   options: { instructions: string; maxOutputTokens?: number },
 ) {
   const { key, model } = getOpenAIConfig();
-  if (!key) throw new Error("ยังไม่ได้ตั้งค่า OPENAI_API_KEY");
+  if (!key) throw new AssistantError("ผู้ช่วยยังไม่พร้อมใช้ แจ้งแอดมินให้ตั้งค่า AI ก่อน", 503);
 
   const response = await fetch(OPENAI_RESPONSES_URL, {
     method: "POST",
@@ -53,16 +58,21 @@ export async function createOpenAIResponse(
       max_output_tokens: options.maxOutputTokens ?? 4096,
     }),
     signal: AbortSignal.timeout(55_000),
+  }).catch((cause) => {
+    console.error("[openai]", cause);
+    throw new AssistantError("AI ตอบช้าเกินไปหรือเชื่อมต่อไม่ได้ ลองถามอีกครั้ง หรือถามให้สั้นลง", 504);
   });
 
   const payload = (await response.json().catch(() => ({}))) as OpenAIResponsePayload;
   if (!response.ok) {
-    const message = payload.error?.message || `OpenAI ตอบกลับด้วยสถานะ ${response.status}`;
-    throw new Error(message);
+    console.error("[openai]", response.status, payload.error?.message);
+    if (response.status === 429) throw new AssistantError("มีการใช้ AI มากเกินไปในช่วงนี้ รอสักครู่แล้วลองอีกครั้ง", 503);
+    if (response.status === 401 || response.status === 403) throw new AssistantError("ผู้ช่วยยังใช้ไม่ได้ แจ้งแอดมินให้ตรวจการตั้งค่า AI", 503);
+    throw new AssistantError("AI ตอบไม่สำเร็จ ลองอีกครั้ง");
   }
 
   const text = outputText(payload);
-  if (!text) throw new Error("OpenAI ไม่ได้ส่งข้อความกลับมา");
+  if (!text) throw new AssistantError("AI ไม่ได้ส่งคำตอบกลับมา ลองถามอีกครั้ง");
   return {
     id: payload.id ?? null,
     text,
