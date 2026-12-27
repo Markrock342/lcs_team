@@ -143,10 +143,10 @@ test("ส่งแจ้งเตือนตัดลิงก์ภายน�
 test("คนที่ไม่ใช่แอดมินแก้โปรเจกต์โดยไม่เขียนช่อง repo ทับ", async () => {
   const { loaded, calls } = route("neon/clients", "pm", () => [{ id: other, repo_url: null }]);
   await loaded.PATCH(request({ id: other, name: "ใหม่" }, "", "PATCH"));
-  const update = calls.find((call) => call.sql.includes("UPDATE"))!;
+  const update = calls.find((call) => call.sql.startsWith("UPDATE"))!;
   assert.doesNotMatch(update.sql, /repo_url/);
-  assert.equal(update.params.at(-1), other);
-  assert.match(update.sql, new RegExp(`id = \\$${update.params.length}\\b`));
+  assert.equal(update.params[0], other);
+  assert.match(update.sql, /id = \$1\b/);
 });
 
 test("เตือนงานค้างได้แม้ DB คืนเวลาเป็น Date และลิงก์เปิดงานนั้น", () => {

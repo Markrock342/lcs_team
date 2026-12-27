@@ -22,12 +22,15 @@ export function loadSource(path: string, mocks: Record<string, unknown>, globals
 /** โมดูลที่ไม่แตะเครือข่ายหรือ DB ใช้ของจริงในเทสได้ */
 export function pureModules(): Record<string, unknown> {
     const permissions = loadSource("src/lib/permissions.ts", {});
+    const githubUrl = loadSource("src/lib/github-url.ts", {});
     return {
         "@/lib/permissions": permissions,
         "@/lib/neon/columns": loadSource("src/lib/neon/columns.ts", { "@/lib/permissions": permissions }),
         "@/lib/internal-link": loadSource("src/lib/internal-link.ts", {}),
         "@/lib/neon/normalize": loadSource("src/lib/neon/normalize.ts", {}),
         "@/lib/tasks/payload": loadSource("src/lib/tasks/payload.ts", { "@/lib/task-schedule": loadSource("src/lib/task-schedule.ts", {}) }),
+        "@/lib/github-url": githubUrl,
+        "@/lib/clients/payload": loadSource("src/lib/clients/payload.ts", { "@/lib/github-url": githubUrl }),
         "@/lib/thai-date": loadSource("src/lib/thai-date.ts", {}),
     };
 }
