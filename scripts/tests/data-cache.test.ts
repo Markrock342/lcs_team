@@ -42,6 +42,25 @@ test("แจ้งแคชเฉพาะเมื่อเขียนสำ�
   assert.deepEqual(events, ["write /api/neon/tasks", "signed-out"]);
 });
 
+test("อ่านที่เริ่มก่อนบันทึกได้ข้อมูลเก่า หลังบันทึกต้องอ่านใหม่", async () => {
+  const waiting: (() => void)[] = [];
+  let reads = 0;
+  const { neonRequest } = loadSource("src/lib/neon/client.ts", {}, {
+    fetch: async (_: string, init?: RequestInit) => {
+      if (init?.method === "PATCH") return Response.json({ ok: true });
+      reads += 1;
+      const mine = reads;
+      if (mine === 1) await new Promise<void>((done) => waiting.push(done));
+      return Response.json({ mine });
+    },
+  });
+  const old = neonRequest("/api/a");
+  await neonRequest("/api/a", { method: "PATCH" });
+  assert.deepEqual(await neonRequest("/api/a"), { mine: 2 });
+  waiting[0]();
+  await old;
+});
+
 test("คำขออ่านเดียวกันที่ยังไม่เสร็จยิงครั้งเดียว", async () => {
   let calls = 0;
   const { neonRequest } = loadSource("src/lib/neon/client.ts", {}, { fetch: async () => { calls += 1; return Response.json({ calls }); } });

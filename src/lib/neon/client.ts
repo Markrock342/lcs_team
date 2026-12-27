@@ -48,6 +48,8 @@ export function neonRequest<T>(input: string, init?: RequestInit): Promise<T> {
   const method = (init?.method ?? "GET").toUpperCase();
   if (method !== "GET") {
     return executeNeonRequest<T>(input, init).then((result) => {
+      // คำขออ่านที่เริ่มก่อนการเขียนได้ข้อมูลเก่า ห้ามใช้ต่อ
+      inFlightGetRequests.clear();
       hooks.onWrite?.(input, init?.body);
       return result;
     });
