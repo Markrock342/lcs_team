@@ -110,16 +110,3 @@ export function getTaskCountdown(task: {
 
   return { label: "ยังไม่กำหนดวัน", tone: "muted" };
 }
-
-/** ถ้าถึงวันเริ่มแล้วและยัง pending → ควรเป็น in_progress */
-export function suggestedStatusOnSave(
-  startDate: string | null | undefined,
-  currentStatus: string
-): string {
-  if (!startDate || currentStatus === "done") return currentStatus;
-  const today = format(new Date(), "yyyy-MM-dd");
-  if (startDate <= today && currentStatus === "pending") {
-    return "in_progress";
-  }
-  return currentStatus;
-}

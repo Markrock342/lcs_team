@@ -195,14 +195,3 @@ export const CLIENT_LINK_FIELDS = [
   { key: "docs_url", label: "Docs / Notion", placeholder: "https://notion.so/..." },
   { key: "drive_url", label: "Google Drive", placeholder: "https://drive.google.com/..." },
 ] as const;
-
-export const TASK_BAR_COLORS = [
-  { bg: "bg-[var(--timeline-blue-bg)]", text: "text-[var(--timeline-blue-fg)]", border: "border-[var(--timeline-blue-border)]" },
-  { bg: "bg-[var(--timeline-green-bg)]", text: "text-[var(--timeline-green-fg)]", border: "border-[var(--timeline-green-border)]" },
-  { bg: "bg-[var(--timeline-violet-bg)]", text: "text-[var(--timeline-violet-fg)]", border: "border-[var(--timeline-violet-border)]" },
-  { bg: "bg-[var(--timeline-orange-bg)]", text: "text-[var(--timeline-orange-fg)]", border: "border-[var(--timeline-orange-border)]" },
-  { bg: "bg-[var(--timeline-pink-bg)]", text: "text-[var(--timeline-pink-fg)]", border: "border-[var(--timeline-pink-border)]" },
-  { bg: "bg-[var(--timeline-amber-bg)]", text: "text-[var(--timeline-amber-fg)]", border: "border-[var(--timeline-amber-border)]" },
-  { bg: "bg-[var(--timeline-blue-bg)]", text: "text-[var(--timeline-blue-fg)]", border: "border-[var(--timeline-blue-border)]" },
-  { bg: "bg-[var(--timeline-pink-bg)]", text: "text-[var(--timeline-pink-fg)]", border: "border-[var(--timeline-pink-border)]" },
-];
