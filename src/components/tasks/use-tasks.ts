@@ -75,7 +75,7 @@ export function useTasks(enabled = true) {
     if (to === "done") void notifyTaskCompleted(task).catch(() => undefined);
     toast(`${task.title} → ${columnOf(to).label}`, async () => {
       await save({ ...task, status: to }, { status: task.status });
-    });
+    }, task.id);
   }
 
   function remove(task: Task) {
@@ -83,7 +83,7 @@ export function useTasks(enabled = true) {
     scheduleDelete(task.id, (message) => toast(message));
     toast(children ? `ลบ "${task.title}" และงานย่อย ${children} งานแล้ว` : `ลบ "${task.title}" แล้ว`, () => {
       if (!cancelDelete(task.id)) toast("เลิกทำไม่ทัน งานถูกลบไปแล้ว");
-    });
+    }, task.id);
   }
 
   /** คืนงานที่สร้าง หรือโยน error ให้ฟอร์มแสดง */

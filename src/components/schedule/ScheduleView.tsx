@@ -38,6 +38,14 @@ export function ScheduleView() {
   const undated = open.filter((task) => !taskRange(task));
   const days = agenda(open, month);
   const dayTasks = day ? open.filter((task) => { const range = taskRange(task); return range && range.start <= day && range.end >= day; }) : [];
+  const past = days.filter((group) => group.day < today);
+  const upcoming = days.filter((group) => group.day >= today);
+  const daySection = (group: (typeof days)[number]) => (
+    <section key={group.day} aria-label={DAY_NAME.format(asDate(group.day))} className="space-y-2">
+      <h2 className={`text-sm font-semibold ${group.day === today ? "text-accent" : group.day < today ? "text-(--status-red-fg)" : "text-muted"}`}>{group.day === today && "วันนี้ · "}{DAY_NAME.format(asDate(group.day))}</h2>
+      <ul className="space-y-2">{group.tasks.map((task) => <TaskRow key={task.id} task={task} {...rowActions} />)}</ul>
+    </section>
+  );
   const people = workloads(api.tasks, api.people.map((item) => item.id), today).filter((row) => row.id !== null || row.open.length);
   const busiest = Math.max(1, ...people.map((row) => row.open.length));
 
@@ -74,12 +82,14 @@ export function ScheduleView() {
       <>
         <div className="max-md:hidden"><MonthCalendar month={month} tasks={open} today={today} onOpen={panel.open} onDay={setDay} /></div>
         <div className="space-y-4 md:hidden">
-          {days.map((group) => (
-            <section key={group.day} aria-label={DAY_NAME.format(asDate(group.day))} className="space-y-2">
-              <h2 className={`text-sm font-semibold ${group.day === today ? "text-accent" : group.day < today ? "text-(--status-red-fg)" : "text-muted"}`}>{group.day === today && "วันนี้ · "}{DAY_NAME.format(asDate(group.day))}</h2>
-              <ul className="space-y-2">{group.tasks.map((task) => <TaskRow key={task.id} task={task} {...rowActions} />)}</ul>
-            </section>
-          ))}
+          {/* ใช้บนมือถือ: เปิดมาเจอวันนี้ก่อน ของที่ผ่านมาแล้วพับไว้ */}
+          {past.length > 0 && (
+            <details className="ticket-card group" open={!upcoming.length}>
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 font-medium text-(--status-red-fg)">ค้างจากก่อนวันนี้ {past.reduce((sum, group) => sum + group.tasks.length, 0)} งาน<ChevronRight size={18} aria-hidden className="text-muted transition-transform group-open:rotate-90" /></summary>
+              <div className="space-y-4 border-t border-border p-3">{past.map(daySection)}</div>
+            </details>
+          )}
+          {upcoming.map(daySection)}
           {!days.length && <EmptyState icon={<CalendarDays size={26} />} title="เดือนนี้ไม่มีงานที่มีกำหนด" description="ใส่กำหนดส่งในงาน แล้วงานจะขึ้นที่นี่" />}
         </div>
         {undated.length > 0 && (

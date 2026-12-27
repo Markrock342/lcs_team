@@ -5,6 +5,8 @@ import { Button, Modal } from "@/components/ui";
 
 type Toast = {
   id: string;
+  /** เรื่องเดียวกันเหลือข้อความล่าสุดอันเดียว ปุ่มเลิกทำอันเก่าจะได้ไม่ค้าง */
+  topic?: string;
   message: string;
   undo?: () => void | Promise<void>;
 };
@@ -23,7 +25,7 @@ type ConfirmRequest = ConfirmOptions & {
 type FeedbackValue = {
   saving: boolean;
   setSaving: (value: boolean) => void;
-  toast: (message: string, undo?: () => void | Promise<void>) => void;
+  toast: (message: string, undo?: () => void | Promise<void>, topic?: string) => void;
   confirm: (options: ConfirmOptions) => Promise<boolean>;
 };
 
@@ -39,9 +41,9 @@ export function ActionFeedbackProvider({ children }: { children: React.ReactNode
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
 
-  const toast = useCallback((message: string, undo?: () => void | Promise<void>) => {
+  const toast = useCallback((message: string, undo?: () => void | Promise<void>, topic?: string) => {
     const id = crypto.randomUUID();
-    setToasts((prev) => [...prev, { id, message, undo }].slice(-3));
+    setToasts((prev) => [...prev.filter((item) => !topic || item.topic !== topic), { id, message, undo, topic }].slice(-3));
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((item) => item.id !== id));
     }, undo ? 8000 : 5000);
@@ -87,7 +89,7 @@ export function ActionFeedbackProvider({ children }: { children: React.ReactNode
           </Button>
         </div>
       </Modal>
-      <div className="pointer-events-none fixed inset-x-4 bottom-[5.5rem] z-[60] flex flex-col gap-2 lg:inset-x-auto lg:right-4 lg:bottom-6 lg:w-[min(100%-2rem,22rem)]">
+      <div className="pointer-events-none fixed inset-x-4 bottom-[5.5rem] z-[60] flex flex-col gap-2 lg:inset-x-auto lg:right-4 lg:bottom-28 lg:w-[min(100%-2rem,22rem)]">
         {saving && (
           <div className="pointer-events-auto rounded-xl bg-card px-4 py-3 text-sm shadow-(--shadow-float)">
             กำลังบันทึก...
