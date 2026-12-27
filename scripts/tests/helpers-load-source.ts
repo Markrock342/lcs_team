@@ -32,5 +32,6 @@ export function pureModules(): Record<string, unknown> {
         "@/lib/github-url": githubUrl,
         "@/lib/clients/payload": loadSource("src/lib/clients/payload.ts", { "@/lib/github-url": githubUrl }),
         "@/lib/thai-date": loadSource("src/lib/thai-date.ts", {}),
+        "@/lib/chat/payload": loadSource("src/lib/chat/payload.ts", {}),
     };
 }
