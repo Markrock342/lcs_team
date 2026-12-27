@@ -63,7 +63,7 @@ export function useData<T>(key: string | null, options: Options = {}) {
     focusThrottleInterval: 15_000,
     refreshInterval: options.refreshMs ?? 0,
     errorRetryCount: 2,
-    shouldRetryOnError: (cause: Error) => !(cause instanceof NeonRequestError) || cause.status >= 500,
+    shouldRetryOnError: (cause: Error) => !(cause instanceof NeonRequestError) || cause.status === 0 || cause.status >= 500,
     onSuccess: () => setSettled(true),
     onError: () => setSettled(true),
   });

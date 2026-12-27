@@ -20,8 +20,18 @@ export function setNeonHooks(next: NeonHooks) {
   hooks = next;
 }
 
+/** เบราว์เซอร์แจ้งเน็ตหลุดเป็นภาษาอังกฤษ แปลงเป็นข้อความที่ผู้ใช้ทำต่อได้ */
+async function send(input: string, init: RequestInit) {
+  try {
+    return await fetch(input, init);
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    throw new NeonRequestError("เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง", 0);
+  }
+}
+
 async function executeNeonRequest<T>(input: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(input, {
+  const response = await send(input, {
     ...init,
     headers: {
       "Content-Type": "application/json",
