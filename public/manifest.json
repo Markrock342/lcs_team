@@ -3,7 +3,7 @@
   "name": "Limit Code Studio",
   "short_name": "LCS",
   "description": "ระบบจัดการทีม Limit Code Studio",
-  "start_url": "/dashboard",
+  "start_url": "/today",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -18,6 +18,6 @@
   "shortcuts": [
     { "name": "งาน", "url": "/tasks", "icons": [{ "src": "/logo.png", "sizes": "96x96" }] },
     { "name": "แชททีม", "url": "/chat", "icons": [{ "src": "/logo.png", "sizes": "96x96" }] },
-    { "name": "ลูกค้า", "url": "/clients", "icons": [{ "src": "/logo.png", "sizes": "96x96" }] }
+    { "name": "โปรเจกต์", "url": "/clients", "icons": [{ "src": "/logo.png", "sizes": "96x96" }] }
   ]
 }

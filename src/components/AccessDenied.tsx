@@ -5,7 +5,7 @@ import { Lock } from "lucide-react";
 
 export function AccessDenied({
   title = "ไม่มีสิทธิ์เข้าถึง",
-  message = "หน้านี้จำกัดเฉพาะสมาชิกทีม — บัญชี Guest ดูได้เฉพาะงานและแชท",
+  message = "บัญชีของคุณยังเปิดหน้านี้ไม่ได้ ถ้าต้องใช้ให้ขอสิทธิ์จากผู้ดูแล",
 }: {
   title?: string;
   message?: string;
@@ -18,10 +18,10 @@ export function AccessDenied({
       <h2 className="text-lg font-semibold mb-1">{title}</h2>
       <p className="text-sm text-muted max-w-sm">{message}</p>
       <Link
-        href="/dashboard"
+        href="/today"
         className="mt-6 px-4 py-2 rounded-xl bg-accent/15 text-accent text-sm font-medium hover:bg-accent/25 transition-colors"
       >
-        กลับหน้าภาพรวม
+        กลับไปหน้าวันนี้
       </Link>
     </div>
   );

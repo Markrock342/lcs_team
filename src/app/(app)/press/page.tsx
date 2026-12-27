@@ -25,14 +25,13 @@ export default function PressPage() {
   return (
     <PageShell width="wide">
       <Link
-        href="/dashboard"
+        href="/today"
         className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
       >
-        <ArrowLeft size={16} aria-hidden="true" /> กลับไปภาพรวม
+        <ArrowLeft size={16} aria-hidden="true" /> กลับไปหน้าวันนี้
       </Link>
 
       <PageHeader
-        kicker="บริษัท · ข่าวและสื่อ"
         title="สื่อพูดถึง Limit Code Studio"
         description="รวมเรื่องราวและมุมมองจากสื่อภายนอก พร้อมลิงก์กลับไปยังแหล่งข่าวต้นฉบับ"
       />

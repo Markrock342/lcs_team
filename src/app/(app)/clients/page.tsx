@@ -341,7 +341,7 @@ export default function ClientsPage() {
   return (
     <PageShell width="wide">
       <PageHeader
-        title="ลูกค้า"
+        title="โปรเจกต์"
         description={
           canEdit ? undefined : "โหมดดูอย่างเดียว (Guest)"
         }

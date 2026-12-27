@@ -85,7 +85,7 @@ export default function NotificationsPage() {
   return (
     <PageShell width="medium">
       <PageHeader
-        title="ศูนย์แจ้งเตือน"
+        title="การแจ้งเตือน"
         description={
           unread > 0 ? `ยังไม่ได้อ่าน ${unread} รายการ` : "อ่านครบแล้ว"
         }

@@ -15,8 +15,8 @@ if (IS_LOCAL) {
     );
   });
 } else {
-  const CACHE = "lcs-v3";
-  const PRECACHE = ["/manifest.json", "/logo.png"];
+  const CACHE = "lcs-v4";
+  const PRECACHE = ["/manifest.json", "/logo.png", "/offline.html"];
 
   self.addEventListener("install", (event) => {
     event.waitUntil(
@@ -57,7 +57,7 @@ if (IS_LOCAL) {
     if (event.request.mode !== "navigate") return;
 
     event.respondWith(
-      fetch(event.request).catch(() => caches.match("/dashboard"))
+      fetch(event.request).catch(() => caches.match("/offline.html"))
     );
   });
 

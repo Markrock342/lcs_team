@@ -91,7 +91,7 @@ export function NotificationBell() {
       {open && (
         <div className="fixed inset-x-3 top-[calc(3.75rem+env(safe-area-inset-top))] z-50 overflow-hidden rounded-xl border border-border bg-card shadow-(--shadow-float) lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:w-96">
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <div><p className="font-semibold text-sm">ศูนย์แจ้งเตือน</p><p className="mt-0.5 text-xs text-muted">{loading ? "กำลังเชื่อมต่อ…" : error ? "รอเชื่อมต่อใหม่" : "อัปเดตอัตโนมัติ"}</p></div>
+            <div><p className="font-semibold text-sm">การแจ้งเตือน</p><p className="mt-0.5 text-xs text-muted">{loading ? "กำลังเชื่อมต่อ…" : error ? "รอเชื่อมต่อใหม่" : "อัปเดตอัตโนมัติ"}</p></div>
             {count > 0 && (
               <button
                 type="button"

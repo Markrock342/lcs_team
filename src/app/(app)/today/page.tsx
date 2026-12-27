@@ -32,7 +32,7 @@ export default function TodayPage() {
   return (
     <PageShell>
       <PageHeader
-        title="วันนี้ต้องทำอะไร"
+        title="วันนี้"
         description="งานใกล้ครบ นัดขาย ใบแจ้งหนี้ และข้อความที่ต้องตอบ รวมไว้หน้าเดียว"
       />
       <Card>
