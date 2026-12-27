@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, parseISO, startOfDay } from "date-fns";
 import type { NotificationPayload } from "@/lib/notification-server";
+import { thaiDay } from "@/lib/thai-date";
 import { formatTaskDate } from "@/lib/task-schedule";
 
 export type DeadlineReminderKind =
@@ -58,7 +59,7 @@ const REMINDER_COPY: Record<
 
 export function getDeadlineReminderKind(
   dueDate: string,
-  today = new Date()
+  today = parseISO(thaiDay())
 ): DeadlineReminderKind | null {
   const daysLeft = differenceInCalendarDays(
     startOfDay(parseISO(dueDate)),
@@ -76,12 +77,12 @@ export function getDeadlineReminderKind(
 
 export function getStalledReminderKind(
   task: TaskDeadlineRow,
-  today = new Date()
+  today = parseISO(thaiDay())
 ): "task_stalled" | null {
   if (task.status !== "in_progress" || !task.updated_at) return null;
   const daysSince = differenceInCalendarDays(
     startOfDay(today),
-    startOfDay(new Date(task.updated_at))
+    parseISO(thaiDay(new Date(task.updated_at)))
   );
   if (daysSince >= 7) return "task_stalled";
   return null;
@@ -126,7 +127,7 @@ function pushReminder(
 
 export function buildTaskDeadlineNotifications(
   tasks: TaskDeadlineRow[],
-  today = new Date()
+  today = parseISO(thaiDay())
 ): NotificationPayload[] {
   const items: NotificationPayload[] = [];
 

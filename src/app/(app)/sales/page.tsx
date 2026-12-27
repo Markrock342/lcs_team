@@ -1,5 +1,6 @@
 "use client";
 
+import { thaiDay } from "@/lib/thai-date";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -498,7 +499,7 @@ function SalesPageInner() {
     });
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = thaiDay();
   const followUps = useMemo(
     () =>
       [

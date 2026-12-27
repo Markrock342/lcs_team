@@ -1,3 +1,4 @@
+import { thaiDay } from "@/lib/thai-date";
 import { requireNeonPermission } from "@/lib/neon/auth";
 import { deliverNotifications } from "@/lib/notification-server";
 import { buildTaskDeadlineNotifications } from "@/lib/task-deadline-reminders";
@@ -21,14 +22,15 @@ export async function GET(request: Request) {
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
-  const today = startOfDay(new Date());
+  const todayKey = thaiDay();
+  const today = parseISO(todayKey);
   const { rows: tasks } = await queryNeon<{
     id: string; title: string; due_date: string; assigned_to: string | null;
     created_by: string | null; status: string; updated_at: Date;
   }>(`SELECT id, title, due_date, assigned_to, created_by, status, updated_at
       FROM public.tasks WHERE status <> 'done' AND due_date IS NOT NULL`);
 
-  const notifications = buildTaskDeadlineNotifications(tasks ?? []);
+  const notifications = buildTaskDeadlineNotifications(tasks ?? [], today);
 
   const { rows: invoices } = await queryNeon<{
     id: string; title: string; due_date: string | null; status: string;
@@ -45,7 +47,7 @@ export async function GET(request: Request) {
       title: days < 0 ? "ใบแจ้งหนี้เลยกำหนด" : "ใบแจ้งหนี้ใกล้ครบ",
       body: invoice.title,
       link: "/invoices",
-      sourceType: `${days < 0 ? "invoice_overdue" : "invoice_due"}:${today.toISOString().slice(0, 10)}`,
+      sourceType: `${days < 0 ? "invoice_overdue" : "invoice_due"}:${todayKey}`,
       sourceId: invoice.id,
       kind: "invoice",
     });
@@ -60,7 +62,7 @@ export async function GET(request: Request) {
 
   for (const prospect of prospects ?? []) {
     if (!prospect.owner_id || !prospect.updated_at) continue;
-    const idle = differenceInCalendarDays(today, startOfDay(new Date(prospect.updated_at)));
+    const idle = differenceInCalendarDays(today, parseISO(thaiDay(new Date(prospect.updated_at))));
     const due = prospect.next_follow_up
       ? differenceInCalendarDays(startOfDay(parseISO(prospect.next_follow_up)), today)
       : null;
@@ -70,7 +72,7 @@ export async function GET(request: Request) {
       title: due != null && due <= 0 ? "ถึงเวลานัดติดตาม" : "รายชื่อไม่มีความเคลื่อนไหว",
       body: prospect.name,
       link: `/sales?view=prospects&open=${prospect.id}`,
-      sourceType: `${due != null && due <= 0 ? "prospect_followup" : "prospect_stale"}:${today.toISOString().slice(0, 10)}`,
+      sourceType: `${due != null && due <= 0 ? "prospect_followup" : "prospect_stale"}:${todayKey}`,
       sourceId: prospect.id,
       kind: "sales",
     });

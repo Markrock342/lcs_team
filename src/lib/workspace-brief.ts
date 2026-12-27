@@ -1,5 +1,4 @@
-import { format } from "date-fns";
-import { th } from "date-fns/locale";
+import { shiftDay, thaiDay } from "@/lib/thai-date";
 import {
   CLIENT_STATUS_LABELS,
   PROSPECT_STATUS_LABELS,
@@ -60,8 +59,8 @@ export async function buildWorkspaceBriefPrompt(
   opts: { includeFinance: boolean; asker?: string; userId?: string }
 ) {
   const today = new Date();
-  const todayKey = today.toISOString().slice(0, 10);
-  const soonKey = new Date(today.getTime() + 3 * 86400000).toISOString().slice(0, 10);
+  const todayKey = thaiDay(today);
+  const soonKey = shiftDay(todayKey, 3);
 
   const [taskData, clientData, salesData, invoiceData, notifRes, ledgerRes] =
     await Promise.all([
@@ -118,7 +117,7 @@ export async function buildWorkspaceBriefPrompt(
   );
 
   const lines = [
-    `วันที่: ${format(today, "EEEE d MMMM yyyy", { locale: th })}`,
+    `วันที่: ${new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "full" }).format(today)}`,
     opts.asker ? `ผู้ถาม: ${opts.asker}` : "",
     "",
     "## งาน",

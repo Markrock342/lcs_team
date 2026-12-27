@@ -252,7 +252,7 @@ export function createLcsMcpServer(identity: McpIdentity) {
                  CASE WHEN c.id IS NULL THEN NULL ELSE jsonb_build_object('id', c.id, 'name', c.name) END AS project
           FROM public.tasks t LEFT JOIN public.clients c ON c.id = t.client_id
           WHERE t.assigned_to = $1 AND t.status <> 'done'
-            AND (t.due_date IS NULL OR t.due_date <= CURRENT_DATE + INTERVAL '3 days')
+            AND (t.due_date IS NULL OR t.due_date <= (now() AT TIME ZONE 'Asia/Bangkok')::date + 3)
           ORDER BY t.due_date ASC NULLS LAST, t.updated_at DESC LIMIT 20
         `, [identity.userId]),
         queryNeon(`

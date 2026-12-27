@@ -1,5 +1,6 @@
 "use client";
 
+import { thaiDay } from "@/lib/thai-date";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { neonRequest } from "@/lib/neon/client";
@@ -21,7 +22,7 @@ export function QuickIncomeForm({ onDone }: Props) {
     null
   );
   const [amount, setAmount] = useState("");
-  const [paidAt, setPaidAt] = useState(() => new Date().toISOString().slice(0, 10));
+  const [paidAt, setPaidAt] = useState(() => thaiDay());
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

@@ -1,3 +1,4 @@
+import { thaiDay } from "@/lib/thai-date";
 import { bahtToText } from "./baht-text";
 
 export type DocumentType = "invoice" | "receipt" | "proposal" | "quotation" | "agreement";
@@ -177,7 +178,7 @@ export function generateDocNumber(type: DocumentType): string {
 }
 
 export function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return thaiDay();
 }
 
 export function computeAmountInWords(total: number): string {

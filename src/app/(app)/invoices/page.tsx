@@ -1,5 +1,6 @@
 "use client";
 
+import { thaiDay } from "@/lib/thai-date";
 import { useEffect, useState } from "react";
 import { Plus, DollarSign, Eye, Printer, FileText, Pencil, Receipt, FileDown, Trash2, MoreHorizontal } from "lucide-react";
 import { neonRequest } from "@/lib/neon/client";
@@ -51,7 +52,7 @@ function invoiceToForm(inv: Invoice): DocumentFormData {
     client_id: inv.client_id,
     title: inv.title,
     doc_number: inv.doc_number ?? "",
-    issue_date: inv.issue_date ?? new Date().toISOString().slice(0, 10),
+    issue_date: inv.issue_date ?? thaiDay(),
     status: inv.status,
     due_date: inv.due_date ?? "",
     payment_method: inv.payment_method ?? "",
@@ -314,7 +315,7 @@ export default function InvoicesPage() {
     setDbError("");
     const amount = parseFloat(payAmount);
 
-    const paidAt = new Date().toISOString().slice(0, 10);
+    const paidAt = thaiDay();
     let payment: { id: string };
     let newStatus: InvoiceStatus;
     try {

@@ -1,5 +1,6 @@
 "use client";
 
+import { thaiDay } from "@/lib/thai-date";
 import { useEffect, useState } from "react";
 import { redirect, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -76,7 +77,7 @@ import { format } from "date-fns";
 import { th } from "date-fns/locale";
 
 function todayIso() {
-  return new Date().toISOString().slice(0, 10);
+  return thaiDay();
 }
 
 function emptyPayoutForm(): QuickPayoutFormData {
