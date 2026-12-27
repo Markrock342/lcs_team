@@ -3,12 +3,12 @@
 import { Button, Input, Select, Textarea } from "@/components/ui";
 import {
   AmountField,
-  ChoiceChips,
   FormActions,
   FormDisclosure,
   SlipField,
 } from "@/components/form-ui";
 import { formatBaht } from "@/lib/money";
+import { thaiDay } from "@/lib/thai-date";
 import { AccountingCategorySelect } from "@/components/AccountingCategorySelect";
 import type {
   AccountingCategory,
@@ -36,12 +36,13 @@ type Props = {
   slipFile: File | null;
   saving: boolean;
   editing?: boolean;
+  /** รายการที่มาจากการรับหรือโอนเงิน แก้ได้แค่หลักฐานกับหมายเหตุ */
+  locked?: boolean;
   existingSlipUrl?: string | null;
   existingSlipFileName?: string | null;
   onChange: (form: AccountingEntryFormData) => void;
   onSlipChange: (file: File | null) => void;
   onSubmit: (e: React.FormEvent) => void;
-  defaultCategoryForType: (type: AccountingEntryType) => string;
 };
 
 export function AccountingEntryForm({
@@ -52,21 +53,13 @@ export function AccountingEntryForm({
   slipFile,
   saving,
   editing = false,
+  locked = false,
   existingSlipUrl,
   existingSlipFileName,
   onChange,
   onSlipChange,
   onSubmit,
-  defaultCategoryForType,
 }: Props) {
-  function setType(type: AccountingEntryType) {
-    onChange({
-      ...form,
-      type,
-      category_slug: defaultCategoryForType(type),
-    });
-  }
-
   const amount = parseFloat(form.amount);
   const validAmount = Number.isFinite(amount) && amount > 0;
   const hasExtra =
@@ -74,48 +67,48 @@ export function AccountingEntryForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
-      <ChoiceChips
-        label="ประเภทรายการ"
-        columns={2}
-        value={form.type}
-        onChange={setType}
-        options={[
-          { value: "income", label: "เงินเข้า (รายรับ)", tone: "green" },
-          { value: "expense", label: "เงินออก (รายจ่าย)", tone: "red" },
-        ]}
-      />
+      {locked ? (
+        <p className="rounded-2xl bg-surface-soft p-4 text-sm">
+          <span className="block text-base font-semibold wrap-anywhere">{form.description} · {formatBaht(amount)}</span>
+          รายการนี้มาจากการรับหรือโอนเงิน แก้ได้เฉพาะหลักฐานและหมายเหตุ ถ้ายอดผิดให้ยกเลิกแล้วบันทึกใหม่
+        </p>
+      ) : (
+        <>
+          <AmountField
+            label="จำนวนเงิน"
+            tone={form.type === "income" ? "income" : "expense"}
+            value={form.amount}
+            onChange={(amount) => onChange({ ...form, amount })}
+          />
 
-      <AmountField
-        label="จำนวนเงิน"
-        tone={form.type === "income" ? "income" : "expense"}
-        value={form.amount}
-        onChange={(amount) => onChange({ ...form, amount })}
-      />
+          <Input
+            label="รายการ"
+            value={form.description}
+            onChange={(e) => onChange({ ...form, description: e.target.value })}
+            placeholder={form.type === "income" ? "เช่น ดอกเบี้ยธนาคาร" : "เช่น ค่าโปรแกรมรายเดือน"}
+            maxLength={500}
+            enterKeyHint="next"
+            required
+          />
 
-      <Input
-        label="รายการ"
-        value={form.description}
-        onChange={(e) => onChange({ ...form, description: e.target.value })}
-        placeholder={form.type === "income" ? "เช่น รายรับอื่นๆ" : "เช่น ค่าโปรแกรมรายเดือน"}
-        enterKeyHint="next"
-        required
-      />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <AccountingCategorySelect
-          categories={categories}
-          type={form.type}
-          value={form.category_slug}
-          onChange={(category_slug) => onChange({ ...form, category_slug })}
-        />
-        <Input
-          label="วันที่"
-          type="date"
-          value={form.transaction_date}
-          onChange={(e) => onChange({ ...form, transaction_date: e.target.value })}
-          required
-        />
-      </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <AccountingCategorySelect
+              categories={categories}
+              type={form.type}
+              value={form.category_slug}
+              onChange={(category_slug) => onChange({ ...form, category_slug })}
+            />
+            <Input
+              label="วันที่"
+              type="date"
+              max={thaiDay()}
+              value={form.transaction_date}
+              onChange={(e) => onChange({ ...form, transaction_date: e.target.value })}
+              required
+            />
+          </div>
+        </>
+      )}
 
       <SlipField
         label="หลักฐาน (ไม่บังคับ)"
@@ -126,9 +119,10 @@ export function AccountingEntryForm({
       />
 
       <FormDisclosure
-        title="VAT · สมาชิก · ลูกค้า · หมายเหตุ"
+        title={locked ? "หมายเหตุ" : "VAT ลูกค้า สมาชิก และหมายเหตุ"}
         defaultOpen={hasExtra}
       >
+        {!locked && <>
         <Input
           label="VAT (บาท)"
           type="number"
@@ -163,6 +157,7 @@ export function AccountingEntryForm({
             </option>
           ))}
         </Select>
+        </>}
         <Textarea
           label="หมายเหตุ"
           value={form.notes}

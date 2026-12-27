@@ -9,6 +9,7 @@ import {
   SlipField,
 } from "@/components/form-ui";
 import { formatBaht } from "@/lib/money";
+import { thaiDay } from "@/lib/thai-date";
 import type { Profile } from "@/lib/types";
 
 export type QuickFundFormData = {
@@ -75,6 +76,7 @@ export function QuickFundForm({
       <Input
         label="วันที่รับเงิน"
         type="date"
+        max={thaiDay()}
         value={form.paid_at}
         onChange={(e) => onChange({ ...form, paid_at: e.target.value })}
         required

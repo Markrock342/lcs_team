@@ -5,10 +5,11 @@ import { Button, Input, Select, Textarea } from "@/components/ui";
 import {
   computeAmountInWords,
   emptyLineItem,
-  sumLineItems,
   type DocumentFormData,
 } from "@/lib/invoice-documents";
-import { INVOICE_STATUS_LABELS } from "@/lib/extras-types";
+import { FormActions } from "@/components/form-ui";
+import { formTotal } from "@/lib/finance/document-form";
+import { INVOICE_STATUS_LABELS, type InvoiceStatus } from "@/lib/extras-types";
 import { formatBaht } from "@/lib/money";
 import type { Client } from "@/lib/types";
 
@@ -17,6 +18,8 @@ type Props = {
   clients: Client[];
   saving: boolean;
   editing?: boolean;
+  /** มีเงินรับแล้ว สถานะจึงคิดจากยอดที่รับ เลือกเองไม่ได้ */
+  received?: boolean;
   onChange: (form: DocumentFormData) => void;
   onSubmit: (e: React.FormEvent) => void;
 };
@@ -26,12 +29,13 @@ export function InvoiceDocumentForm({
   clients,
   saving,
   editing = false,
+  received = false,
   onChange,
   onSubmit,
 }: Props) {
-  const subtotal = sumLineItems(form.line_items);
-  const vat = parseFloat(form.vat_amount || "0") || 0;
-  const total = subtotal + vat;
+  const total = formTotal(form);
+  // จ่ายบางส่วนและจ่ายครบเปลี่ยนเองเมื่อรับเงิน จึงเลือกเองได้แค่ร่างกับส่งแล้ว
+  const statuses = [...new Set(["draft", "sent", form.status])] as InvoiceStatus[];
 
   function updateLine(i: number, patch: Partial<(typeof form.line_items)[0]>) {
     const line_items = form.line_items.map((item, idx) =>
@@ -53,7 +57,7 @@ export function InvoiceDocumentForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+    <form onSubmit={onSubmit} className="space-y-4">
       <Select
         label={form.document_type === "agreement" ? "ลูกค้า (ถ้ามี)" : "ลูกค้า *"}
         value={form.client_id}
@@ -90,17 +94,20 @@ export function InvoiceDocumentForm({
       />
 
       <div className="grid grid-cols-2 gap-3">
-        <Select
-          label="สถานะ"
-          value={form.status}
-          onChange={(e) => onChange({ ...form, status: e.target.value })}
-        >
-          {Object.entries(INVOICE_STATUS_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </Select>
+        {form.document_type !== "receipt" && (
+          <Select
+            label="สถานะ"
+            value={form.status}
+            disabled={received}
+            onChange={(e) => onChange({ ...form, status: e.target.value })}
+          >
+            {statuses.map((status) => (
+              <option key={status} value={status}>
+                {INVOICE_STATUS_LABELS[status]}
+              </option>
+            ))}
+          </Select>
+        )}
         <Input
           label="ช่องทางชำระ"
           value={form.payment_method}
@@ -124,7 +131,7 @@ export function InvoiceDocumentForm({
           <button
             type="button"
             onClick={addLine}
-            className="text-xs text-accent flex items-center gap-1"
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-accent hover:bg-card-hover"
           >
             <Plus size={14} /> เพิ่มแถว
           </button>
@@ -148,7 +155,8 @@ export function InvoiceDocumentForm({
                 aria-label="จำนวน"
                 inputMode="decimal"
                 type="number"
-                min="1"
+                min="0.01"
+                step="any"
                 value={item.quantity}
                 onChange={(e) =>
                   updateLine(i, { quantity: parseFloat(e.target.value) || 1 })
@@ -202,6 +210,8 @@ export function InvoiceDocumentForm({
             label="VAT (บาท)"
             type="number"
             min="0"
+            step="0.01"
+            inputMode="decimal"
             value={form.vat_amount}
             onChange={(e) => onChange({ ...form, vat_amount: e.target.value })}
           />
@@ -209,7 +219,6 @@ export function InvoiceDocumentForm({
             label="จำนวนเงินตัวอักษร"
             value={computeAmountInWords(total)}
             readOnly
-            className="opacity-80"
           />
         </>
       )}
@@ -222,9 +231,11 @@ export function InvoiceDocumentForm({
         className="min-h-[4rem] resize-y"
       />
 
-      <Button type="submit" loading={saving} className="w-full">
-        {editing ? "บันทึกการแก้ไข" : "บันทึกเอกสาร"}
-      </Button>
+      <FormActions summary={`ยอดรวม ${formatBaht(total)}`}>
+        <Button type="submit" loading={saving}>
+          {editing ? "บันทึกการแก้ไข" : "บันทึกเอกสาร"}
+        </Button>
+      </FormActions>
     </form>
   );
 }

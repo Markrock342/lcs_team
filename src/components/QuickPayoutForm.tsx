@@ -11,6 +11,7 @@ import {
   SlipField,
 } from "@/components/form-ui";
 import { formatBaht } from "@/lib/money";
+import { thaiDay } from "@/lib/thai-date";
 import { hasBankInfo } from "@/lib/team-banks";
 import type { Profile } from "@/lib/types";
 
@@ -114,6 +115,7 @@ export function QuickPayoutForm({
       <Input
         label="วันที่โอน"
         type="date"
+        max={thaiDay()}
         value={form.paid_at}
         onChange={(e) => onChange({ ...form, paid_at: e.target.value })}
         required
