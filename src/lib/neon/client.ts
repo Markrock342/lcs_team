@@ -1,5 +1,25 @@
 const inFlightGetRequests = new Map<string, Promise<unknown>>();
 
+export class NeonRequestError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "NeonRequestError";
+    this.status = status;
+  }
+}
+
+type NeonHooks = {
+  /** เรียกหลังเขียนข้อมูลสำเร็จ */
+  onWrite?: (input: string, body: unknown) => void;
+  /** เรียกเมื่อ server บอกว่ายังไม่ได้เข้าสู่ระบบ */
+  onSignedOut?: () => void;
+};
+let hooks: NeonHooks = {};
+export function setNeonHooks(next: NeonHooks) {
+  hooks = next;
+}
+
 async function executeNeonRequest<T>(input: string, init?: RequestInit): Promise<T> {
   const response = await fetch(input, {
     ...init,
@@ -17,15 +37,22 @@ async function executeNeonRequest<T>(input: string, init?: RequestInit): Promise
     const message =
       payload && typeof payload === "object" && "error" in payload && payload.error
         ? payload.error
-        : `Neon API request failed (${response.status})`;
-    throw new Error(message);
+        : `เชื่อมต่อระบบไม่สำเร็จ (${response.status})`;
+    if (response.status === 401) hooks.onSignedOut?.();
+    throw new NeonRequestError(message, response.status);
   }
   return payload as T;
 }
 
 export function neonRequest<T>(input: string, init?: RequestInit): Promise<T> {
   const method = (init?.method ?? "GET").toUpperCase();
-  if (method !== "GET" || init?.signal) return executeNeonRequest<T>(input, init);
+  if (method !== "GET") {
+    return executeNeonRequest<T>(input, init).then((result) => {
+      hooks.onWrite?.(input, init?.body);
+      return result;
+    });
+  }
+  if (init?.signal) return executeNeonRequest<T>(input, init);
 
   const existing = inFlightGetRequests.get(input) as Promise<T> | undefined;
   if (existing) return existing;

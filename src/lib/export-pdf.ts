@@ -1,5 +1,3 @@
-import html2canvas from "html2canvas";
-import { jsPDF } from "jspdf";
 import type { AccountingTransaction } from "./extras-types";
 import type { AccountingSummary } from "./finance";
 
@@ -12,6 +10,8 @@ export function documentPdfFilename(docNumber?: string | null, fallback = "docum
 }
 
 async function captureElement(element: HTMLElement): Promise<HTMLCanvasElement> {
+  // โหลดไลบรารีเฉพาะตอนกดบันทึก PDF
+  const { default: html2canvas } = await import("html2canvas");
   return html2canvas(element, {
     scale: 2,
     useCORS: true,
@@ -24,7 +24,8 @@ async function captureElement(element: HTMLElement): Promise<HTMLCanvasElement> 
   });
 }
 
-function canvasToPdf(canvas: HTMLCanvasElement, filename: string): void {
+async function canvasToPdf(canvas: HTMLCanvasElement, filename: string): Promise<void> {
+  const { jsPDF } = await import("jspdf");
   const imgData = canvas.toDataURL("image/jpeg", 0.92);
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageWidth = pdf.internal.pageSize.getWidth();
@@ -68,7 +69,7 @@ export async function exportDocumentPdf(
 
   try {
     const canvas = await captureElement(root);
-    canvasToPdf(canvas, filename);
+    await canvasToPdf(canvas, filename);
   } finally {
     if (scaler) scaler.style.setProperty("--doc-zoom", prevZoom || "1");
     if (scrollParent) {
@@ -82,11 +83,12 @@ function money(value: number) {
   return `฿${value.toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
-export function exportAccountingReportPdf(input: {
+export async function exportAccountingReportPdf(input: {
   periodLabel: string;
   summary: AccountingSummary;
   transactions: AccountingTransaction[];
-}) {
+}): Promise<void> {
+  const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const margin = 14;
   let y = margin;

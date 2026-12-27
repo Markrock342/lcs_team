@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getNeonAuthContext } from "@/lib/neon/auth";
 import { queryNeon } from "@/lib/neon/server";
+import { internalLink } from "@/lib/internal-link";
 import type { AppNotification } from "@/lib/extras-types";
 
 export const runtime = "nodejs";
@@ -21,7 +22,9 @@ export async function GET(request: Request) {
     const unreadOnly = url.searchParams.get("unread") === "1";
     const rawLimit = Number(url.searchParams.get("limit") ?? 50);
     const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 1), 100) : 50;
-    const [{ rows }, unread] = await Promise.all([
+    // chat=1 ขอจำนวนข้อความที่ยังไม่อ่านมาด้วย เพื่อให้หน้าเว็บใช้ตัวจับเวลาเดียว
+    const withChat = url.searchParams.get("chat") === "1";
+    const [{ rows }, unread, chat] = await Promise.all([
       queryNeon<AppNotification>(
       `SELECT n.*, (n.silent OR EXISTS (
          SELECT 1 FROM public.messages m JOIN public.chat_notification_preferences cp ON cp.channel_id=m.channel_id
@@ -37,8 +40,22 @@ export async function GET(request: Request) {
         `SELECT count(*)::int AS count FROM public.notifications WHERE user_id=$1 AND read=FALSE`,
         [auth.context.userId],
       ),
+      withChat
+        ? queryNeon<{ count: number }>(
+            `SELECT count(*)::int AS count
+             FROM public.messages m
+             JOIN public.channels c ON c.id = m.channel_id
+             LEFT JOIN public.channel_reads cr ON cr.channel_id = c.id AND cr.user_id = $1
+             WHERE m.sender_id <> $1 AND m.deleted_at IS NULL AND m.thread_id IS NULL
+               AND (cr.last_read_at IS NULL OR m.created_at > cr.last_read_at)
+               AND (COALESCE(c.kind, 'channel') <> 'dm' OR c.created_by = $1 OR EXISTS (
+                 SELECT 1 FROM public.channel_members cm WHERE cm.channel_id = c.id AND cm.user_id = $1
+               ))`,
+            [auth.context.userId],
+          )
+        : null,
     ]);
-    return NextResponse.json({ notifications: rows, unreadCount: unread.rows[0]?.count ?? 0 });
+    return NextResponse.json({ notifications: rows.map((row) => ({ ...row, link: internalLink(row.link) })), unreadCount: unread.rows[0]?.count ?? 0, chatUnread: chat?.rows[0]?.count ?? 0 });
   } catch (error) {
     return fail(error);
   }

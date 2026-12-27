@@ -1,21 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { LogOut, Menu, Search } from "lucide-react";
 import { Suspense, useState, useRef, useEffect } from "react";
 import { InAppNotificationToasts } from "./InAppNotificationToasts";
 import { CommandPalette } from "./CommandPalette";
 import { ActionFeedbackProvider } from "./workspace/ActionFeedback";
 import { createClient } from "@/lib/supabase/client";
+import { signOutAndLeave } from "@/lib/sign-out";
+import { clearData } from "@/lib/data/use-data";
 import { Avatar, Drawer, ProfileRoleBadges } from "./ui";
 import { Logo } from "./Logo";
-import { NotificationProvider } from "./NotificationProvider";
+import { NotificationProvider, useNotifications } from "./NotificationProvider";
 import { ThemeToggle } from "./ThemeToggle";
 import { NotificationBell } from "./NotificationBell";
 import { getPageTitle } from "./mobile-ui";
 import { usePresenceHeartbeat } from "@/hooks/usePresenceHeartbeat";
-import { useChatUnreadTotal } from "@/hooks/useChatUnread";
 import { MAIN_NAV, EXTRA_NAV, DESKTOP_SECONDARY_NAV, MOBILE_NAV, isNavActive, filterNavByAccess } from "@/lib/nav";
 import { RoleProvider } from "./RoleProvider";
 import { canViewFinance } from "@/lib/permissions";
@@ -70,8 +71,42 @@ export function AppShell({
   profile: Profile | null;
   children: React.ReactNode;
 }) {
+  const userId = profile?.id;
+
+  // เปลี่ยนผู้ใช้หรือออกจากระบบ (รวมจากแท็บอื่น) แล้วต้องไม่เห็นข้อมูลเดิม
+  useEffect(() => {
+    if (!userId) return;
+    const { data } = createClient().auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || (session && session.user.id !== userId)) {
+        void clearData();
+        window.location.reload();
+      }
+    });
+    return () => {
+      data.subscription.unsubscribe();
+      void clearData();
+    };
+  }, [userId]);
+
+  return (
+    <NotificationProvider key={userId ?? "signed-out"} userId={userId}>
+      <RoleProvider profile={profile}>
+        <ActionFeedbackProvider>
+          <Shell profile={profile}>{children}</Shell>
+        </ActionFeedbackProvider>
+      </RoleProvider>
+    </NotificationProvider>
+  );
+}
+
+function Shell({
+  profile,
+  children,
+}: {
+  profile: Profile | null;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
-  const router = useRouter();
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -84,7 +119,7 @@ export function AppShell({
   const extraNav = filterNavByAccess(DESKTOP_SECONDARY_NAV, access);
   const allExtraNav = filterNavByAccess(EXTRA_NAV, access);
   const mobileNav = filterNavByAccess(MOBILE_NAV, access);
-  const chatUnread = useChatUnreadTotal();
+  const { chatUnread } = useNotifications();
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -119,16 +154,10 @@ export function AppShell({
   }, [profileOpen]);
 
   async function handleLogout() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
+    await signOutAndLeave();
   }
 
   return (
-    <NotificationProvider key={profile?.id ?? "signed-out"} userId={profile?.id}>
-    <RoleProvider profile={profile}>
-    <ActionFeedbackProvider>
     <div className="flex min-h-dvh">
       <a
         href="#main-content"
@@ -369,8 +398,5 @@ export function AppShell({
 
       <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
-    </ActionFeedbackProvider>
-    </RoleProvider>
-    </NotificationProvider>
   );
 }

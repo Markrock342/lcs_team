@@ -4,13 +4,14 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { neonRequest } from "@/lib/neon/client";
 import { useVisiblePolling } from "@/hooks/useVisiblePolling";
 import { NOTIFICATIONS_CHANGED_EVENT } from "@/lib/notifications";
-import { notifyChatUnreadChanged } from "@/lib/chat-workspace";
+import { CHAT_UNREAD_EVENT } from "@/lib/chat-workspace";
 import type { AppNotification } from "@/lib/extras-types";
 
 type NotificationFeed = {
   items: AppNotification[];
   incoming: AppNotification[];
   unreadCount: number;
+  chatUnread: number;
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
@@ -24,6 +25,7 @@ export function NotificationProvider({ userId, children }: { userId?: string; ch
   const [items, setItems] = useState<AppNotification[]>([]);
   const [incoming, setIncoming] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [chatUnread, setChatUnread] = useState(0);
   const [loading, setLoading] = useState(Boolean(userId));
   const [error, setError] = useState<string | null>(null);
   const seen = useRef(new Set<string>());
@@ -43,8 +45,8 @@ export function NotificationProvider({ userId, children }: { userId?: string; ch
     if (inFlight.current) return inFlight.current;
     const request = (async () => {
       try {
-        const data = await neonRequest<{ notifications: AppNotification[]; unreadCount: number }>(
-          "/api/neon/notifications?limit=50", { cache: "no-store" },
+        const data = await neonRequest<{ notifications: AppNotification[]; unreadCount: number; chatUnread: number }>(
+          "/api/neon/notifications?limit=50&chat=1", { cache: "no-store" },
         );
         if (!mounted.current) return;
         const fresh = data.notifications.filter((item) =>
@@ -57,11 +59,9 @@ export function NotificationProvider({ userId, children }: { userId?: string; ch
         initialized.current = true;
         setItems(data.notifications);
         setUnreadCount(data.unreadCount);
+        setChatUnread(data.chatUnread);
         setError(null);
-        if (fresh.length) {
-          setIncoming(fresh.reverse());
-          notifyChatUnreadChanged();
-        }
+        if (fresh.length) setIncoming(fresh.reverse());
       } catch {
         if (mounted.current) setError("เชื่อมต่อการแจ้งเตือนไม่สำเร็จ กำลังลองใหม่");
       } finally {
@@ -72,7 +72,8 @@ export function NotificationProvider({ userId, children }: { userId?: string; ch
     try { await request; } finally { inFlight.current = null; }
   }, [userId]);
 
-  useVisiblePolling(refresh, 5_000, { enabled: Boolean(userId) });
+  // ตัวจับเวลาเดียวของทั้งเว็บ: แจ้งเตือน + ข้อความที่ยังไม่อ่าน
+  useVisiblePolling(refresh, 15_000, { enabled: Boolean(userId) });
 
   useEffect(() => {
     const reload = () => {
@@ -81,10 +82,12 @@ export function NotificationProvider({ userId, children }: { userId?: string; ch
     window.addEventListener("focus", reload);
     window.addEventListener("online", reload);
     window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, reload);
+    window.addEventListener(CHAT_UNREAD_EVENT, reload);
     return () => {
       window.removeEventListener("focus", reload);
       window.removeEventListener("online", reload);
       window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, reload);
+      window.removeEventListener(CHAT_UNREAD_EVENT, reload);
     };
   }, [refresh]);
 
@@ -111,7 +114,7 @@ export function NotificationProvider({ userId, children }: { userId?: string; ch
   const markRead = useCallback((id: string, done = false) => update({ id, done }), [update]);
   const markAllRead = useCallback(() => update({ all: true }), [update]);
 
-  return <NotificationContext.Provider value={{ items, incoming, unreadCount, loading, error, refresh, markRead, markAllRead }}>
+  return <NotificationContext.Provider value={{ items, incoming, unreadCount, chatUnread, loading, error, refresh, markRead, markAllRead }}>
     {children}
   </NotificationContext.Provider>;
 }

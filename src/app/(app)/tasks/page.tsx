@@ -323,7 +323,8 @@ function TaskRow({
 }
 
 export default function TasksPage() {
-  const { canEdit, profile } = useRole();
+  const { can, profile } = useRole();
+  const canEdit = can("manage_tasks");
   const { toast, confirm } = useActionFeedback();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -358,10 +359,11 @@ export default function TasksPage() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [modalMode, setModalMode] = useState<"parent" | "sub">("parent");
   const [currentUserId, setCurrentUserId] = useState<string>();
-  const [checklistCounts, setChecklistCounts] = useState<
-    Record<string, { total: number; done: number }>
-  >({});
-  const [attachmentCounts, setAttachmentCounts] = useState<Record<string, number>>({});
+  // จำนวนเช็กลิสต์และไฟล์มากับรายการงานในคำขอเดียว
+  const checklistCounts = Object.fromEntries(
+    tasks.filter((task) => task.checklist_total).map((task) => [task.id, { total: task.checklist_total ?? 0, done: task.checklist_done ?? 0 }]),
+  );
+  const attachmentCounts = Object.fromEntries(tasks.map((task) => [task.id, task.attachment_count ?? 0]));
 
   useEffect(() => {
     loadData();
@@ -372,23 +374,14 @@ export default function TasksPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function loadCounts() {
-    const [checklistData, attachData] = await Promise.all([
-      neonRequest<{ counts: { task_id: string; total: number; done: number }[] }>("/api/neon/checklist", { cache: "no-store" }),
-      neonRequest<{ counts: { task_id: string; count: number }[] }>("/api/neon/task-attachments", { cache: "no-store" }),
-    ]);
-
-    const cl: Record<string, { total: number; done: number }> = {};
-    for (const row of checklistData.counts ?? []) {
-      cl[row.task_id] = { total: row.total, done: row.done };
+  /** อัปเดตเฉพาะรายการ ไม่แตะฟอร์มที่เปิดค้างอยู่ */
+  async function refreshTasks() {
+    try {
+      const data = await neonRequest<{ tasks: Task[] }>("/api/neon/tasks", { cache: "no-store" });
+      setTasks(data.tasks ?? []);
+    } catch {
+      // ตัวเลขในรายการเก่าไปชั่วคราวได้ ผลของการแก้แสดงในฟอร์มแล้ว
     }
-    setChecklistCounts(cl);
-
-    const at: Record<string, number> = {};
-    for (const row of attachData.counts ?? []) {
-      at[row.task_id] = row.count;
-    }
-    setAttachmentCounts(at);
   }
 
   async function loadData() {
@@ -403,7 +396,6 @@ export default function TasksPage() {
       setTasks(loadedTasks ?? []);
       setClients(loadedClients ?? []);
       setProfiles(loadedProfiles ?? []);
-      await loadCounts();
 
       const loaded = loadedTasks ?? [];
       const withSubs = loaded
@@ -982,8 +974,8 @@ export default function TasksPage() {
                         onDelete={handleDelete}
                         onAddSub={openCreateSub}
                         onStatusChange={quickStatusChange}
-                        onChecklistProgress={loadData}
-                        onAttachmentsChange={loadCounts}
+                        onChecklistProgress={refreshTasks}
+                        onAttachmentsChange={refreshTasks}
                       />
                     </div>
                   </div>
@@ -1036,7 +1028,7 @@ export default function TasksPage() {
                           onDelete={handleDelete}
                           onAddSub={openCreateSub}
                           onStatusChange={quickStatusChange}
-                          onAttachmentsChange={loadCounts}
+                          onAttachmentsChange={refreshTasks}
                         />
                       ))}
                       {canEdit && (
@@ -1245,7 +1237,7 @@ export default function TasksPage() {
               <TaskAttachments
                 taskId={editing.id}
                 currentUserId={currentUserId}
-                onChange={loadCounts}
+                onChange={refreshTasks}
               />
             </div>
           ) : (

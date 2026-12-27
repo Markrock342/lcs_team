@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getNeonAuthContext, requireNeonPermission } from "@/lib/neon/auth";
 import { queryNeon } from "@/lib/neon/server";
+import { clientJson, hidePortalToken, profileColumns, profileJson } from "@/lib/neon/columns";
 import { normalizePgClient } from "@/lib/neon/normalize";
 
 export const runtime = "nodejs";
@@ -81,11 +82,19 @@ function taskPayload(body: Record<string, unknown>) {
 const TASK_SELECT = `
   SELECT
     t.*,
-    CASE WHEN c.id IS NULL THEN NULL ELSE to_jsonb(c) END AS client,
-    CASE WHEN p.id IS NULL THEN NULL ELSE to_jsonb(p) END AS assignee
+    ${clientJson("c")} AS client,
+    ${profileJson("p")} AS assignee,
+    COALESCE(cl.total, 0) AS checklist_total,
+    COALESCE(cl.done, 0) AS checklist_done,
+    COALESCE(att.total, 0) AS attachment_count
   FROM public.tasks t
   LEFT JOIN public.clients c ON c.id = t.client_id
   LEFT JOIN public.profiles p ON p.id = t.assigned_to
+  LEFT JOIN (
+    SELECT task_id, count(*)::int AS total, count(*) FILTER (WHERE done)::int AS done
+    FROM public.task_checklist_items GROUP BY task_id
+  ) cl ON cl.task_id = t.id
+  LEFT JOIN (SELECT task_id, count(*)::int AS total FROM public.task_attachments GROUP BY task_id) att ON att.task_id = t.id
 `;
 
 export async function GET() {
@@ -96,11 +105,11 @@ export async function GET() {
     const [tasksResult, clientsResult, profilesResult] = await Promise.all([
       queryNeon(`${TASK_SELECT} ORDER BY t.created_at DESC NULLS LAST`),
       queryNeon(`SELECT * FROM public.clients ORDER BY name`),
-      queryNeon(`SELECT * FROM public.profiles ORDER BY display_name`),
+      queryNeon(`SELECT ${profileColumns("p")} FROM public.profiles p ORDER BY p.display_name`),
     ]);
     return NextResponse.json({
       tasks: tasksResult.rows,
-      clients: clientsResult.rows.map(normalizePgClient),
+      clients: clientsResult.rows.map((row) => hidePortalToken(normalizePgClient(row), auth.context.profile.role)),
       profiles: profilesResult.rows,
     });
   } catch (error) {

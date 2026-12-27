@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bot, CalendarClock, CheckSquare, Code2, MessageCircle } from "lucide-react";
-import { neonRequest } from "@/lib/neon/client";
-import { Button, Card, CardHeader, EmptyState, ErrorState, PageLoader, StatusStamp } from "@/components/ui";
+import { useData } from "@/lib/data/use-data";
+import { Button, Card, CardHeader, EmptyState, ErrorState, StatusStamp } from "@/components/ui";
+import { PageSkeleton } from "@/components/Skeleton";
 import { PageHeader, PageShell } from "@/components/mobile-ui";
 
 type DayItem = {
@@ -17,32 +17,14 @@ type DayItem = {
 };
 
 export default function TodayPage() {
-  const [items, setItems] = useState<DayItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { data, error, loading, reload } = useData<{ items: DayItem[] }>("/api/neon/today");
+  const items = data?.items ?? [];
 
-  async function load() {
-    setError("");
-    try {
-      const data = await neonRequest<{ items: DayItem[] }>("/api/neon/today", { cache: "no-store" });
-      setItems(data.items ?? []);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "โหลดวันนี้ไม่สำเร็จ");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, []);
-
-  if (loading) return <PageLoader label="กำลังจัดคิววันนี้..." />;
-  if (error) {
+  if (loading) return <PageSkeleton />;
+  if (error && !data) {
     return (
       <PageShell>
-        <ErrorState description={error} onRetry={() => { setLoading(true); void load(); }} />
+        <ErrorState description={error.message} onRetry={() => void reload()} />
       </PageShell>
     );
   }

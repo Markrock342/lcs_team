@@ -13,7 +13,6 @@ import {
   Input,
   Textarea,
   EmptyState,
-  PageLoader,
 } from "@/components/ui";
 import { PageHeader, FilterTabs, PageShell } from "@/components/mobile-ui";
 import {
@@ -35,6 +34,8 @@ import { CLIENT_LINK_FIELDS } from "@/lib/constants";
 import { uploadFile } from "@/lib/upload";
 import { logActivity } from "@/lib/activity";
 import { neonRequest } from "@/lib/neon/client";
+import { useData } from "@/lib/data/use-data";
+import { PageSkeleton } from "@/components/Skeleton";
 import type { Client, ProjectType, ClientStatus } from "@/lib/types";
 import type { ClientFile } from "@/lib/extras-types";
 import Image from "next/image";
@@ -80,10 +81,12 @@ const emptyClient = {
 };
 
 export default function ClientsPage() {
-  const { canEdit } = useRole();
-  const { confirm } = useActionFeedback();
-  const [clients, setClients] = useState<Client[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { can } = useRole();
+  const canEdit = can("manage_clients");
+  const { confirm, toast } = useActionFeedback();
+  const { data, error: clientsError, loading, reload } = useData<{ clients: Client[] }>("/api/neon/clients");
+  const clients = data?.clients ?? [];
+  const loadError = clientsError && !data ? clientsError.message : "";
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Client | null>(null);
   const [form, setForm] = useState(emptyClient);
@@ -97,30 +100,12 @@ export default function ClientsPage() {
   const [portalEnabled, setPortalEnabled] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
-    loadClients();
     if (new URLSearchParams(window.location.search).get("create") === "1") {
       openCreate();
     }
   }, []);
-
-  async function loadClients() {
-    setLoading(true);
-    setLoadError("");
-    try {
-      const { clients: data } = await neonRequest<{ clients: Client[] }>(
-        "/api/neon/clients",
-        { cache: "no-store" }
-      );
-      setClients(data ?? []);
-    } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "โหลดข้อมูลลูกค้าไม่สำเร็จ");
-    } finally {
-      setLoading(false);
-    }
-  }
 
   function openCreate() {
     setEditing(null);
@@ -236,7 +221,7 @@ export default function ClientsPage() {
         }
       );
       setEditing(client as Client);
-      await loadClients();
+      await reload();
     } catch (error) {
       setPortalEnabled(!enabled);
       setUploadError(error instanceof Error ? error.message : "อัปเดตพอร์ทัลไม่สำเร็จ");
@@ -309,7 +294,7 @@ export default function ClientsPage() {
         await logActivity("create", "client", null, form.name);
       }
       setModalOpen(false);
-      await loadClients();
+      await reload();
     } catch (error) {
       setUploadError(error instanceof Error ? error.message : "บันทึกลูกค้าไม่สำเร็จ");
     } finally {
@@ -330,9 +315,9 @@ export default function ClientsPage() {
         method: "DELETE",
         body: JSON.stringify({ id }),
       });
-      await loadClients();
+      await reload();
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "ลบลูกค้าไม่สำเร็จ");
+      toast(error instanceof Error ? error.message : "ลบโปรเจกต์ไม่สำเร็จ");
     }
   }
 
@@ -350,7 +335,7 @@ export default function ClientsPage() {
     );
 
   if (loading) {
-    return <PageLoader label="กำลังโหลดลูกค้า..." />;
+    return <PageSkeleton />;
   }
 
   return (
@@ -402,7 +387,7 @@ export default function ClientsPage() {
       {loadError ? (
         <ErrorState
           description={loadError}
-          onRetry={loadClients}
+          onRetry={() => void reload()}
         />
       ) : filtered.length === 0 ? (
         <EmptyState

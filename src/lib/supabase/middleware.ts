@@ -6,6 +6,7 @@ import { getSupabaseEnv } from "@/lib/env";
 const AUTH_FETCH_TIMEOUT_MS = 2500;
 
 const PROTECTED_PREFIXES = [
+  "/today",
   "/dashboard",
   "/clients",
   "/sales",
@@ -23,6 +24,9 @@ const PROTECTED_PREFIXES = [
   "/team",
   "/templates",
   "/more",
+  "/press",
+  "/search",
+  "/time-reports",
   "/oauth/consent",
   "/mcp/approve",
 ];
@@ -96,10 +100,12 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
+  // อ่าน session จาก cookie ไม่ยิงเครือข่ายทุกหน้า (ต่ออายุให้เองเมื่อใกล้หมด)
+  // ใช้แค่ตัดสินว่าจะพาไปหน้าไหน — layout และทุก API ยืนยันตัวตนจริงกับ Supabase อีกชั้น
   let user = null;
   try {
-    const { data } = await supabase.auth.getUser();
-    user = data.user;
+    const { data } = await supabase.auth.getSession();
+    user = data.session ? data.session.access_token : null;
   } catch {
     // Auth ช้าหรือหลุด — ส่งไป login แทนการค้างจน Vercel ตัด 504
     if (pathname === "/" || isProtected(pathname)) {
