@@ -1,4 +1,3 @@
-import { neonRequest } from "@/lib/neon/client";
 export const NOTIFICATIONS_CHANGED_EVENT = "lcs-notifications-changed";
 
 export function notifyNotificationsChanged() {
@@ -58,18 +57,6 @@ export async function dispatchChatNotifications(messageId: string) {
     });
   } catch {
     // DB trigger เป็น backup
-  }
-}
-
-export async function markChatChannelNotificationsRead(channelId: string) {
-  try {
-    await neonRequest("/api/neon/notifications", {
-      method: "PATCH",
-      body: JSON.stringify({ channelId, read: true }),
-    });
-    notifyNotificationsChanged();
-  } catch {
-    // ignore
   }
 }
 

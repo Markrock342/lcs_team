@@ -1,9 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { neonRequest } from "@/lib/neon/client";
 
 export const SLASH_COMMANDS = [
   { cmd: "/งาน", hint: "สร้างงาน เช่น /งาน แก้บั๊กล็อกอิน" },
-  { cmd: "/ลูกค้า", hint: "เพิ่มลูกค้า เช่น /ลูกค้า ร้านกาแฟบ้านป่า" },
+  { cmd: "/ลูกค้า", hint: "เพิ่มโปรเจกต์ของลูกค้า เช่น /ลูกค้า ร้านกาแฟบ้านป่า" },
   { cmd: "/ดีล", hint: "เปิดดีลขาย เช่น /ดีล เว็บร้านค้า" },
   { cmd: "/help", hint: "ดูคำสั่งที่ใช้ได้" },
 ] as const;
@@ -28,7 +27,6 @@ export function slashSuggestions(value: string) {
 }
 
 export async function runSlashCommand(
-  supabase: SupabaseClient,
   raw: string,
   userId: string
 ): Promise<SlashResult> {

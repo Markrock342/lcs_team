@@ -35,14 +35,3 @@ export function getChatChannelIdFromLink(link: string | null | undefined): strin
   }
 }
 
-export function resolveChannelFromParam<T extends { id: string; name: string }>(
-  param: string | null,
-  channels: T[]
-): T | null {
-  if (!param) return null;
-  return (
-    channels.find((c) => c.id === param) ??
-    channels.find((c) => c.name === param) ??
-    null
-  );
-}

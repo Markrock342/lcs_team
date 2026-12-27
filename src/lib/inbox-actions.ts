@@ -14,7 +14,7 @@ export function inboxActionsFor(item: AppNotification): InboxAction[] {
   const actions: InboxAction[] = [];
 
   if (kind === "task") {
-    actions.push({ id: "accept", label: "รับงาน", href: href ?? "/tasks" });
+    actions.push({ id: "accept", label: "เปิดงาน", href: href ?? "/tasks" });
     actions.push({ id: "done", label: "ทำเครื่องหมายเสร็จ", complete: true });
   } else if (kind === "chat" || kind === "mention") {
     actions.push({ id: "reply", label: "ตอบแชท", href: href ?? "/chat" });

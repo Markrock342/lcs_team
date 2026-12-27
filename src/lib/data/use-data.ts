@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import useSWR, { mutate as mutateCache } from "swr";
 import { NeonRequestError, neonRequest, setNeonHooks } from "@/lib/neon/client";
 import { affectedPrefixes, isAffected } from "./affected";
@@ -18,6 +18,11 @@ export function clearData() {
 export function refreshData(prefixes: string[]) {
   if (!prefixes.length) return Promise.resolve([]);
   return mutateCache((key) => isAffected(key, prefixes));
+}
+
+/** แก้ข้อมูลที่จำไว้ของคำขอหนึ่งจากนอกคอมโพเนนต์ ถ้ายังไม่เคยโหลดจะไม่ทำอะไร */
+export function patchData<T>(key: string, update: (current: T) => T) {
+  return mutateCache<T>(key, (current) => (current === undefined ? current : update(current)), { revalidate: false });
 }
 
 if (typeof window !== "undefined") {
@@ -62,6 +67,7 @@ export function useData<T>(key: string | null, options: Options = {}) {
     onSuccess: () => setSettled(true),
     onError: () => setSettled(true),
   });
+  const reload = useCallback(() => mutate(), [mutate]);
   const denied = error instanceof NeonRequestError && error.status === 403;
   const hidden = denied || (tooOld && !settled);
   return {
@@ -70,7 +76,7 @@ export function useData<T>(key: string | null, options: Options = {}) {
     /** ยังไม่มีอะไรให้โชว์ */
     loading: Boolean(key) && !error && (isLoading || hidden) && (hidden || data === undefined),
     refreshing: isValidating,
-    reload: () => mutate(),
+    reload,
     /** เปลี่ยนสิ่งที่เห็นทันทีโดยยังไม่ยิงคำขอ */
     patch: (update: (current: T) => T) =>
       mutate((current) => (current === undefined ? current : update(current)), { revalidate: false }),

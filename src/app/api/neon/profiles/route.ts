@@ -40,7 +40,6 @@ export async function GET(request: Request) {
     // guest ดูได้เฉพาะโปรไฟล์ตัวเอง
     const auth = await getNeonAuthContext({ allowGuest: onlyMe });
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
-    const presence = url.searchParams.get("presence") === "1";
 
     if (onlyMe) {
       const { rows } = await queryNeon<Profile>(
@@ -49,16 +48,6 @@ export async function GET(request: Request) {
         [auth.context.userId],
       );
       return NextResponse.json({ profile: rows[0] ?? null });
-    }
-
-    if (presence) {
-      const { rows } = await queryNeon<Pick<Profile, "id" | "display_name" | "last_seen_at">>(
-        `SELECT id, display_name, last_seen_at
-         FROM public.profiles
-         WHERE last_seen_at >= NOW() - INTERVAL '2 minutes'
-         ORDER BY display_name`,
-      );
-      return NextResponse.json({ profiles: rows });
     }
 
     // เลขบัญชีส่งเฉพาะคนที่มีสิทธิ์การเงิน
