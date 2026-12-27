@@ -80,7 +80,7 @@ export async function searchWorkspace(
       id: raw.id,
       title: raw.title,
       subtitle: client?.name ?? "เอกสาร",
-      href: "/invoices",
+      href: `/finance?doc=${raw.id}`,
     });
   }
 

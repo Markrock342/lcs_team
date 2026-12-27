@@ -24,7 +24,7 @@ export function inboxActionsFor(item: AppNotification): InboxAction[] {
     actions.push({ id: "snooze", label: "เลื่อนนัด", href: href ?? "/sales?view=today" });
     actions.push({ id: "done", label: "ทำแล้ว", complete: true });
   } else if (kind === "invoice") {
-    actions.push({ id: "invoice", label: "ออกใบแจ้งหนี้", href: href ?? "/invoices" });
+    actions.push({ id: "invoice", label: "ออกใบแจ้งหนี้", href: href ?? "/finance?tab=documents" });
     actions.push({ id: "done", label: "ทำแล้ว", complete: true });
   } else {
     actions.push({ id: "open", label: "เปิดดู", href: href ?? "/today" });

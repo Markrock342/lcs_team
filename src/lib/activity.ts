@@ -69,11 +69,14 @@ export function parseMentions(text: string, profiles: { id: string; username: st
   return ids;
 }
 
+/** ข้อความจากคนอื่นที่ขึ้นต้นเหมือนสูตร ให้โปรแกรมตารางอ่านเป็นข้อความ ตัวเลขติดลบคงเดิม */
+export const csvCell = (value: string) => `"${(/^[=+\-@\t\r]/.test(value) && Number.isNaN(Number(value)) ? `'${value}` : value).replace(/"/g, '""')}"`;
+
 export function exportToCSV(filename: string, headers: string[], rows: string[][]) {
   const bom = "\uFEFF";
   const csv =
     bom +
-    [headers.join(","), ...rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(","))].join("\n");
+    [headers.join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

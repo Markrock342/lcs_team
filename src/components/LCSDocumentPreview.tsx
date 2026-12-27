@@ -37,6 +37,7 @@ function InvoiceReceiptBody({ data, client }: Props) {
   const subtotal = sumLineItems(items);
   const vat = parseFloat(data.vat_amount || "0") || 0;
   const total = data.total_amount ?? subtotal + vat;
+  const quotation = data.document_type === "quotation";
   const statusLabel =
     data.document_type === "receipt"
       ? "รับชำระแล้ว"
@@ -60,7 +61,7 @@ function InvoiceReceiptBody({ data, client }: Props) {
             <span className="font-semibold">เลขที่เอกสาร:</span> {data.doc_number}
           </p>
           <p>
-            <span className="font-semibold">ผู้รับเงิน:</span> {LCS_COMPANY.payee}
+            <span className="font-semibold">{quotation ? "ผู้เสนอราคา" : "ผู้รับเงิน"}:</span> {LCS_COMPANY.payee}
           </p>
           <p>
             <span className="font-semibold">ลูกค้า:</span>{" "}
@@ -71,9 +72,16 @@ function InvoiceReceiptBody({ data, client }: Props) {
           <p>
             <span className="font-semibold">วันที่:</span> {formatDate(data.issue_date)}
           </p>
-          <p>
-            <span className="font-semibold">สถานะ:</span> {statusLabel}
-          </p>
+          {!quotation && (
+            <p>
+              <span className="font-semibold">สถานะ:</span> {statusLabel}
+            </p>
+          )}
+          {data.document_type === "invoice" && data.due_date && (
+            <p>
+              <span className="font-semibold">ครบกำหนดชำระ:</span> {formatDate(data.due_date)}
+            </p>
+          )}
           <p>
             <span className="font-semibold">ช่องทางชำระเงิน:</span>{" "}
             {data.payment_method || "—"}
@@ -175,13 +183,13 @@ function InvoiceReceiptBody({ data, client }: Props) {
         <div>
           <p className="mb-12">{LCS_COMPANY.signerName}</p>
           <div className="border-t border-black pt-1 mx-8">
-            <p>ผู้รับเงิน / {LCS_COMPANY.name}</p>
+            <p>{quotation ? "ผู้เสนอราคา" : "ผู้รับเงิน"} / {LCS_COMPANY.name}</p>
           </div>
         </div>
         <div>
           <p className="mb-12">&nbsp;</p>
           <div className="border-t border-black pt-1 mx-8">
-            <p>ผู้ชำระเงิน / ลูกค้า</p>
+            <p>{quotation ? "ผู้อนุมัติ" : "ผู้ชำระเงิน"} / ลูกค้า</p>
           </div>
         </div>
       </div>
@@ -663,7 +671,8 @@ function AgreementBody({ data }: Pick<Props, "data">) {
 }
 
 export function LCSDocumentPreview({ data, client }: Props) {
-  if (data.document_type === "quotation") {
+  // ใบเสนอราคาที่ไม่ได้มาจากเทมเพลตแพ็กเกจ ใช้ตารางรายการแบบเดียวกับใบแจ้งหนี้
+  if (data.document_type === "quotation" && (data.document_meta as QuotationMeta).packages?.length) {
     return <QuotationBody data={data} client={client} />;
   }
   if (data.document_type === "agreement") {

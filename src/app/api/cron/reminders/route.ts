@@ -36,7 +36,8 @@ export async function GET(request: Request) {
     id: string; title: string; due_date: string | null; status: string;
     created_by: string | null; client_id: string | null;
   }>(`SELECT id, title, due_date, status, created_by, client_id
-      FROM public.invoices WHERE status IN ('sent', 'partial', 'overdue')`);
+      FROM public.invoices
+      WHERE status IN ('sent', 'partial', 'overdue') AND COALESCE(document_type, 'invoice') = 'invoice'`);
 
   for (const invoice of invoices ?? []) {
     if (!invoice.due_date || !invoice.created_by) continue;
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
       userId: invoice.created_by,
       title: days < 0 ? "ใบแจ้งหนี้เลยกำหนด" : "ใบแจ้งหนี้ใกล้ครบ",
       body: invoice.title,
-      link: "/invoices",
+      link: `/finance?receive=${invoice.id}`,
       sourceType: `${days < 0 ? "invoice_overdue" : "invoice_due"}:${todayKey}`,
       sourceId: invoice.id,
       kind: "invoice",

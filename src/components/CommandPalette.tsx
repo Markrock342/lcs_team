@@ -20,7 +20,7 @@ const ICONS = {
 const QUICK_CREATE: { href: string; label: string; icon: typeof Plus; permission: Permission }[] = [
   { href: "/tasks?create=1", label: "สร้างงาน", icon: Plus, permission: "manage_tasks" },
   { href: "/clients?create=1", label: "สร้างโปรเจกต์", icon: Plus, permission: "manage_clients" },
-  { href: "/finance?income=1", label: "รับเงิน", icon: HandCoins, permission: "view_finance" },
+  { href: "/finance?income=1", label: "รับเงิน", icon: HandCoins, permission: "manage_invoices" },
 ];
 
 export function CommandPalette({

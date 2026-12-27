@@ -16,14 +16,11 @@ import { LCSDocumentPreview, printDocument } from "@/components/LCSDocumentPrevi
 import { DocumentScaler } from "@/components/DocumentScaler";
 import { DOCUMENT_KITS, type DocumentKit } from "@/lib/document-kits";
 import {
-  computeAmountInWords,
   generateDocNumber,
-  sumLineItems,
   type AgreementMeta,
   type DocumentFormData,
   type QuotationMeta,
 } from "@/lib/invoice-documents";
-import { logActivity } from "@/lib/activity";
 import type { Client } from "@/lib/types";
 
 function kitItems(kit: DocumentKit) {
@@ -81,18 +78,15 @@ export function DocumentKitList({
     }
     setSaving(true);
     setError("");
-    const subtotal = sumLineItems(form.line_items);
     const payload = {
       client_id: clientId || null,
       title: form.title,
-      total_amount: subtotal,
       status: "draft",
       notes: form.notes || null,
       document_type: form.document_type,
       doc_number: form.doc_number,
       issue_date: form.issue_date,
       payment_method: form.payment_method,
-      amount_in_words: computeAmountInWords(subtotal),
       vat_amount: 0,
       line_items: form.line_items,
       document_meta: form.document_meta,
@@ -108,7 +102,6 @@ export function DocumentKitList({
       return;
     }
     setSaving(false);
-    await logActivity("create", "invoice", null, form.title, { type: form.document_type, from: useKit.id });
     setPreview(true);
   }
 

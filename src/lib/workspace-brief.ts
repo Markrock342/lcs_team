@@ -11,6 +11,7 @@ import {
   filterAccountingByPeriod,
   summarizeAccounting,
 } from "@/lib/finance";
+import { leftOf } from "@/lib/finance/view";
 import type { AccountingTransaction } from "@/lib/extras-types";
 import type { Invoice } from "@/lib/extras-types";
 import { neonRequest } from "@/lib/neon/client";
@@ -154,19 +155,12 @@ export async function buildWorkspaceBriefPrompt(
   ];
 
   if (opts.includeFinance) {
-    const invoices = invoiceData.invoices.slice(0, 80);
+    const invoices = invoiceData.invoices;
     const outstanding = computeOutstandingReceivables(invoices);
     const month = summarizeAccounting(
-      filterAccountingByPeriod(ledgerRes.transactions.slice(0, 80), "month")
+      filterAccountingByPeriod(ledgerRes.transactions, "month")
     );
-    const unpaid = invoices.filter(
-      (inv) =>
-        (inv.document_type ?? "invoice") !== "proposal" &&
-        (inv.document_type ?? "invoice") !== "quotation" &&
-        (inv.document_type ?? "invoice") !== "agreement" &&
-        inv.status !== "paid" &&
-        inv.status !== "draft"
-    );
+    const unpaid = invoices.filter((inv) => inv.status !== "draft" && leftOf(inv) > 0);
     lines.push(
       "",
       "## การเงินเดือนนี้",

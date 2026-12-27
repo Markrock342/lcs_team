@@ -43,7 +43,7 @@ export function buildClientTimeline(input: {
       title: inv.title,
       subtitle: `${formatBaht(inv.total_amount)} · ${INVOICE_STATUS_LABELS[inv.status] ?? inv.status}`,
       date: inv.updated_at ?? inv.created_at,
-      link: "/invoices",
+      link: `/finance?doc=${inv.id}`,
     });
   }
 

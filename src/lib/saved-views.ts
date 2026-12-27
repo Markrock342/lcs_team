@@ -17,7 +17,7 @@ export const PRESET_VIEWS: Record<SavedView["page"], Array<{ name: string; filte
     { name: "รายชื่อยังไม่คัด", filters: { view: "prospects", status: "new" } },
   ],
   finance: [
-    { name: "เงินค้างรับ", filters: { tab: "receivable" } },
+    { name: "เงินออกเดือนนี้", filters: { view: "expense", period: "month" } },
   ],
 };
 

@@ -57,6 +57,7 @@ export async function GET() {
             SELECT id, title, status, due_date
             FROM public.invoices
             WHERE $3::boolean AND status IN ('sent', 'partial', 'overdue')
+              AND COALESCE(document_type, 'invoice') = 'invoice'
               AND due_date IS NOT NULL
               AND due_date <= $4::date + 3
             ORDER BY due_date ASC, updated_at DESC
@@ -128,7 +129,7 @@ export async function GET() {
     for (const invoice of queue.invoices) {
       const day = invoice.due_date.slice(0, 10);
       const left = dayDiff(today, day);
-      items.push({ id: `inv-${invoice.id}`, kind: "invoice", title: invoice.title, detail: left < 0 ? `ลูกค้าค้างจ่ายเกินกำหนด ${-left} วัน` : left === 0 ? "ลูกค้าต้องจ่ายวันนี้" : `ลูกค้าต้องจ่ายใน ${left} วัน`, href: "/invoices", action: "ตามเงิน", late: left < 0 });
+      items.push({ id: `inv-${invoice.id}`, kind: "invoice", title: invoice.title, detail: left < 0 ? `ลูกค้าค้างจ่ายเกินกำหนด ${-left} วัน` : left === 0 ? "ลูกค้าต้องจ่ายวันนี้" : `ลูกค้าต้องจ่ายใน ${left} วัน`, href: `/finance?receive=${invoice.id}`, action: "รับเงิน", late: left < 0 });
     }
     for (const notification of queue.notifications) {
       items.push({ id: `n-${notification.id}`, kind: "notice", title: notification.title, detail: notification.body ?? "ยังไม่ได้อ่าน", href: internalLink(notification.link) ?? "/notifications", action: "เปิด", late: false });
