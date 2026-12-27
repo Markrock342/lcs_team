@@ -26,8 +26,8 @@ type DayItem = {
 };
 
 const TASK_STATUS_LABELS: Record<string, string> = {
-  pending: "ยังไม่เริ่ม",
-  waiting: "รอดำเนินการ",
+  pending: "ต้องทำ",
+  waiting: "ต้องทำ",
   in_progress: "กำลังทำ",
   review: "รอตรวจ",
   done: "เสร็จแล้ว",

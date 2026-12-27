@@ -48,8 +48,8 @@ export const CLIENT_STATUS_COLORS: Record<ClientStatus, string> = {
 };
 
 export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
-  pending: "ยังไม่เริ่ม",
-  waiting: "รอดำเนินการ",
+  pending: "ต้องทำ",
+  waiting: "ต้องทำ",
   in_progress: "กำลังทำ",
   review: "รอตรวจ",
   done: "เสร็จแล้ว",
@@ -57,11 +57,19 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
 
 export const TASK_STATUS_COLORS: Record<TaskStatus, string> = {
   pending: "status-slate",
-  waiting: "status-amber",
+  waiting: "status-slate",
   in_progress: "status-blue",
   review: "status-violet",
   done: "status-green",
 };
+
+/** ขั้นของงานที่ทีมเห็น 4 ช่อง — pending กับ waiting ในฐานข้อมูลรวมเป็น "ต้องทำ" */
+export const TASK_COLUMNS: { key: "todo" | "in_progress" | "review" | "done"; statuses: TaskStatus[]; to: TaskStatus; label: string }[] = [
+  { key: "todo", statuses: ["pending", "waiting"], to: "pending", label: TASK_STATUS_LABELS.pending },
+  { key: "in_progress", statuses: ["in_progress"], to: "in_progress", label: TASK_STATUS_LABELS.in_progress },
+  { key: "review", statuses: ["review"], to: "review", label: TASK_STATUS_LABELS.review },
+  { key: "done", statuses: ["done"], to: "done", label: TASK_STATUS_LABELS.done },
+];
 
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
   low: "ต่ำ",

@@ -111,7 +111,7 @@ export async function notifyTaskCompleted(task: {
       userId,
       title: "งานเสร็จแล้ว",
       body: task.title,
-      link: "/tasks",
+      link: `/tasks?open=${task.id}`,
       sourceType: "task_done",
       sourceId: task.id,
       kind: "task",

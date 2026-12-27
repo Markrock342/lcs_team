@@ -248,6 +248,7 @@ export const INVOICE_STATUS_COLORS: Record<InvoiceStatus, string> = {
 export const ACTIVITY_ACTION_LABELS: Record<string, string> = {
   create: "สร้าง",
   update: "แก้ไข",
+  status: "เปลี่ยนสถานะ",
   delete: "ลบ",
   assign: "มอบหมาย",
   complete: "เสร็จสิ้น",

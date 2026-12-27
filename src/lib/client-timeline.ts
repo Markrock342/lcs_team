@@ -21,7 +21,7 @@ export function buildClientTimeline(input: {
       title: `${ACTIVITY_ACTION_LABELS[a.action] ?? a.action} ${a.entity_title ?? ""}`.trim(),
       subtitle: a.user?.display_name ?? undefined,
       date: a.created_at,
-      link: a.entity_type === "task" ? "/tasks" : undefined,
+      link: a.entity_type === "task" ? (a.entity_id ? `/tasks?open=${a.entity_id}` : "/tasks") : undefined,
     });
   }
 
@@ -32,7 +32,7 @@ export function buildClientTimeline(input: {
       title: t.title,
       subtitle: TASK_STATUS_LABELS[t.status] ?? t.status,
       date: t.updated_at ?? t.created_at,
-      link: "/tasks",
+      link: `/tasks?open=${t.id}`,
     });
   }
 
