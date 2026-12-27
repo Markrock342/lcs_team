@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { MenuLink } from "./MenuLink";
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { InAppNotificationToasts } from "./InAppNotificationToasts";
@@ -52,7 +52,7 @@ function SideLinks({ items, active, small, chatUnread }: { items: NavItem[]; act
     const current = active === href;
     const unread = href === "/chat" ? chatUnread : 0;
     return (
-      <Link
+      <MenuLink
         key={href}
         href={href}
         title={small ? label : undefined}
@@ -66,7 +66,7 @@ function SideLinks({ items, active, small, chatUnread }: { items: NavItem[]; act
         <span className="menu-icon"><Icon size={18} /></span>
         {!small && <span className="flex-1 truncate">{label}</span>}
         <UnreadBadge count={unread} className={small ? "absolute right-0.5 top-0" : ""} />
-      </Link>
+      </MenuLink>
     );
   });
 }
@@ -223,7 +223,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             const unread = href === "/chat" ? chatUnread : 0;
             const text = href === "/chat" ? "แชท" : label;
             return (
-              <Link
+              <MenuLink
                 key={href}
                 href={href}
                 data-tone={tone}
@@ -238,7 +238,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                   <UnreadBadge count={unread} className="absolute -right-3 -top-2" />
                 </span>
                 <span className="text-xs leading-tight">{text}</span>
-              </Link>
+              </MenuLink>
             );
           })}
         </div>
