@@ -42,7 +42,11 @@ const outbox = createOutbox({
         ...page,
         messages: page.messages.map((row) => (row.id === message.thread_id ? { ...row, thread_count: (row.thread_count ?? 0) + 1 } : row)),
       }));
-    } else void patchData<Page>(roomKey(message.channel_id), (page) => addTo(page, message));
+    } else {
+      void patchData<Page>(roomKey(message.channel_id), (page) => addTo(page, message));
+      const last_message = { created_at: message.created_at, content: message.content, file_name: message.file_name ?? null, sender_id: message.sender_id, sender_name: message.sender?.display_name ?? null };
+      void patchData<Sidebar>(SIDEBAR, (current) => ({ ...current, channels: current.channels.map((room) => (room.id === message.channel_id ? { ...room, last_message } : room)) }));
+    }
     void logActivity("comment", "message", message.id, "ข้อความแชท");
   },
 });
@@ -117,9 +121,10 @@ export function useMarkRead(roomId: string, messages: Message[], me: string) {
       if (document.visibilityState !== "visible" || sent.current === state) return;
       sent.current = state;
       try {
-        await chatWrite("POST", { action: "read", data: { channel_id: roomId, last_id: last, ids: ids.slice(-200) } });
+        const { cleared } = await chatWrite<{ cleared: number }>("POST", { action: "read", data: { channel_id: roomId, last_id: last, ids: ids.slice(-200) } });
         void patchData<Sidebar>(SIDEBAR, (current) => ({ ...current, counts: { ...current.counts, [roomId]: 0 } }));
-        notifyChatUnreadChanged();
+        // ไม่มีอะไรเปลี่ยนก็ไม่ต้องโหลดการแจ้งเตือนใหม่
+        if (ids.length || cleared) notifyChatUnreadChanged();
       } catch {
         if (!cancelled) sent.current = ""; // รอบถัดไปลองใหม่
       }

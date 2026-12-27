@@ -299,7 +299,7 @@ export async function POST(request: Request) {
       const lastId = uuid(data.last_id);
       if (!channelId || !lastId) return NextResponse.json({ error: "รหัสห้องไม่ถูกต้อง" }, { status: 400 });
       const ids = Array.isArray(data.ids) ? data.ids.filter((id) => uuid(id)).slice(0, MESSAGE_PAGE) : [];
-      await Promise.all([
+      const [, , cleared] = await Promise.all([
         // อ่านถึงข้อความสุดท้ายที่เห็นจริง ข้อความที่เข้ามาหลังจากนั้นยังนับว่าไม่ได้อ่าน
         queryNeon(
           `INSERT INTO public.channel_reads (channel_id, user_id, last_read_at)
@@ -326,7 +326,7 @@ export async function POST(request: Request) {
           [userId, channelId, `/chat?channel=${channelId}`, `/chat?channel=${channelId}&%`]
         ),
       ]);
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({ ok: true, cleared: cleared.rowCount ?? 0 });
     }
     if (body.action === "reaction") {
       const messageId = uuid(data.message_id);
