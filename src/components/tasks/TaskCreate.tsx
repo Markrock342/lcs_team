@@ -33,9 +33,17 @@ let saved: Draft | null = null;
 
 const blank = (owner: string): Draft => ({ id: crypto.randomUUID(), owner, title: "", people: [], due: "", start: "", client: "", priority: "medium", description: "", files: [], created: false });
 
-export function TaskCreate({ api, clientId, onClose, onCreated }: { api: TasksApi; clientId?: string; onClose: () => void; onCreated?: (id: string, repeated: boolean) => void }) {
+export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
+  api: TasksApi;
+  clientId?: string;
+  /** ค่าตั้งต้นจากที่อื่น เช่น ข้อความแชท ไม่ปนกับร่างที่พิมพ์ค้างไว้ */
+  initial?: Pick<Draft, "title" | "description">;
+  onClose: () => void;
+  onCreated?: (id: string, repeated: boolean) => void;
+}) {
   const { toast } = useActionFeedback();
   const [draft, setDraft] = useState<Draft>(() => {
+    if (initial) return { ...blank(api.userId), ...initial };
     const kept = saved?.owner === api.userId ? saved : null;
     return { ...(kept ?? blank(api.userId)), ...(clientId && !kept?.created && { client: clientId }) };
   });
@@ -47,11 +55,11 @@ export function TaskCreate({ api, clientId, onClose, onCreated }: { api: TasksAp
   const project = api.clients.find((client) => client.id === draft.client);
   const badDates = Boolean(draft.start && draft.due && draft.due < draft.start);
 
-  useEffect(() => { saved = draft; }, [draft]);
+  useEffect(() => { if (!initial) saved = draft; }, [draft, initial]);
 
   function close() {
     if (saving) return;
-    if (created) saved = null;
+    if (created && !initial) saved = null;
     onClose();
   }
 
@@ -89,7 +97,7 @@ export function TaskCreate({ api, clientId, onClose, onCreated }: { api: TasksAp
       setError(`สร้างงานแล้ว แต่ยังแนบไฟล์ไม่ได้ ${failed.length} ไฟล์`);
       return;
     }
-    saved = null;
+    if (!initial) saved = null;
     toast(repeated ? "งานนี้ถูกสร้างไว้แล้วจากครั้งก่อน ตรวจข้อมูลอีกครั้ง" : draft.people.length > 1 ? `สร้างงานและแบ่งให้ ${draft.people.length} คนแล้ว` : "สร้างงานแล้ว");
     onClose();
     onCreated?.(draft.id, repeated);
