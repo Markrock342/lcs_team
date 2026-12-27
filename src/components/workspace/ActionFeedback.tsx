@@ -96,7 +96,7 @@ export function ActionFeedbackProvider({ children }: { children: React.ReactNode
         {toasts.map((item) => (
           <div
             key={item.id}
-            className="pointer-events-auto flex items-center justify-between gap-3 rounded-xl bg-card px-4 py-3 text-sm shadow-(--shadow-float)"
+            className="animate-slide-up pointer-events-auto flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-(--shadow-float)"
             role="status"
           >
             <span>{item.message}</span>
@@ -109,7 +109,7 @@ export function ActionFeedbackProvider({ children }: { children: React.ReactNode
                   setToasts((prev) => prev.filter((row) => row.id !== item.id));
                 }}
               >
-                ย้อนกลับ
+                เลิกทำ
               </button>
             )}
           </div>

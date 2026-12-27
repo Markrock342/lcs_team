@@ -55,6 +55,16 @@
   --timeline-amber-fg: oklch(0.97 0.04 92);
   --timeline-amber-border: oklch(0.75 0.13 88);
 
+  /* สีประจำเมนู ใช้กับไอคอนและจุดเน้นเท่านั้น */
+  --menu-today: oklch(0.8 0.12 78);
+  --menu-tasks: oklch(0.8 0.12 255);
+  --menu-projects: oklch(0.8 0.12 165);
+  --menu-code: oklch(0.8 0.12 215);
+  --menu-chat: oklch(0.8 0.12 235);
+  --menu-assistant: oklch(0.8 0.12 295);
+  --menu-finance: oklch(0.8 0.12 145);
+  --menu-schedule: oklch(0.8 0.12 20);
+
   --space-xs: 0.25rem;
   --space-sm: 0.5rem;
   --space-md: 0.75rem;
@@ -603,6 +613,14 @@ input, select, textarea {
   --timeline-amber-bg: oklch(0.94 0.06 92);
   --timeline-amber-fg: oklch(0.36 0.1 72);
   --timeline-amber-border: oklch(0.72 0.12 85);
+  --menu-today: oklch(0.52 0.13 78);
+  --menu-tasks: oklch(0.52 0.13 255);
+  --menu-projects: oklch(0.52 0.13 165);
+  --menu-code: oklch(0.52 0.13 215);
+  --menu-chat: oklch(0.52 0.13 235);
+  --menu-assistant: oklch(0.52 0.13 295);
+  --menu-finance: oklch(0.52 0.13 145);
+  --menu-schedule: oklch(0.52 0.13 20);
   --shadow-card: 0 2px 8px oklch(0.3 0.01 260 / 0.04);
   --shadow-float: 0 12px 32px oklch(0.3 0.01 260 / 0.13);
 }
@@ -627,4 +645,97 @@ input, select, textarea {
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
+}
+
+/* เมนูและหัวหน้าเพจใช้สีเดียวกัน จะได้รู้ว่าอยู่ส่วนไหน */
+[data-tone] { --tone: var(--accent); }
+[data-tone="today"] { --tone: var(--menu-today); }
+[data-tone="tasks"] { --tone: var(--menu-tasks); }
+[data-tone="projects"] { --tone: var(--menu-projects); }
+[data-tone="code"] { --tone: var(--menu-code); }
+[data-tone="chat"] { --tone: var(--menu-chat); }
+[data-tone="assistant"] { --tone: var(--menu-assistant); }
+[data-tone="finance"] { --tone: var(--menu-finance); }
+[data-tone="schedule"] { --tone: var(--menu-schedule); }
+
+.menu-link,
+.menu-icon,
+.menu-tab-icon {
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.menu-icon,
+.menu-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  color: var(--tone, var(--muted));
+}
+
+.menu-icon { width: 2rem; height: 2rem; }
+
+.menu-chip {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: color-mix(in oklab, var(--tone, var(--muted)) 14%, transparent);
+}
+
+.menu-link-active {
+  background: color-mix(in oklab, var(--tone) 12%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.menu-tab-active { color: var(--foreground); }
+.menu-tab-icon { padding: 0.125rem 0.875rem; border-radius: 999px; }
+.menu-tab-active .menu-tab-icon {
+  background: color-mix(in oklab, var(--tone, var(--accent)) 16%, transparent);
+  color: var(--tone, var(--accent));
+}
+
+.segment-thumb { transition: transform var(--duration-base) var(--ease-out); }
+
+/* รายการทยอยขึ้น: บอกลำดับการอ่าน จำกัด 8 แถวแรกไม่ให้รอนาน */
+.stagger > * { animation: fade-in var(--duration-base) var(--ease-out) backwards; }
+.stagger > :nth-child(2) { animation-delay: 28ms; }
+.stagger > :nth-child(3) { animation-delay: 56ms; }
+.stagger > :nth-child(4) { animation-delay: 84ms; }
+.stagger > :nth-child(5) { animation-delay: 112ms; }
+.stagger > :nth-child(6) { animation-delay: 140ms; }
+.stagger > :nth-child(7) { animation-delay: 168ms; }
+.stagger > :nth-child(8) { animation-delay: 196ms; }
+.stagger > :nth-child(n + 9) { animation-delay: 210ms; }
+
+@keyframes panel-in {
+  from { transform: translateX(2rem); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.panel-in { animation: panel-in var(--duration-base) var(--ease-out); }
+
+@keyframes menu-pop {
+  from { transform: translateY(-0.375rem) scale(0.98); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.menu-pop { animation: menu-pop var(--duration-fast) var(--ease-out); transform-origin: top right; }
+
+@keyframes badge-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+.badge-pop { animation: badge-pop var(--duration-base) var(--ease-out); }
+.check-pop { animation: badge-pop var(--duration-base) var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

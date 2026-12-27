@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
-import { ALL_APP_PATHS } from "@/lib/nav";
+import { navItemFor } from "@/lib/nav";
 
 export function PageShell({
   children,
@@ -22,19 +22,14 @@ export function PageShell({
     full: "max-w-none",
   };
   return (
-    <div className={`mx-auto w-full space-y-6 sm:space-y-8 animate-fade-in ${widths[width]} ${className}`}>
+    <div className={`mx-auto w-full space-y-4 sm:space-y-6 animate-fade-in ${widths[width]} ${className}`}>
       {children}
     </div>
   );
 }
 
 export function getPageTitle(pathname: string): string {
-  const exact = ALL_APP_PATHS.find((p) => p.href === pathname);
-  if (exact) return exact.label;
-  const prefix = ALL_APP_PATHS.find(
-    (p) => p.href !== "/more" && pathname.startsWith(p.href + "/")
-  );
-  return prefix?.label ?? "Limit Code";
+  return navItemFor(pathname)?.label ?? "LCS Team";
 }
 
 interface FilterTabsProps {
@@ -99,63 +94,70 @@ export function FilterSelect({ label, value, onChange, options }: FilterSelectPr
 interface PageHeaderProps {
   title: string;
   description?: string;
+  /** ปุ่มหลักของหน้า 1 ปุ่ม */
   action?: React.ReactNode;
-  kicker?: string;
 }
 
-const PAGE_KICKERS: { match: string; kicker: string }[] = [
-  { match: "/today", kicker: "วันนี้ · คิวงาน" },
-  { match: "/sales", kicker: "แผนกขาย · รายชื่อและท่อขาย" },
-  { match: "/clients", kicker: "ลูกค้า · บัญชีงาน" },
-  { match: "/tasks", kicker: "งาน · กระดาน" },
-  { match: "/finance", kicker: "การเงิน · สมุดบัญชี" },
-  { match: "/chat", kicker: "ทีม · แชท" },
-  { match: "/schedule", kicker: "ตาราง · ปฏิทิน" },
-  { match: "/time-reports", kicker: "เวลา · ชั่วโมงทำงาน" },
-  { match: "/team", kicker: "ทีม · สมาชิก" },
-  { match: "/search", kicker: "ค้นหา · ทั้งระบบ" },
-  { match: "/invoices", kicker: "เอกสาร · ใบแจ้งหนี้" },
-  { match: "/payouts", kicker: "บัญชีทีม · จ่ายเงิน" },
-  { match: "/templates", kicker: "เทมเพลต · งานและเอกสาร" },
-  { match: "/notifications", kicker: "แจ้งเตือน · กล่องงาน" },
-  { match: "/activity", kicker: "ประวัติ · กิจกรรม" },
-  { match: "/press", kicker: "บริษัท · ข่าวและสื่อ" },
-  { match: "/settings", kicker: "ตั้งค่า · ระบบ" },
-  { match: "/more", kicker: "เมนู · เพิ่มเติม" },
-  { match: "/dashboard", kicker: "โต๊ะงาน · ภาพรวม" },
-];
-
-function kickerForPath(pathname: string) {
-  const found = PAGE_KICKERS.find(
-    (item) => pathname === item.match || pathname.startsWith(item.match + "/")
-  );
-  return found?.kicker ?? "LCS · Workspace";
-}
-
-/** หัวหน้าเพจแบบใบงาน — อ่านง่าย ปุ่มเต็มความกว้างบนมือถือ */
-export function PageHeader({ title, description, action, kicker }: PageHeaderProps) {
-  const pathname = usePathname();
-  const stamp = kicker ?? kickerForPath(pathname);
+/** หัวหน้าเพจบรรทัดเดียว: ไอคอนประจำเมนู ชื่อหน้า และปุ่มหลัก */
+export function PageHeader({ title, description, action }: PageHeaderProps) {
+  const item = navItemFor(usePathname());
+  // มือถือมีชื่อเมนูอยู่บนแถบหัวแล้ว ชื่อซ้ำจึงเก็บไว้ให้โปรแกรมอ่านหน้าจออย่างเดียว
+  const repeated = item?.label === title;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <p className="ticket-kicker max-sm:hidden">{stamp}</p>
-        <div className="ticket-rule mt-2 mb-3 max-sm:hidden" />
-        <h1 className="text-2xl sm:text-[1.85rem] font-semibold leading-snug">
-          {title}
-        </h1>
-        {description && (
-          <p className="text-muted mt-1.5 text-[0.9375rem] leading-relaxed max-w-2xl max-sm:hidden">
-            {description}
-          </p>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={`flex min-w-0 items-center gap-3 ${repeated ? "max-sm:sr-only" : ""}`}>
+        {item && (
+          <span data-tone={item.tone} className="menu-chip max-sm:hidden" aria-hidden>
+            <item.icon size={20} />
+          </span>
         )}
-      </div>
-      {action && (
-        <div className="w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto [&>a>button]:w-full sm:[&>a>button]:w-auto">
-          {action}
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold leading-snug wrap-anywhere sm:text-2xl">{title}</h1>
+          {description && <p className="max-w-2xl text-sm text-muted max-sm:hidden">{description}</p>}
         </div>
-      )}
+      </div>
+      {action && <div className="flex flex-wrap items-center gap-2 max-sm:w-full [&>a]:max-sm:flex-1 [&>button]:max-sm:flex-1 [&>a>button]:max-sm:w-full">{action}</div>}
+    </div>
+  );
+}
+
+interface SegmentedTabsProps<T extends string> {
+  label: string;
+  tabs: { key: T; label: string; count?: number }[];
+  active: T;
+  onChange: (key: T) => void;
+}
+
+/** สลับมุมมองหลักของหน้า 2–4 แบบ มีแถบเลื่อนบอกว่าอยู่อันไหน */
+export function SegmentedTabs<T extends string>({ label, tabs, active, onChange }: SegmentedTabsProps<T>) {
+  const index = Math.max(0, tabs.findIndex((tab) => tab.key === active));
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="relative grid rounded-2xl border border-border bg-surface-soft p-1 max-sm:w-full sm:inline-grid"
+      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+    >
+      <span
+        aria-hidden
+        className="segment-thumb absolute inset-y-1 left-1 rounded-xl bg-card shadow-(--shadow-card)"
+        style={{ width: `calc((100% - 0.5rem) / ${tabs.length})`, transform: `translateX(${index * 100}%)` }}
+      />
+      {tabs.map((tab) => (
+        <button
+          key={tab.key}
+          type="button"
+          aria-pressed={tab.key === active}
+          onClick={() => onChange(tab.key)}
+          className={`relative flex min-h-10 touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition-colors sm:px-5 ${
+            tab.key === active ? "text-foreground" : "text-muted hover:text-foreground"
+          }`}
+        >
+          {tab.label}
+          {tab.count !== undefined && <span className="text-xs tabular-nums text-muted">{tab.count}</span>}
+        </button>
+      ))}
     </div>
   );
 }
