@@ -23,7 +23,8 @@ function formatSize(bytes: number | null): string {
 }
 
 export function TaskAttachments({ taskId, currentUserId, compact, onChange }: Props) {
-  const { canEdit } = useRole();
+  const { can } = useRole();
+  const canEdit = can("manage_tasks");
   const [items, setItems] = useState<TaskAttachment[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);

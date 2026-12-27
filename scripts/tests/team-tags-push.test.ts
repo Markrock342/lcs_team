@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { pureModules } from "./helpers-load-source.ts";
 import { validateTeamTags } from "../../src/lib/team-tags.ts";
 import { pushErrorMessage, pushKeysMatch, withPushTimeout } from "../../src/lib/push-client.ts";
 
@@ -14,6 +15,7 @@ function loadModule(path: string, mocks: Record<string, unknown>, globals: Recor
   const compiled = ts.transpileModule(readFileSync(filename, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
+  mocks = { ...pureModules(), ...mocks };
   const record = { exports: {} as Record<string, (...args: any[]) => any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
   new Function("require", "module", "exports", ...Object.keys(globals), compiled)((id: string) => {
     if (!(id in mocks)) throw new Error(`Unexpected dependency: ${id}`);
@@ -52,7 +54,7 @@ test("custom tags normalize and clear without writing privilege fields", async (
   assert.equal((await route.PATCH(patchTags([" QA ", "qa", "ทีม  วิดีโอ"]))).status, 200);
   assert.deepEqual(calls[0].params, [["QA", "ทีม วิดีโอ"], otherId]);
   assert.match(calls[0].sql, /SET custom_tags = \$1/);
-  assert.doesNotMatch(calls[0].sql, /SET role|display_roles/);
+  assert.doesNotMatch(calls[0].sql.split("WHERE")[0], /SET role|display_roles/);
   assert.equal((await route.PATCH(patchTags([]))).status, 200);
   assert.deepEqual(calls[1].params[0], []);
 });
@@ -112,7 +114,7 @@ test("push test endpoint reports a failure when no provider accepts the delivery
   for (const result of [{ sent: 0, configured: false }, { sent: 0, configured: true }, { sent: 1, configured: true }]) {
     const route = loadModule("src/app/api/push/test/route.ts", {
       "next/server": next,
-      "@/lib/supabase/server": { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: selfId } } }) } }) },
+      "@/lib/neon/auth": { getNeonAuthContext: async () => ({ ok: true, context: { userId: selfId } }) },
       "@/lib/neon/server": { queryNeon: async () => ({ rows: [{ endpoint: "https://push.test/endpoint" }] }) },
       "@/lib/push-server": { sendPushToUser: async () => result },
     });

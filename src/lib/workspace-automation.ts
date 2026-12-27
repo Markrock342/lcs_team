@@ -66,6 +66,8 @@ export async function createClientFromWonDeal(deal: SalesDeal) {
     body: JSON.stringify({ resource: "deal", id: deal.id, data: { client_id: client.id } }),
   });
 
+  // เซลส์ไม่มีสิทธิ์สร้างงาน ลูกค้ายังต้องถูกบันทึกครบและบอกให้ PM เปิดงานต่อ
+  let notice: string | undefined;
   await neonRequest("/api/neon/tasks", {
     method: "POST",
     body: JSON.stringify({
@@ -78,10 +80,12 @@ export async function createClientFromWonDeal(deal: SalesDeal) {
       duration_days: 1,
       progress: 0,
     }),
+  }).catch(() => {
+    notice = "สร้างโปรเจกต์แล้ว แต่ยังไม่มีงานเริ่มต้น ให้ PM เปิดงานต่อ";
   });
 
   await logActivity("create", "client", client.id, client.name, { from: "won_deal" });
-  return { clientId: client.id as string, client: client as Pick<Client, "id" | "name"> };
+  return { clientId: client.id as string, client: client as Pick<Client, "id" | "name">, error: notice };
 }
 
 export async function notifyTaskCompleted(task: {

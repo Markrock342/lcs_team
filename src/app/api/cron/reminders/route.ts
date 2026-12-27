@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { requireNeonPermission } from "@/lib/neon/auth";
 import { deliverNotifications } from "@/lib/notification-server";
 import { buildTaskDeadlineNotifications } from "@/lib/task-deadline-reminders";
 import { differenceInCalendarDays, parseISO, startOfDay } from "date-fns";
@@ -17,22 +17,14 @@ function isAuthorized(request: Request): boolean {
 export async function GET(request: Request) {
   const cronAuth = isAuthorized(request);
   if (!cronAuth) {
-    const supabase = await createClient();
-    if (!supabase) {
-      return NextResponse.json({ error: "Not configured" }, { status: 500 });
-    }
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireNeonPermission("manage_team");
+    if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   const today = startOfDay(new Date());
   const { rows: tasks } = await queryNeon<{
     id: string; title: string; due_date: string; assigned_to: string | null;
-    created_by: string | null; status: string; updated_at: string;
+    created_by: string | null; status: string; updated_at: Date;
   }>(`SELECT id, title, due_date, assigned_to, created_by, status, updated_at
       FROM public.tasks WHERE status <> 'done' AND due_date IS NOT NULL`);
 
@@ -60,7 +52,7 @@ export async function GET(request: Request) {
   }
 
   const { rows: prospects } = await queryNeon<{
-    id: string; name: string; owner_id: string | null; updated_at: string;
+    id: string; name: string; owner_id: string | null; updated_at: Date;
     status: string; next_follow_up: string | null;
   }>(`SELECT id, name, owner_id, updated_at, status, next_follow_up
       FROM public.sales_prospects
@@ -68,7 +60,7 @@ export async function GET(request: Request) {
 
   for (const prospect of prospects ?? []) {
     if (!prospect.owner_id || !prospect.updated_at) continue;
-    const idle = differenceInCalendarDays(today, startOfDay(parseISO(prospect.updated_at)));
+    const idle = differenceInCalendarDays(today, startOfDay(new Date(prospect.updated_at)));
     const due = prospect.next_follow_up
       ? differenceInCalendarDays(startOfDay(parseISO(prospect.next_follow_up)), today)
       : null;

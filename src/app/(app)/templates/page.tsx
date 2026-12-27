@@ -20,7 +20,7 @@ import {
 } from "@/components/ui";
 import { ROLE_LABELS } from "@/lib/constants";
 import { logActivity, notifyTeam } from "@/lib/activity";
-import { isAdmin } from "@/lib/permissions";
+import { hasPermission } from "@/lib/permissions";
 import { useActionFeedback } from "@/components/workspace/ActionFeedback";
 import type { TaskTemplate, TaskTemplateItem } from "@/lib/extras-types";
 import type { Client, Profile, TeamRole } from "@/lib/types";
@@ -194,7 +194,9 @@ export default function TemplatesPage() {
     router.push("/tasks");
   }
 
-  const canManage = isAdmin(currentRole);
+  const canManage = hasPermission(currentRole, "manage_templates");
+  const canUse = hasPermission(currentRole, "manage_tasks");
+  const canDocument = hasPermission(currentRole, "manage_invoices");
 
   if (loading)
     return <PageLoader label="กำลังโหลดเทมเพลต..." />;
@@ -232,8 +234,10 @@ export default function TemplatesPage() {
         onChange={(key) => setTab(key as typeof tab)}
         tabs={[
           { key: "tasks", label: "งาน", count: templates.length },
-          { key: "quotation", label: "ใบเสนอราคา", count: 1 },
-          { key: "agreement", label: "สัญญา", count: 1 },
+          ...(canDocument ? [
+            { key: "quotation", label: "ใบเสนอราคา", count: 1 },
+            { key: "agreement", label: "สัญญา", count: 1 },
+          ] : []),
         ]}
       />
 
@@ -288,6 +292,7 @@ export default function TemplatesPage() {
                     </Button>
                   </>
                 )}
+                {canUse && (
                 <Button
                   onClick={() => {
                     setUseModal(tpl);
@@ -296,6 +301,7 @@ export default function TemplatesPage() {
                 >
                   <Play size={16} /> ใช้เทมเพลต
                 </Button>
+                )}
             </div>
           </Card>
         ))}

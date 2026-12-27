@@ -1,24 +1,15 @@
-import { createClient } from "@/lib/supabase/server";
+import { getNeonAuthContext } from "@/lib/neon/auth";
 import { sendPushToUser } from "@/lib/push-server";
 import { queryNeon } from "@/lib/neon/server";
 import { NextResponse } from "next/server";
 
 export async function POST() {
-  const supabase = await createClient();
-  if (!supabase) {
-    return NextResponse.json({ error: "Not configured" }, { status: 500 });
-  }
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await getNeonAuthContext();
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   const { rows: subs } = await queryNeon<{ endpoint: string; p256dh: string; auth: string }>(
     `SELECT endpoint,p256dh,auth FROM public.push_subscriptions WHERE user_id=$1`,
-    [user.id],
+    [auth.context.userId],
   );
 
   if (!subs?.length) {

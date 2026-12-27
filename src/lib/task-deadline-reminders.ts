@@ -18,7 +18,8 @@ export type TaskDeadlineRow = {
   assigned_to: string | null;
   created_by: string | null;
   status: string;
-  updated_at?: string | null;
+  /** pg คืน TIMESTAMPTZ เป็น Date */
+  updated_at?: string | Date | null;
 };
 
 const REMINDER_COPY: Record<
@@ -80,7 +81,7 @@ export function getStalledReminderKind(
   if (task.status !== "in_progress" || !task.updated_at) return null;
   const daysSince = differenceInCalendarDays(
     startOfDay(today),
-    startOfDay(parseISO(task.updated_at))
+    startOfDay(new Date(task.updated_at))
   );
   if (daysSince >= 7) return "task_stalled";
   return null;
@@ -115,7 +116,7 @@ function pushReminder(
       userId,
       title: copy.title,
       body,
-      link: "/tasks",
+      link: `/tasks?open=${task.id}`,
       sourceType: kind,
       sourceId: task.id,
       kind: "task",

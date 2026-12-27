@@ -1,22 +1,13 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requireNeonPermission } from "@/lib/neon/auth";
 import { generateGeminiText } from "@/lib/gemini";
 import { assistPrompt, type AssistMode } from "@/lib/sales-playbook";
 
 const MODES: AssistMode[] = ["email", "call", "summary", "next_action"];
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  if (!supabase) {
-    return NextResponse.json({ error: "ยังไม่ได้ตั้งค่า Supabase" }, { status: 500 });
-  }
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireNeonPermission("manage_clients");
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   const body = (await request.json()) as {
     mode?: AssistMode;

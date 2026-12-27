@@ -1,6 +1,7 @@
 import { queryNeon } from "@/lib/neon/server";
 import { sendPushToUser } from "@/lib/push-server";
 import type { NotificationKind } from "@/lib/notifications";
+import { internalLink } from "@/lib/internal-link";
 
 export type NotificationPayload = {
   userId: string;
@@ -34,12 +35,19 @@ function allowsNotification(profile: ProfileNotifyRow, kind: NotificationKind): 
   return true;
 }
 
-export async function deliverNotifications(items: NotificationPayload[]) {
+export async function deliverNotifications(input: NotificationPayload[]) {
+  // ลิงก์ออกนอกเว็บถูกตัดทิ้ง · ข้อความยาวผิดปกติถูกตัดให้สั้น
+  const items = input.map((item) => ({
+    ...item,
+    title: String(item.title).slice(0, 200),
+    body: String(item.body ?? "").slice(0, 2_000),
+    link: internalLink(item.link) ?? undefined,
+  }));
   if (!items.length) return { inserted: 0, pushed: 0 };
   const userIds = [...new Set(items.map((item) => item.userId))];
   const { rows: profiles } = await queryNeon<ProfileNotifyRow>(
     `SELECT id, push_enabled, notify_chat, notify_mentions, notify_tasks
-     FROM public.profiles WHERE id = ANY($1::uuid[])`,
+     FROM public.profiles WHERE id = ANY($1::uuid[]) AND role <> 'guest'`,
     [userIds],
   );
   const profileMap = new Map(profiles.map((profile) => [profile.id, profile]));

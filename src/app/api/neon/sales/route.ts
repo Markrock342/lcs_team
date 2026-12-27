@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { getNeonAuthContext, requireNeonEditor } from "@/lib/neon/auth";
+import { getNeonAuthContext, requireNeonPermission } from "@/lib/neon/auth";
 import { queryNeon, withNeonTransaction } from "@/lib/neon/server";
+import { clientJson, profileJson } from "@/lib/neon/columns";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
     if (prospectId) {
       if (!UUID_RE.test(prospectId)) return NextResponse.json({ error: "รหัสรายชื่อไม่ถูกต้อง" }, { status: 400 });
       const { rows } = await queryNeon(
-        `SELECT i.*, CASE WHEN p.id IS NULL THEN NULL ELSE to_jsonb(p) END AS creator
+        `SELECT i.*, ${profileJson("p")} AS creator
          FROM public.sales_interactions i
          LEFT JOIN public.profiles p ON p.id = i.created_by
          WHERE i.prospect_id = $1 ORDER BY i.created_at DESC`,
@@ -64,15 +65,15 @@ export async function GET(request: Request) {
     }
     const [deals, prospects] = await Promise.all([
       queryNeon(`SELECT d.*,
-        CASE WHEN c.id IS NULL THEN NULL ELSE to_jsonb(c) END AS client,
-        CASE WHEN p.id IS NULL THEN NULL ELSE to_jsonb(p) END AS owner
+        ${clientJson("c")} AS client,
+        ${profileJson("p")} AS owner
         FROM public.sales_deals d
         LEFT JOIN public.clients c ON c.id = d.client_id
         LEFT JOIN public.profiles p ON p.id = d.owner_id
         ORDER BY d.updated_at DESC`),
       queryNeon(`SELECT s.*,
-        CASE WHEN p.id IS NULL THEN NULL ELSE to_jsonb(p) END AS owner,
-        CASE WHEN c.id IS NULL THEN NULL ELSE to_jsonb(c) END AS client
+        ${profileJson("p")} AS owner,
+        ${clientJson("c")} AS client
         FROM public.sales_prospects s
         LEFT JOIN public.profiles p ON p.id = s.owner_id
         LEFT JOIN public.clients c ON c.id = s.client_id
@@ -86,7 +87,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireNeonEditor();
+    const auth = await requireNeonPermission("manage_clients");
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const body = (await request.json()) as { resource?: unknown; data?: unknown };
     const config = resourceConfig(body.resource);
@@ -121,7 +122,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const auth = await requireNeonEditor();
+    const auth = await requireNeonPermission("manage_clients");
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const body = (await request.json()) as { resource?: unknown; id?: unknown; data?: unknown };
     const config = resourceConfig(body.resource);
@@ -149,7 +150,7 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const auth = await requireNeonEditor();
+    const auth = await requireNeonPermission("manage_clients");
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const body = (await request.json()) as { resource?: unknown; id?: unknown; ids?: unknown };
     const config = resourceConfig(body.resource);

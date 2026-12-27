@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getNeonAuthContext, requireNeonEditor } from "@/lib/neon/auth";
 import { queryNeon } from "@/lib/neon/server";
+import { profileJson } from "@/lib/neon/columns";
 import type { TimeEntry } from "@/lib/extras-types";
 
 export const runtime = "nodejs";
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
     const where = taskId ? (values.push(taskId), `WHERE te.task_id = $1`) : "WHERE te.ended_at IS NOT NULL";
     const limit = taskId ? "LIMIT 5" : "";
     const { rows } = await queryNeon<TimeEntry>(
-      `SELECT te.*, CASE WHEN p.id IS NULL THEN NULL ELSE to_jsonb(p) END AS "user"
+      `SELECT te.*, ${profileJson("p")} AS "user"
        FROM public.time_entries te
        LEFT JOIN public.profiles p ON p.id = te.user_id
        ${where} ORDER BY te.started_at DESC ${limit}`,

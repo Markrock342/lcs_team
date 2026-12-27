@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseEnv, getSiteUrl } from "@/lib/env";
 import { queryNeon } from "@/lib/neon/server";
+import { profileColumns } from "@/lib/neon/columns";
 import type { Profile } from "@/lib/types";
 
 export type McpIdentity = { userId: string; profile: Profile };
@@ -41,7 +42,7 @@ export async function authenticateMcpRequest(request: Request): Promise<McpIdent
   if (error || !data.user) return null;
 
   const { rows } = await queryNeon<Profile>(
-    `SELECT * FROM public.profiles WHERE id = $1 LIMIT 1`,
+    `SELECT ${profileColumns("p")} FROM public.profiles p WHERE p.id = $1 LIMIT 1`,
     [data.user.id],
   );
   const profile = rows[0];

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requireNeonPermission } from "@/lib/neon/auth";
 import { getGeminiKey } from "@/lib/gemini";
 import { getSupabaseEnv } from "@/lib/env";
 import { getVapidKeys } from "@/lib/push-server";
@@ -19,12 +20,8 @@ export async function GET() {
   if (!supabase) {
     return NextResponse.json({ error: "ยังไม่ได้ตั้งค่า Supabase" }, { status: 500 });
   }
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireNeonPermission("manage_team");
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   const checks: Check[] = [];
   const env = getSupabaseEnv();

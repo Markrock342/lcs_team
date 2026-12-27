@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getNeonAuthContext } from "@/lib/neon/auth";
 import { queryNeon } from "@/lib/neon/server";
+import { PROFILE_BANK_COLUMNS, PROFILE_SETTING_COLUMNS, profileColumns } from "@/lib/neon/columns";
+import { hasPermission } from "@/lib/permissions";
 import { validateTeamTags } from "@/lib/team-tags";
 import { TEAM_ROLES, type Profile, type TeamRole } from "@/lib/types";
 
@@ -33,14 +35,20 @@ function validRole(value: unknown): value is TeamRole {
 
 export async function GET(request: Request) {
   try {
-    const auth = await getNeonAuthContext();
-    if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const url = new URL(request.url);
     const onlyMe = url.searchParams.get("me") === "1";
+    // guest ดูได้เฉพาะโปรไฟล์ตัวเอง
+    const auth = await getNeonAuthContext({ allowGuest: onlyMe });
+    if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const presence = url.searchParams.get("presence") === "1";
 
     if (onlyMe) {
-      return NextResponse.json({ profile: auth.context.profile });
+      const { rows } = await queryNeon<Profile>(
+        `SELECT ${profileColumns("p", [...PROFILE_SETTING_COLUMNS, ...PROFILE_BANK_COLUMNS])}
+         FROM public.profiles p WHERE p.id = $1`,
+        [auth.context.userId],
+      );
+      return NextResponse.json({ profile: rows[0] ?? null });
     }
 
     if (presence) {
@@ -53,8 +61,10 @@ export async function GET(request: Request) {
       return NextResponse.json({ profiles: rows });
     }
 
+    // เลขบัญชีส่งเฉพาะคนที่มีสิทธิ์การเงิน
+    const bank = hasPermission(auth.context.profile.role, "view_finance") ? PROFILE_BANK_COLUMNS : [];
     const { rows } = await queryNeon<Profile>(
-      `SELECT * FROM public.profiles ORDER BY display_name, username`,
+      `SELECT ${profileColumns("p", bank)} FROM public.profiles p ORDER BY p.display_name, p.username`,
     );
     return NextResponse.json({ profiles: rows });
   } catch (error) {
@@ -104,8 +114,9 @@ export async function PATCH(request: Request) {
     });
     values.push(targetId);
     const { rows } = await queryNeon<Profile>(
-      `UPDATE public.profiles SET ${setters.join(", ")}
-       WHERE id = $${values.length} RETURNING *`,
+      `UPDATE public.profiles p SET ${setters.join(", ")}
+       WHERE p.id = $${values.length}
+       RETURNING ${profileColumns("p", isSelf ? [...PROFILE_SETTING_COLUMNS, ...PROFILE_BANK_COLUMNS] : [])}`,
       values,
     );
     if (!rows[0]) return NextResponse.json({ error: "ไม่พบสมาชิก" }, { status: 404 });

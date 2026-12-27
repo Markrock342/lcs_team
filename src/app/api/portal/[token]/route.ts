@@ -28,7 +28,7 @@ export async function GET(
       'invoices', COALESCE((
         SELECT json_agg(row_to_json(i)) FROM (
           SELECT title, total_amount, status, due_date
-          FROM public.invoices WHERE client_id = c.id
+          FROM public.invoices WHERE client_id = c.id AND status <> 'draft'
         ) i
       ), '[]'::json),
       'files', COALESCE((

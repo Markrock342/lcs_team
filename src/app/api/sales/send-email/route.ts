@@ -1,17 +1,13 @@
 import { NextResponse } from "next/server";
-import { getNeonAuthContext } from "@/lib/neon/auth";
-import { canEdit } from "@/lib/permissions";
+import { requireNeonPermission } from "@/lib/neon/auth";
 import { parseEmailDraft, sendSalesEmail } from "@/lib/sales-mail";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const auth = await getNeonAuthContext();
+  const auth = await requireNeonPermission("manage_clients");
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
-  if (!canEdit(auth.context.profile.role)) {
-    return NextResponse.json({ error: "ไม่มีสิทธิ์ส่งเมล" }, { status: 403 });
-  }
 
   const body = (await request.json()) as {
     to?: string;

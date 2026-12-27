@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getNeonAuthContext, requireNeonEditor } from "@/lib/neon/auth";
+import { getNeonAuthContext, requireNeonPermission } from "@/lib/neon/auth";
 import { queryNeon, withNeonTransaction } from "@/lib/neon/server";
 import type { TaskTemplate, TaskTemplateItem } from "@/lib/extras-types";
 
@@ -54,7 +54,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireNeonEditor();
+    const auth = await requireNeonPermission("manage_templates");
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const body = (await request.json()) as TemplateInput;
     const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const auth = await requireNeonEditor();
+    const auth = await requireNeonPermission("manage_templates");
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const body = (await request.json()) as TemplateInput & { id?: unknown };
     if (typeof body.id !== "string" || !UUID_RE.test(body.id)) {
@@ -124,7 +124,7 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const auth = await requireNeonEditor();
+    const auth = await requireNeonPermission("manage_templates");
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const body = (await request.json()) as { id?: unknown };
     if (typeof body.id !== "string" || !UUID_RE.test(body.id)) {

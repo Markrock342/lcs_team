@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireNeonEditor } from "@/lib/neon/auth";
+import { requireNeonPermission } from "@/lib/neon/auth";
 import { withNeonTransaction } from "@/lib/neon/server";
 import { normalizePgInvoice, normalizePgPayment } from "@/lib/neon/normalize";
 
@@ -11,7 +11,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireNeonEditor();
+    const auth = await requireNeonPermission("manage_invoices");
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const body = (await request.json()) as Record<string, unknown>;
     const invoiceId = typeof body.invoice_id === "string" ? body.invoice_id : "";

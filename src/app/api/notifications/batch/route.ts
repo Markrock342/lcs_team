@@ -1,19 +1,10 @@
-import { createClient } from "@/lib/supabase/server";
+import { getNeonAuthContext } from "@/lib/neon/auth";
 import { deliverNotifications } from "@/lib/notification-server";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  if (!supabase) {
-    return NextResponse.json({ error: "Not configured" }, { status: 500 });
-  }
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await getNeonAuthContext();
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   const body = await request.json();
   const notifications = body.notifications as

@@ -368,7 +368,7 @@ export default function SettingsPage() {
     <PageShell width="compact">
       <PageHeader title="ตั้งค่า" description="จัดการโปรไฟล์ การแจ้งเตือน แอป และสุขภาพระบบ" />
 
-      <SystemHealthPanel />
+      {profile && isAdmin(profile.role) && <SystemHealthPanel />}
 
       <section className="ticket-card overflow-hidden">
         <div className="flex items-center gap-3 border-b border-border px-5 py-4">

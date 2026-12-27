@@ -130,7 +130,8 @@ function toneFromClass(value: string) {
 }
 
 function SalesPageInner() {
-  const { canEdit, profile } = useRole();
+  const { can, profile } = useRole();
+  const canEdit = can("manage_clients");
   const { toast, setSaving, confirm } = useActionFeedback();
   const router = useRouter();
   const searchParams = useSearchParams();

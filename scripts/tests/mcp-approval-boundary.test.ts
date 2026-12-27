@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadSource } from "./helpers-load-source.ts";
+import { loadSource, pureModules } from "./helpers-load-source.ts";
 const infra = { "@/lib/neon/server": {}, "@/lib/notification-chat": {} };
 const messages = loadSource("src/lib/mcp-messages.ts", infra);
 const business = loadSource("src/lib/mcp-clients.ts", { "@/lib/neon/server": {}, "@/lib/mcp-messages": messages });
@@ -39,7 +39,7 @@ test("approval API binds the actor to authenticated session and does not send me
 });
 test("MCP authentication rejects missing/invalid tokens and non-login bot identities", async () => {
     let databaseCalls = 0;
-    function authentication(valid: boolean, isBot = false) { return loadSource("src/lib/mcp-auth.ts", { "@supabase/supabase-js": { createClient: () => ({ auth: { getUser: async () => ({ data: { user: valid ? { id: actor } : null }, error: valid ? null : new Error("invalid") }) } }) }, "@/lib/env": { getSupabaseEnv: () => ({ url: "https://auth.example.test", key: "test-public" }), getSiteUrl: () => "https://lcs.example" }, "@/lib/neon/server": { queryNeon: async () => { databaseCalls++; return { rows: [{ id: actor, role: "admin", account_type: isBot ? "BOT" : "HUMAN" }] }; } } }); }
+    function authentication(valid: boolean, isBot = false) { return loadSource("src/lib/mcp-auth.ts", { ...pureModules(), "@supabase/supabase-js": { createClient: () => ({ auth: { getUser: async () => ({ data: { user: valid ? { id: actor } : null }, error: valid ? null : new Error("invalid") }) } }) }, "@/lib/env": { getSupabaseEnv: () => ({ url: "https://auth.example.test", key: "test-public" }), getSiteUrl: () => "https://lcs.example" }, "@/lib/neon/server": { queryNeon: async () => { databaseCalls++; return { rows: [{ id: actor, role: "admin", account_type: isBot ? "BOT" : "HUMAN" }] }; } } }); }
     assert.equal(await authentication(true).authenticateMcpRequest(new Request("https://lcs.example/api/mcp")), null);
     assert.equal(databaseCalls, 0);
     assert.equal(await authentication(false).authenticateMcpRequest(new Request("https://lcs.example/api/mcp", { headers: { authorization: "Bearer invalid" } })), null);

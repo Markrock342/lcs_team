@@ -1,6 +1,7 @@
+import { redirect } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
+import { PendingAccess } from "@/components/PendingAccess";
 import { getNeonAuthContext } from "@/lib/neon/auth";
-import type { Profile } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -9,9 +10,12 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  let profile: Profile | null = null;
-  const auth = await getNeonAuthContext();
-  if (auth.ok) profile = auth.context.profile;
+  const auth = await getNeonAuthContext({ allowGuest: true });
+  // session หมดอายุหรือถูกยกเลิกแล้ว
+  if (!auth.ok && auth.status === 401) redirect("/login");
+  if (auth.ok && auth.context.profile.role === "guest") {
+    return <PendingAccess name={auth.context.profile.display_name} />;
+  }
 
-  return <AppShell profile={profile}>{children}</AppShell>;
+  return <AppShell profile={auth.ok ? auth.context.profile : null}>{children}</AppShell>;
 }

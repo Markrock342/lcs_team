@@ -105,7 +105,8 @@ function buildPayload(form: DocumentFormData) {
 }
 
 export default function InvoicesPage() {
-  const { canEdit, canViewFinance } = useRole();
+  const { can, canViewFinance } = useRole();
+  const canEdit = can("manage_invoices");
   const { toast, confirm } = useActionFeedback();
   const [invoices, setInvoices] = useState<(Invoice & { client?: Client })[]>([]);
   const [clients, setClients] = useState<Client[]>([]);

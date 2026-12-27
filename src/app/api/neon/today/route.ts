@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getNeonAuthContext } from "@/lib/neon/auth";
 import { queryNeon } from "@/lib/neon/server";
+import { hasPermission } from "@/lib/permissions";
+import { internalLink } from "@/lib/internal-link";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +42,7 @@ export async function GET() {
     const auth = await getNeonAuthContext();
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const userId = auth.context.userId;
+    const role = auth.context.profile.role;
 
     const { rows } = await queryNeon<QueueRow>(`
       SELECT
@@ -61,7 +64,7 @@ export async function GET() {
           FROM (
             SELECT id, title, next_follow_up
             FROM public.sales_deals
-            WHERE next_follow_up IS NOT NULL
+            WHERE $2::boolean AND next_follow_up IS NOT NULL
               AND next_follow_up <= CURRENT_DATE
               AND stage NOT IN ('won', 'lost')
             ORDER BY next_follow_up ASC, updated_at DESC
@@ -73,7 +76,7 @@ export async function GET() {
           FROM (
             SELECT id, name, next_follow_up
             FROM public.sales_prospects
-            WHERE next_follow_up IS NOT NULL
+            WHERE $2::boolean AND next_follow_up IS NOT NULL
               AND next_follow_up <= CURRENT_DATE
               AND status NOT IN ('converted', 'not_interested')
             ORDER BY next_follow_up ASC, updated_at DESC
@@ -85,7 +88,7 @@ export async function GET() {
           FROM (
             SELECT id, title, status, due_date
             FROM public.invoices
-            WHERE status IN ('sent', 'partial', 'overdue')
+            WHERE $3::boolean AND status IN ('sent', 'partial', 'overdue')
               AND due_date IS NOT NULL
               AND due_date <= CURRENT_DATE + INTERVAL '3 days'
             ORDER BY due_date ASC, updated_at DESC
@@ -129,7 +132,7 @@ export async function GET() {
             LIMIT 30
           ) item
         ), '[]'::jsonb) AS channels
-    `, [userId]);
+    `, [userId, hasPermission(role, "manage_clients"), hasPermission(role, "manage_invoices")]);
 
     const queue = rows[0];
     if (!queue) throw new Error("Today queue query returned no rows");
@@ -157,7 +160,7 @@ export async function GET() {
       items.push({ id: `inv-${invoice.id}`, title: invoice.title, detail: `ใบแจ้งหนี้ครบ ${isoDate(invoice.due_date)}`, href: "/invoices", action: "ออก/ตามเงิน", tone: invoice.status === "overdue" ? "red" : "amber" });
     }
     for (const notification of queue.notifications) {
-      items.push({ id: `n-${notification.id}`, title: notification.title, detail: notification.body ?? "ต้องตอบหรือจัดการ", href: notification.link ?? "/notifications", action: "จัดการ", tone: "slate" });
+      items.push({ id: `n-${notification.id}`, title: notification.title, detail: notification.body ?? "ต้องตอบหรือจัดการ", href: internalLink(notification.link) ?? "/notifications", action: "จัดการ", tone: "slate" });
     }
     for (const channel of queue.channels) {
       const title = channel.kind === "dm" ? (channel.dm_name ?? "ข้อความส่วนตัว") : channel.name.replace(/^#/, "");

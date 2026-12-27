@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { getNeonAuthContext } from "@/lib/neon/auth";
 import { queryNeon } from "@/lib/neon/server";
+import { profileJson } from "@/lib/neon/columns";
+import { canViewFinance, hasPermission } from "@/lib/permissions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const FINANCE_ENTITIES = ["payout", "fund_contribution", "accounting_transaction"];
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -15,15 +19,21 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const requestedLimit = Number(url.searchParams.get("limit") ?? 100);
     const limit = Math.min(Math.max(Number.isInteger(requestedLimit) ? requestedLimit : 100, 1), 250);
+    // ประวัติการเงินมียอดเงินอยู่ข้างใน จึงเห็นเท่าที่เห็นได้ในหน้าการเงิน
+    const hidden = [
+      ...(canViewFinance(auth.context.profile) ? [] : FINANCE_ENTITIES),
+      ...(hasPermission(auth.context.profile.role, "manage_invoices") ? [] : ["invoice"]),
+    ];
     const { rows } = await queryNeon(
       `SELECT
-         a.*,
-         CASE WHEN p.id IS NULL THEN NULL ELSE to_jsonb(p) END AS "user"
+         a.id, a.user_id, a.action, a.entity_type, a.entity_id, a.entity_title, a.details, a.created_at,
+         ${profileJson("p")} AS "user"
        FROM public.activity_logs a
        LEFT JOIN public.profiles p ON p.id = a.user_id
+       WHERE a.entity_type <> ALL($2::text[])
        ORDER BY a.created_at DESC
        LIMIT $1`,
-      [limit]
+      [limit, hidden]
     );
     return NextResponse.json({ activities: rows });
   } catch (error) {

@@ -1,47 +1,42 @@
-import { createClient } from "@/lib/supabase/server";
+import { getNeonAuthContext } from "@/lib/neon/auth";
+import { isPushServiceEndpoint } from "@/lib/push-server";
 import { withNeonTransaction } from "@/lib/neon/server";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  if (!supabase) {
-    return NextResponse.json({ error: "Not configured" }, { status: 500 });
-  }
+  const auth = await getNeonAuthContext();
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const sub = (await request.json().catch(() => null)) as {
+    endpoint?: unknown;
+    keys?: { p256dh?: unknown; auth?: unknown };
+  } | null;
+  if (!isPushServiceEndpoint(sub?.endpoint) || typeof sub?.keys?.p256dh !== "string" || typeof sub.keys.auth !== "string") {
+    return NextResponse.json({ error: "ข้อมูลอุปกรณ์รับแจ้งเตือนไม่ถูกต้อง" }, { status: 400 });
   }
-
-  const sub = await request.json();
+  const { endpoint, keys } = sub;
 
   await withNeonTransaction(async (client) => {
     await client.query(
       `INSERT INTO public.push_subscriptions (user_id,endpoint,p256dh,auth)
        VALUES ($1,$2,$3,$4)
        ON CONFLICT (user_id,endpoint) DO UPDATE SET p256dh=EXCLUDED.p256dh, auth=EXCLUDED.auth`,
-      [user.id, sub.endpoint, sub.keys.p256dh, sub.keys.auth],
+      [auth.context.userId, endpoint, keys.p256dh, keys.auth],
     );
-    await client.query(`UPDATE public.profiles SET push_enabled=TRUE WHERE id=$1`, [user.id]);
+    await client.query(`UPDATE public.profiles SET push_enabled=TRUE WHERE id=$1`, [auth.context.userId]);
   });
 
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE() {
-  const supabase = await createClient();
-  if (!supabase) {
-    return NextResponse.json({ error: "Not configured" }, { status: 500 });
-  }
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  // บัญชีที่ถูกลดสิทธิ์ยังต้องปิดแจ้งเตือนของตัวเองได้
+  const auth = await getNeonAuthContext({ allowGuest: true });
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   await withNeonTransaction(async (client) => {
-    await client.query(`DELETE FROM public.push_subscriptions WHERE user_id=$1`, [user.id]);
-    await client.query(`UPDATE public.profiles SET push_enabled=FALSE WHERE id=$1`, [user.id]);
+    await client.query(`DELETE FROM public.push_subscriptions WHERE user_id=$1`, [auth.context.userId]);
+    await client.query(`UPDATE public.profiles SET push_enabled=FALSE WHERE id=$1`, [auth.context.userId]);
   });
 
   return NextResponse.json({ ok: true });

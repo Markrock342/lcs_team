@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getNeonAuthContext } from "@/lib/neon/auth";
 import { queryNeon } from "@/lib/neon/server";
+import { hidePortalToken, profileJson } from "@/lib/neon/columns";
+import { hasPermission } from "@/lib/permissions";
 import { normalizePgClient, normalizePgInvoice } from "@/lib/neon/normalize";
 
 export const runtime = "nodejs";
@@ -22,6 +24,7 @@ export async function GET(
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
     const { id } = await params;
+    const role = auth.context.profile.role;
     if (!UUID_RE.test(id)) {
       return NextResponse.json({ error: "รหัสลูกค้าไม่ถูกต้อง" }, { status: 400 });
     }
@@ -31,7 +34,7 @@ export async function GET(
       queryNeon(
         `SELECT
            t.*,
-           CASE WHEN p.id IS NULL THEN NULL ELSE to_jsonb(p) END AS assignee
+           ${profileJson("p")} AS assignee
          FROM public.tasks t
          LEFT JOIN public.profiles p ON p.id = t.assigned_to
          WHERE t.client_id = $1 AND t.parent_id IS NULL
@@ -41,7 +44,7 @@ export async function GET(
       queryNeon(
         `SELECT
            a.*,
-           CASE WHEN p.id IS NULL THEN NULL ELSE to_jsonb(p) END AS "user"
+           ${profileJson("p")} AS "user"
          FROM public.activity_logs a
          LEFT JOIN public.profiles p ON p.id = a.user_id
          WHERE a.entity_id = $1
@@ -52,10 +55,12 @@ export async function GET(
          LIMIT 60`,
         [id]
       ),
-      queryNeon(
-        `SELECT * FROM public.invoices WHERE client_id = $1 ORDER BY updated_at DESC NULLS LAST`,
-        [id]
-      ),
+      hasPermission(role, "manage_invoices")
+        ? queryNeon(
+            `SELECT * FROM public.invoices WHERE client_id = $1 ORDER BY updated_at DESC NULLS LAST`,
+            [id]
+          )
+        : Promise.resolve({ rows: [] }),
       queryNeon(
         `SELECT * FROM public.client_files WHERE client_id = $1 ORDER BY created_at DESC`,
         [id]
@@ -71,7 +76,7 @@ export async function GET(
     const client = clientResult.rows[0];
     if (!client) return NextResponse.json({ error: "ไม่พบลูกค้า" }, { status: 404 });
     return NextResponse.json({
-      client: normalizePgClient(client),
+      client: hidePortalToken(normalizePgClient(client), role),
       tasks: tasksResult.rows,
       activities: activityResult.rows,
       invoices: invoiceResult.rows.map(normalizePgInvoice),

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requireNeonPermission } from "@/lib/neon/auth";
 import {
   getNeonHealthSnapshot,
   isNeonConfigured,
@@ -9,17 +9,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const supabase = await createClient();
-  if (!supabase) {
-    return NextResponse.json({ error: "Supabase auth is not configured" }, { status: 500 });
-  }
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireNeonPermission("manage_team");
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   if (!isNeonConfigured()) {
     return NextResponse.json(

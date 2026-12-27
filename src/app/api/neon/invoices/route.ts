@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { getNeonAuthContext, requireNeonEditor } from "@/lib/neon/auth";
+import { requireNeonPermission } from "@/lib/neon/auth";
 import { queryNeon } from "@/lib/neon/server";
+import { clientJson, hidePortalToken } from "@/lib/neon/columns";
 import { normalizePgClient, normalizePgInvoice } from "@/lib/neon/normalize";
 
 export const runtime = "nodejs";
@@ -31,7 +32,7 @@ const INVOICE_FIELDS = [
 const INVOICE_SELECT = `
   SELECT
     i.*,
-    CASE WHEN c.id IS NULL THEN NULL ELSE to_jsonb(c) END AS client,
+    ${clientJson("c")} AS client,
     COALESCE(
       (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.paid_at, p.created_at)
        FROM public.invoice_payments p WHERE p.invoice_id = i.id),
@@ -101,7 +102,7 @@ function validationError(error: unknown) {
 
 export async function GET() {
   try {
-    const auth = await getNeonAuthContext();
+    const auth = await requireNeonPermission("manage_invoices");
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const [invoiceResult, clientResult] = await Promise.all([
       queryNeon(`${INVOICE_SELECT} ORDER BY i.created_at DESC`),
@@ -109,7 +110,7 @@ export async function GET() {
     ]);
     return NextResponse.json({
       invoices: invoiceResult.rows.map(normalizePgInvoice),
-      clients: clientResult.rows.map(normalizePgClient),
+      clients: clientResult.rows.map((row) => hidePortalToken(normalizePgClient(row), auth.context.profile.role)),
     });
   } catch (error) {
     console.error("[neon/invoices:get]", error);
@@ -119,7 +120,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const auth = await requireNeonEditor();
+    const auth = await requireNeonPermission("manage_invoices");
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const body = (await request.json()) as Record<string, unknown>;
     const payload = invoicePayload(body);
@@ -144,7 +145,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const auth = await requireNeonEditor();
+    const auth = await requireNeonPermission("manage_invoices");
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const body = (await request.json()) as Record<string, unknown>;
     const id = typeof body.id === "string" ? body.id : "";
@@ -203,7 +204,7 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const auth = await requireNeonEditor();
+    const auth = await requireNeonPermission("manage_invoices");
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const body = (await request.json()) as { id?: unknown };
     const id = typeof body.id === "string" ? body.id : "";

@@ -139,9 +139,10 @@ export async function GET(request: Request) {
       SELECT id, conversation_id, role, content, model, context_files, created_at
       FROM public.ai_messages
       WHERE conversation_id = $1
-      ORDER BY created_at ASC
+      ORDER BY created_at DESC
       LIMIT 300
     `, [id]);
+    messages.reverse();
     return NextResponse.json({ conversations, conversation, messages, configured: Boolean(key), model });
   } catch (error) {
     return apiError(error);

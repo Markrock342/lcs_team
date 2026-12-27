@@ -1,5 +1,20 @@
 import webpush from "web-push";
 
+const PUSH_HOSTS = new Set(["fcm.googleapis.com", "android.googleapis.com", "jmt17.google.com"]);
+const PUSH_HOST_SUFFIXES = [".push.services.mozilla.com", ".push.apple.com", ".notify.windows.com"];
+
+/** ยอมส่งเฉพาะบริการ push ของเบราว์เซอร์จริง */
+export function isPushServiceEndpoint(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 2_000) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.port && !url.username &&
+      (PUSH_HOSTS.has(url.hostname) || PUSH_HOST_SUFFIXES.some((suffix) => url.hostname.endsWith(suffix)));
+  } catch {
+    return false;
+  }
+}
+
 export function getVapidKeys() {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
   const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
@@ -20,7 +35,7 @@ export async function sendPushToUser(
   const data = JSON.stringify(payload);
 
   const results = await Promise.allSettled(
-    subscriptions.map((sub) =>
+    subscriptions.filter((sub) => isPushServiceEndpoint(sub.endpoint)).map((sub) =>
       webpush.sendNotification(
         {
           endpoint: sub.endpoint,
@@ -32,5 +47,5 @@ export async function sendPushToUser(
     )
   );
   return { sent: results.filter((result) => result.status === "fulfilled").length,
-    failed: results.filter((result) => result.status === "rejected").length, configured: true };
+    failed: subscriptions.length - results.filter((result) => result.status === "fulfilled").length, configured: true };
 }

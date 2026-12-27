@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getNeonAuthContext, requireNeonPermission } from "@/lib/neon/auth";
 import { queryNeon } from "@/lib/neon/server";
+import { hidePortalToken } from "@/lib/neon/columns";
 import { normalizePgClient } from "@/lib/neon/normalize";
 
 export const runtime = "nodejs";
@@ -27,6 +28,7 @@ const CLIENT_FIELDS = [
   "drive_url",
 ] as const;
 
+const REPO_ADMIN_ONLY = "เฉพาะแอดมินเท่านั้นที่เชื่อมหรือเปลี่ยน Repository ได้";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CLIENT_STATUSES = new Set(["lead", "active", "completed", "paused"]);
 const PROJECT_TYPES = new Set([
@@ -106,7 +108,7 @@ export async function GET() {
       FROM public.clients
       ORDER BY created_at DESC NULLS LAST
     `);
-    return NextResponse.json({ clients: rows.map(normalizePgClient) });
+    return NextResponse.json({ clients: rows.map((row) => hidePortalToken(normalizePgClient(row), auth.context.profile.role)) });
   } catch (error) {
     return jsonError(error);
   }
@@ -119,6 +121,9 @@ export async function POST(request: Request) {
 
     const body = (await request.json()) as Record<string, unknown>;
     const payload = clientPayload(body);
+    if (payload.repo_url && auth.context.profile.role !== "admin") {
+      return NextResponse.json({ error: REPO_ADMIN_ONLY }, { status: 403 });
+    }
     const values = CLIENT_FIELDS.map((field) => payload[field]);
     const columns = CLIENT_FIELDS.join(", ");
     const placeholders = CLIENT_FIELDS.map((_, index) => `$${index + 1}`).join(", ");
@@ -167,12 +172,25 @@ export async function PATCH(request: Request) {
     }
 
     const updates = clientPayload(body);
-    const setSql = CLIENT_FIELDS.map((field, index) => `${field} = $${index + 1}`).join(", ");
+    const isAdmin = auth.context.profile.role === "admin";
+    if (!isAdmin) {
+      const current = await queryNeon<{ repo_url: string | null }>(
+        `SELECT repo_url FROM public.clients WHERE id = $1`,
+        [id]
+      );
+      if (!current.rows[0]) return NextResponse.json({ error: "ไม่พบลูกค้า" }, { status: 404 });
+      if ((current.rows[0].repo_url?.trim() || null) !== updates.repo_url) {
+        return NextResponse.json({ error: REPO_ADMIN_ONLY }, { status: 403 });
+      }
+    }
+    // คนที่ไม่ใช่แอดมินไม่เขียนช่อง repo เลย กันค่าเก่าทับของที่แอดมินเพิ่งแก้
+    const fields = CLIENT_FIELDS.filter((field) => isAdmin || field !== "repo_url");
+    const setSql = fields.map((field, index) => `${field} = $${index + 1}`).join(", ");
     const { rows } = await queryNeon(
       `UPDATE public.clients SET ${setSql}, updated_at = NOW()
-       WHERE id = $${CLIENT_FIELDS.length + 1}
+       WHERE id = $${fields.length + 1}
        RETURNING *`,
-      [...CLIENT_FIELDS.map((field) => updates[field]), id]
+      [...fields.map((field) => updates[field]), id]
     );
     if (!rows[0]) return NextResponse.json({ error: "ไม่พบลูกค้า" }, { status: 404 });
     return NextResponse.json({ client: normalizePgClient(rows[0]) });

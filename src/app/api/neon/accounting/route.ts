@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireNeonPermission } from "@/lib/neon/auth";
 import { queryNeon } from "@/lib/neon/server";
+import { clientJson, profileJson } from "@/lib/neon/columns";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,9 +59,9 @@ export async function GET() {
     const [transactions, categories, payouts, contributions] = await Promise.all([
       queryNeon(`SELECT a.*,
         CASE WHEN c.id IS NULL THEN NULL ELSE to_jsonb(c) END AS category,
-        CASE WHEN m.id IS NULL THEN NULL ELSE to_jsonb(m) END AS member,
-        CASE WHEN cl.id IS NULL THEN NULL ELSE to_jsonb(cl) END AS client,
-        CASE WHEN u.id IS NULL THEN NULL ELSE to_jsonb(u) END AS updater
+        ${profileJson("m")} AS member,
+        ${clientJson("cl")} AS client,
+        ${profileJson("u")} AS updater
         FROM public.accounting_transactions a
         LEFT JOIN public.accounting_categories c ON c.id = a.category_id
         LEFT JOIN public.profiles m ON m.id = a.member_id
@@ -70,14 +71,14 @@ export async function GET() {
         ORDER BY a.transaction_date DESC, a.created_at DESC`),
       queryNeon(`SELECT * FROM public.accounting_categories ORDER BY sort_order, name`),
       queryNeon(`SELECT p.*,
-        CASE WHEN payer.id IS NULL THEN NULL ELSE to_jsonb(payer) END AS payer,
-        CASE WHEN payee.id IS NULL THEN NULL ELSE to_jsonb(payee) END AS payee
+        ${profileJson("payer")} AS payer,
+        ${profileJson("payee")} AS payee
         FROM public.team_payouts p
         LEFT JOIN public.profiles payer ON payer.id = p.payer_id
         LEFT JOIN public.profiles payee ON payee.id = p.payee_id
         ORDER BY p.paid_at DESC, p.created_at DESC`),
       queryNeon(`SELECT f.*,
-        CASE WHEN p.id IS NULL THEN NULL ELSE to_jsonb(p) END AS contributor
+        ${profileJson("p")} AS contributor
         FROM public.team_fund_contributions f
         LEFT JOIN public.profiles p ON p.id = f.contributor_id
         ORDER BY f.paid_at DESC, f.created_at DESC`),

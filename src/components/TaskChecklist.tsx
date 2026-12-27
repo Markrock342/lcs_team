@@ -18,7 +18,8 @@ function calcProgress(items: TaskChecklistItem[]) {
 }
 
 export function TaskChecklist({ taskId, onProgressChange }: Props) {
-  const { canEdit } = useRole();
+  const { can } = useRole();
+  const canEdit = can("manage_tasks");
   const [items, setItems] = useState<TaskChecklistItem[]>([]);
   const [newTitle, setNewTitle] = useState("");
   const [loading, setLoading] = useState(true);

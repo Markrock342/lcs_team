@@ -45,7 +45,8 @@ export function ProspectDrawer({
   onDeleted?: (prospect: SalesProspect) => void;
 }) {
   const { toast, setSaving, confirm } = useActionFeedback();
-  const { canEdit } = useRole();
+  const { can } = useRole();
+  const canEdit = can("manage_clients");
   const [name, setName] = useState("");
   const [contactName, setContactName] = useState("");
   const [phone, setPhone] = useState("");
