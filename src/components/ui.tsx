@@ -246,7 +246,7 @@ export function Avatar({
 
   return (
     <div
-      className={`${sizeClass} ${colors[colorIndex]} rounded-full flex items-center justify-center font-semibold text-white shrink-0`}
+      className={`${sizeClass} ${colors[colorIndex]} rounded-full flex items-center justify-center font-semibold text-on-accent shrink-0`}
     >
       {initials}
     </div>
