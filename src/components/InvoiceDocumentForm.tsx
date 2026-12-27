@@ -141,18 +141,17 @@ export function InvoiceDocumentForm({
             key={i}
             className="grid grid-cols-12 gap-2 items-end bg-background/50 p-2 rounded-xl border border-border"
           >
-            <div className="col-span-12 sm:col-span-5">
+            <div className="col-span-12">
               <Input
-                label={i === 0 ? "รายการ" : undefined}
+                label={form.line_items.length > 1 ? `รายการที่ ${i + 1}` : "ชื่อรายการ"}
                 value={item.description}
                 onChange={(e) => updateLine(i, { description: e.target.value })}
-                placeholder="ค่าพัฒนาโปรแกรม"
+                placeholder="เช่น ค่าพัฒนาโปรแกรม ถ้าเว้นว่างจะใช้หัวข้อเอกสาร"
               />
             </div>
-            <div className="col-span-6 sm:col-span-2">
+            <div className="col-span-6 sm:col-span-3">
               <Input
-                label={i === 0 ? "จำนวน" : undefined}
-                aria-label="จำนวน"
+                label="จำนวน"
                 inputMode="decimal"
                 type="number"
                 min="0.01"
@@ -163,19 +162,16 @@ export function InvoiceDocumentForm({
                 }
               />
             </div>
-            <div className="col-span-6 sm:col-span-2">
+            <div className="col-span-6 sm:col-span-3">
               <Input
-                label={i === 0 ? "หน่วย" : undefined}
-                aria-label="หน่วย"
+                label="หน่วย"
                 value={item.unit}
                 onChange={(e) => updateLine(i, { unit: e.target.value })}
               />
             </div>
-            <div className="col-span-9 sm:col-span-2">
+            <div className="col-span-9 sm:col-span-4">
               <Input
-                label={i === 0 ? "ราคา" : undefined}
-                aria-label="ราคาต่อหน่วย"
-                placeholder="ราคา"
+                label="ราคาต่อหน่วย (บาท)"
                 inputMode="decimal"
                 type="number"
                 min="0"
@@ -186,7 +182,7 @@ export function InvoiceDocumentForm({
                 }
               />
             </div>
-            <div className="col-span-3 flex justify-end sm:col-span-1">
+            <div className="col-span-3 flex justify-end sm:col-span-2">
               <button
                 type="button"
                 onClick={() => removeLine(i)}

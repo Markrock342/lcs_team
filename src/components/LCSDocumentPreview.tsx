@@ -33,7 +33,8 @@ function formatDate(iso: string) {
 
 function InvoiceReceiptBody({ data, client }: Props) {
   const titles = DOCUMENT_TYPE_TITLES[data.document_type];
-  const items = data.line_items.filter((i) => i.description.trim());
+  // แถวที่มีราคาแต่ไม่ใส่ชื่อยังต้องแสดง ไม่งั้นยอดรวมไม่ตรงกับรายการ
+  const items = data.line_items.filter((i) => i.description.trim() || i.unitPrice > 0);
   const subtotal = sumLineItems(items);
   const vat = parseFloat(data.vat_amount || "0") || 0;
   const total = data.total_amount ?? subtotal + vat;
@@ -103,7 +104,7 @@ function InvoiceReceiptBody({ data, client }: Props) {
           {items.map((item, i) => (
             <tr key={i}>
               <td className="border border-zinc-300 px-2 py-1.5 text-center">{i + 1}</td>
-              <td className="border border-zinc-300 px-2 py-1.5">{item.description}</td>
+              <td className="border border-zinc-300 px-2 py-1.5">{item.description.trim() || data.title}</td>
               <td className="border border-zinc-300 px-2 py-1.5 text-center">
                 {item.quantity} {item.unit}
               </td>

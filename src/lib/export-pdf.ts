@@ -43,17 +43,25 @@ function plainColors(copy: Document, element: HTMLElement) {
 async function captureElement(element: HTMLElement): Promise<HTMLCanvasElement> {
   // โหลดไลบรารีเฉพาะตอนกดบันทึก PDF
   const { default: html2canvas } = await import("html2canvas");
-  return html2canvas(element, {
-    scale: 2,
-    useCORS: true,
-    backgroundColor: "#ffffff",
-    logging: false,
-    onclone: plainColors,
-    width: element.scrollWidth,
-    height: element.scrollHeight,
-    windowWidth: element.scrollWidth,
-    windowHeight: element.scrollHeight,
-  });
+  // Tailwind ตั้ง img เป็น block ทำให้ html2canvas วัดเส้นฐานผิด ตัวหนังสือตกลงมาจนขาด
+  const baseline = document.createElement("style");
+  baseline.textContent = "body > div > img { display: inline !important }";
+  document.head.append(baseline);
+  try {
+    return await html2canvas(element, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: "#ffffff",
+      logging: false,
+      onclone: plainColors,
+      width: element.scrollWidth,
+      height: element.scrollHeight,
+      windowWidth: element.scrollWidth,
+      windowHeight: element.scrollHeight,
+    });
+  } finally {
+    baseline.remove();
+  }
 }
 
 async function canvasToPdf(canvas: HTMLCanvasElement, filename: string): Promise<void> {
@@ -68,7 +76,8 @@ async function canvasToPdf(canvas: HTMLCanvasElement, filename: string): Promise
   pdf.addImage(imgData, "JPEG", 0, offsetY, pageWidth, imgHeight, undefined, "FAST");
 
   let remaining = imgHeight - pageHeight;
-  while (remaining > 0) {
+  // เศษไม่ถึง 2 มม. มาจากการปัดขนาด ไม่ต้องเพิ่มหน้าเปล่า
+  while (remaining > 2) {
     offsetY -= pageHeight;
     pdf.addPage();
     pdf.addImage(imgData, "JPEG", 0, offsetY, pageWidth, imgHeight, undefined, "FAST");
@@ -77,6 +86,9 @@ async function canvasToPdf(canvas: HTMLCanvasElement, filename: string): Promise
 
   pdf.save(filename.endsWith(".pdf") ? filename : `${filename}.pdf`);
 }
+
+/** 210 มม. ที่ 96 dpi */
+const A4_WIDTH = 794;
 
 export async function exportDocumentPdf(
   rootId: string,
@@ -98,11 +110,16 @@ export async function exportDocumentPdf(
   const scaler = root.closest<HTMLElement>(".doc-scaler");
   const prevZoom = scaler?.style.getPropertyValue("--doc-zoom") ?? "";
   scaler?.style.setProperty("--doc-zoom", "1");
+  // จัดหน้าที่ความกว้าง A4 ไม่ใช่ความกว้างหน้าต่าง ใบสั้นจึงจบในหน้าเดียวเหมือนตอนพิมพ์
+  const prevStyle = root.getAttribute("style");
+  root.style.cssText += `;box-sizing:border-box;width:${A4_WIDTH}px;min-width:${A4_WIDTH}px;max-width:none`;
 
   try {
     const canvas = await captureElement(root);
     await canvasToPdf(canvas, filename);
   } finally {
+    if (prevStyle === null) root.removeAttribute("style");
+    else root.setAttribute("style", prevStyle);
     if (scaler) scaler.style.setProperty("--doc-zoom", prevZoom || "1");
     if (scrollParent) {
       scrollParent.style.maxHeight = prevMaxHeight;
@@ -112,7 +129,7 @@ export async function exportDocumentPdf(
 }
 
 const ROWS_PER_PAGE = 24;
-const PAGE = "box-sizing:border-box;width:794px;min-height:1123px;padding:48px;background:#ffffff;color:#18181b;font:14px/1.5 var(--font-ibm-plex),system-ui,sans-serif";
+const PAGE = `box-sizing:border-box;width:${A4_WIDTH}px;min-height:1123px;padding:48px;background:#ffffff;color:#18181b;font:14px/1.5 var(--font-ibm-plex),system-ui,sans-serif`;
 
 function piece(tag: string, style: string, text = "") {
   const node = document.createElement(tag);

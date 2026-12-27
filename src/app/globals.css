@@ -135,6 +135,15 @@ button:disabled,
   outline-offset: 2px;
 }
 
+/* ช่องพิมพ์ที่อยู่ในกรอบ: โฟกัสที่กรอบเส้นเดียว ไม่ซ้อนสองชั้น */
+.focus-box:has(:is(input, textarea):focus-visible) {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+.focus-box :is(input, textarea):focus-visible {
+  outline: none;
+}
+
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }
@@ -542,21 +551,29 @@ input, select, textarea {
   }
 }
 
+/* พิมพ์เอกสาร: เหลือเฉพาะแผ่นเอกสาร และปลดกรอบที่ครอบอยู่ เอกสารยาวจึงได้ครบทุกหน้า */
 @media print {
-  body * {
-    visibility: hidden !important;
+  body:has(#document-print-area) *:not(:has(#document-print-area), #document-print-area, #document-print-area *) {
+    display: none !important;
   }
 
-  #document-print-area,
-  #document-print-area * {
-    visibility: visible !important;
-  }
-
+  *:has(#document-print-area),
   #document-print-area {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
   }
 }
 
