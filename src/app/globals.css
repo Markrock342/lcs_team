@@ -739,3 +739,11 @@ input, select, textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* การ์ด "ทำสิ่งนี้ก่อน" เด่นด้วยสีเมนูวันนี้ */
+.first-card {
+  background: linear-gradient(120deg, color-mix(in oklab, var(--tone) 16%, var(--card)), var(--card) 70%);
+  border: 1px solid color-mix(in oklab, var(--tone) 34%, var(--border));
+  border-radius: var(--radius-section);
+  box-shadow: var(--shadow-card);
+}

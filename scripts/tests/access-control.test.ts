@@ -99,9 +99,9 @@ test("รหัสพอร์ทัลไม่หลุดผ่านงา�
     const body = await (await project.loaded.GET(request(), { params: Promise.resolve({ id: other }) })).json();
     assert.equal(JSON.stringify(body).includes("token\":\"token"), visible, role);
     assert.equal(project.calls.some((call) => call.sql.includes("public.invoices")), visible, role);
-    const today = route("neon/today", role, () => [{ items: [] }]);
-    await today.loaded.GET(request());
-    assert.deepEqual(today.calls[0].params, [me, visible, visible], role);
+    const today = route("neon/today", role, () => [{ deals: [], prospects: [], invoices: [], notifications: [], channels: [] }]);
+    assert.equal((await today.loaded.GET(request())).status, 200, role);
+    assert.deepEqual(today.calls[0].params.slice(0, 3), [me, visible, visible], role);
     assert.match(today.calls[0].sql, /FROM public\.invoices[\s\S]{0,60}\$3/);
   }
 });
@@ -150,7 +150,7 @@ test("คนที่ไม่ใช่แอดมินแก้โปรเ�
 });
 
 test("เตือนงานค้างได้แม้ DB คืนเวลาเป็น Date และลิงก์เปิดงานนั้น", () => {
-  const { buildTaskDeadlineNotifications } = loadSource("src/lib/task-deadline-reminders.ts", { "@/lib/task-schedule": { formatTaskDate: (value: string) => value } });
+  const { buildTaskDeadlineNotifications } = loadSource("src/lib/task-deadline-reminders.ts", { ...pure, "@/lib/task-schedule": { formatTaskDate: (value: string) => value } });
   const items = buildTaskDeadlineNotifications([{ id: other, title: "งาน", due_date: "2026-12-30", assigned_to: me, created_by: null, status: "in_progress", updated_at: new Date("2026-12-01T00:00:00Z") }], new Date("2026-12-27T05:00:00Z"));
   assert.deepEqual(items.map((item: { sourceType: string }) => item.sourceType), ["task_deadline_3d", "task_stalled"]);
   assert.equal(items[0].link, `/tasks?open=${other}`);

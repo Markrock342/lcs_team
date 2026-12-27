@@ -3,12 +3,13 @@ import { getNeonAuthContext } from "@/lib/neon/auth";
 import { queryNeon } from "@/lib/neon/server";
 import { hasPermission } from "@/lib/permissions";
 import { internalLink } from "@/lib/internal-link";
+import { dayDiff, thaiDay } from "@/lib/thai-date";
+import type { FollowUp } from "@/lib/tasks/today";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type QueueRow = {
-  tasks: Array<{ id: string; title: string; status: string; due_date: string }>;
   deals: Array<{ id: string; title: string; next_follow_up: string }>;
   prospects: Array<{ id: string; name: string; next_follow_up: string }>;
   invoices: Array<{ id: string; title: string; status: string; due_date: string }>;
@@ -16,56 +17,23 @@ type QueueRow = {
   channels: Array<{ id: string; name: string; kind: string | null; dm_name: string | null; unread_count: number }>;
 };
 
-type DayItem = {
-  id: string;
-  title: string;
-  detail: string;
-  href: string;
-  action: string;
-  tone: "blue" | "amber" | "red" | "violet" | "slate";
-};
-
-const TASK_STATUS_LABELS: Record<string, string> = {
-  pending: "ต้องทำ",
-  waiting: "ต้องทำ",
-  in_progress: "กำลังทำ",
-  review: "รอตรวจ",
-  done: "เสร็จแล้ว",
-};
-
-function isoDate(value: string | Date) {
-  return typeof value === "string" ? value.slice(0, 10) : value.toISOString().slice(0, 10);
-}
-
 export async function GET() {
   try {
     const auth = await getNeonAuthContext();
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
     const userId = auth.context.userId;
     const role = auth.context.profile.role;
+    const today = thaiDay();
 
     const { rows } = await queryNeon<QueueRow>(`
       SELECT
-        COALESCE((
-          SELECT jsonb_agg(to_jsonb(item) ORDER BY item.due_date ASC NULLS LAST)
-          FROM (
-            SELECT id, title, status, due_date
-            FROM public.tasks
-            WHERE status <> 'done'
-              AND (assigned_to IS NULL OR assigned_to = $1)
-              AND due_date IS NOT NULL
-              AND due_date <= CURRENT_DATE + INTERVAL '3 days'
-            ORDER BY due_date ASC, updated_at DESC
-            LIMIT 40
-          ) item
-        ), '[]'::jsonb) AS tasks,
         COALESCE((
           SELECT jsonb_agg(to_jsonb(item) ORDER BY item.next_follow_up ASC)
           FROM (
             SELECT id, title, next_follow_up
             FROM public.sales_deals
             WHERE $2::boolean AND next_follow_up IS NOT NULL
-              AND next_follow_up <= CURRENT_DATE
+              AND next_follow_up <= $4::date
               AND stage NOT IN ('won', 'lost')
             ORDER BY next_follow_up ASC, updated_at DESC
             LIMIT 30
@@ -77,7 +45,7 @@ export async function GET() {
             SELECT id, name, next_follow_up
             FROM public.sales_prospects
             WHERE $2::boolean AND next_follow_up IS NOT NULL
-              AND next_follow_up <= CURRENT_DATE
+              AND next_follow_up <= $4::date
               AND status NOT IN ('converted', 'not_interested')
             ORDER BY next_follow_up ASC, updated_at DESC
             LIMIT 30
@@ -90,7 +58,7 @@ export async function GET() {
             FROM public.invoices
             WHERE $3::boolean AND status IN ('sent', 'partial', 'overdue')
               AND due_date IS NOT NULL
-              AND due_date <= CURRENT_DATE + INTERVAL '3 days'
+              AND due_date <= $4::date + 3
             ORDER BY due_date ASC, updated_at DESC
             LIMIT 30
           ) item
@@ -99,8 +67,14 @@ export async function GET() {
           SELECT jsonb_agg(to_jsonb(item) ORDER BY item.created_at DESC)
           FROM (
             SELECT id, title, body, link, created_at
-            FROM public.notifications
+            FROM public.notifications n
             WHERE user_id = $1 AND read = FALSE
+              -- แชทมีแถวของห้องอยู่แล้ว และงานอยู่ในรายการงานของฉัน ยกเว้นคนเรียกหาในเธรดซึ่งไม่นับในห้อง
+              AND (COALESCE(link, '') !~ '^/(chat|tasks)' OR EXISTS (
+                SELECT 1 FROM public.messages tm
+                WHERE n.source_type = 'message' AND tm.id::text = n.source_id::text
+                  AND tm.thread_id IS NOT NULL AND $1::uuid = ANY(tm.mentioned_ids)
+              ))
             ORDER BY created_at DESC
             LIMIT 8
           ) item
@@ -132,43 +106,33 @@ export async function GET() {
             LIMIT 30
           ) item
         ), '[]'::jsonb) AS channels
-    `, [userId, hasPermission(role, "manage_clients"), hasPermission(role, "manage_invoices")]);
+    `, [userId, hasPermission(role, "manage_clients"), hasPermission(role, "manage_invoices"), today]);
 
     const queue = rows[0];
     if (!queue) throw new Error("Today queue query returned no rows");
-    const today = isoDate(new Date());
-    const items: DayItem[] = [];
+    const items: FollowUp[] = [];
+    const when = (day: string) => (day < today ? `เลยนัด ${dayDiff(day, today)} วัน` : "นัดวันนี้");
 
-    for (const task of queue.tasks) {
-      const dueDate = isoDate(task.due_date);
-      items.push({
-        id: `task-${task.id}`,
-        title: task.title,
-        detail: `${TASK_STATUS_LABELS[task.status] ?? task.status} · ครบ ${dueDate}`,
-        href: "/tasks",
-        action: "ทำต่องาน",
-        tone: dueDate < today ? "red" : "amber",
-      });
-    }
-    for (const deal of queue.deals) {
-      items.push({ id: `deal-${deal.id}`, title: deal.title, detail: `นัดติดตามดีล ${isoDate(deal.next_follow_up)}`, href: "/sales?view=today", action: "ติดตามดีล", tone: "blue" });
-    }
-    for (const prospect of queue.prospects) {
-      items.push({ id: `p-${prospect.id}`, title: prospect.name, detail: `นัดติดตามเป้าหมาย ${isoDate(prospect.next_follow_up)}`, href: `/sales?view=prospects&open=${prospect.id}`, action: "โทร/บันทึก", tone: "violet" });
-    }
-    for (const invoice of queue.invoices) {
-      items.push({ id: `inv-${invoice.id}`, title: invoice.title, detail: `ใบแจ้งหนี้ครบ ${isoDate(invoice.due_date)}`, href: "/invoices", action: "ออก/ตามเงิน", tone: invoice.status === "overdue" ? "red" : "amber" });
-    }
-    for (const notification of queue.notifications) {
-      items.push({ id: `n-${notification.id}`, title: notification.title, detail: notification.body ?? "ต้องตอบหรือจัดการ", href: internalLink(notification.link) ?? "/notifications", action: "จัดการ", tone: "slate" });
-    }
     for (const channel of queue.channels) {
       const title = channel.kind === "dm" ? (channel.dm_name ?? "ข้อความส่วนตัว") : channel.name.replace(/^#/, "");
-      items.push({ id: `chat-${channel.id}`, title, detail: `${channel.unread_count} ข้อความยังไม่อ่าน`, href: `/chat?channel=${encodeURIComponent(channel.id)}`, action: "อ่านแชท", tone: "blue" });
+      items.push({ id: `chat-${channel.id}`, kind: "chat", title, detail: `${channel.unread_count} ข้อความยังไม่อ่าน`, href: `/chat?channel=${encodeURIComponent(channel.id)}`, action: "อ่าน", late: false });
     }
-
-    const urgency = { red: 0, amber: 1, violet: 2, blue: 3, slate: 4 } as const;
-    items.sort((a, b) => urgency[a.tone] - urgency[b.tone]);
+    for (const deal of queue.deals) {
+      const day = deal.next_follow_up.slice(0, 10);
+      items.push({ id: `deal-${deal.id}`, kind: "deal", title: deal.title, detail: `ติดตามดีล · ${when(day)}`, href: "/sales?view=today", action: "ติดตาม", late: day < today });
+    }
+    for (const prospect of queue.prospects) {
+      const day = prospect.next_follow_up.slice(0, 10);
+      items.push({ id: `p-${prospect.id}`, kind: "prospect", title: prospect.name, detail: `ติดตามลูกค้า · ${when(day)}`, href: `/sales?view=prospects&open=${prospect.id}`, action: "โทร", late: day < today });
+    }
+    for (const invoice of queue.invoices) {
+      const day = invoice.due_date.slice(0, 10);
+      const left = dayDiff(today, day);
+      items.push({ id: `inv-${invoice.id}`, kind: "invoice", title: invoice.title, detail: left < 0 ? `ลูกค้าค้างจ่ายเกินกำหนด ${-left} วัน` : left === 0 ? "ลูกค้าต้องจ่ายวันนี้" : `ลูกค้าต้องจ่ายใน ${left} วัน`, href: "/invoices", action: "ตามเงิน", late: left < 0 });
+    }
+    for (const notification of queue.notifications) {
+      items.push({ id: `n-${notification.id}`, kind: "notice", title: notification.title, detail: notification.body ?? "ยังไม่ได้อ่าน", href: internalLink(notification.link) ?? "/notifications", action: "เปิด", late: false });
+    }
 
     return NextResponse.json(
       { items },
@@ -176,6 +140,6 @@ export async function GET() {
     );
   } catch (error) {
     console.error("[neon/today]", error);
-    return NextResponse.json({ error: "โหลดคิววันนี้ไม่สำเร็จ" }, { status: 500 });
+    return NextResponse.json({ error: "โหลดรายการวันนี้ไม่สำเร็จ" }, { status: 500 });
   }
 }

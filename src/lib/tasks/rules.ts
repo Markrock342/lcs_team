@@ -16,12 +16,15 @@ export function nextStep(status: TaskStatus): { to: TaskStatus; label: string } 
   return { to: "in_progress", label: "เริ่มทำ" };
 }
 
+/** ค่าตัวกรองสำหรับงานที่ยังไม่มีผู้รับผิดชอบ */
+export const NO_ASSIGNEE = "none";
+
 export type TaskFilters = { query: string; client: string; assignee: string; priority: string; column: "" | TaskColumnKey };
 export const NO_FILTERS: TaskFilters = { query: "", client: "", assignee: "", priority: "", column: "" };
 
 export function matchesFilters(task: Task, filters: TaskFilters): boolean {
   if (filters.client && task.client_id !== filters.client) return false;
-  if (filters.assignee && task.assigned_to !== filters.assignee) return false;
+  if (filters.assignee && (task.assigned_to ?? NO_ASSIGNEE) !== filters.assignee) return false;
   if (filters.priority && task.priority !== filters.priority) return false;
   if (filters.column && columnOf(task.status).key !== filters.column) return false;
   const query = filters.query.trim().toLowerCase();
@@ -43,6 +46,11 @@ export function subtasksByParent(tasks: Task[]): Map<string, Task[]> {
   return map;
 }
 
+/** งานหลักที่ยังมีงานย่อยค้าง มีคนรับผิดชอบอยู่แล้วที่งานย่อย */
+export function sharedTaskIds(tasks: Task[]): Set<string> {
+  return new Set(tasks.filter((task) => task.parent_id && task.status !== "done").map((task) => task.parent_id!));
+}
+
 /** งานของฉันที่ยังไม่เสร็จ รวมงานย่อย แถวละงาน */
 export function myRows(tasks: Task[], userId: string, filters: TaskFilters): TaskGroupRow[] {
   return tasks
@@ -59,7 +67,9 @@ export function teamRows(tasks: Task[], filters: TaskFilters): TaskGroupRow[] {
     .flatMap((task) => {
       const open = (children.get(task.id) ?? []).filter((child) => child.status !== "done");
       if (task.status === "done" && !open.length) return [];
-      const selfMatch = task.status !== "done" && matchesFilters(task, filters);
+      // งานที่แบ่งให้หลายคนแล้วไม่นับว่าขาดผู้รับผิดชอบ
+      const shared = filters.assignee === NO_ASSIGNEE && open.length > 0;
+      const selfMatch = task.status !== "done" && !shared && matchesFilters(task, filters);
       const matched = open.filter((child) => matchesFilters(child, filters));
       if (!selfMatch && !matched.length) return [];
       const shown = selfMatch && !matched.length ? open : matched;

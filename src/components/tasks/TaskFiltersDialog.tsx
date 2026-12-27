@@ -4,7 +4,7 @@ import { Button, Modal, Select } from "@/components/ui";
 import { FormDisclosure } from "@/components/form-ui";
 import { SavedViewsBar } from "@/components/workspace/SavedViewsBar";
 import { TASK_COLUMNS, TASK_PRIORITY_LABELS } from "@/lib/constants";
-import { NO_FILTERS, columnOf, type TaskColumnKey, type TaskFilters } from "@/lib/tasks/rules";
+import { NO_ASSIGNEE, NO_FILTERS, columnOf, type TaskColumnKey, type TaskFilters } from "@/lib/tasks/rules";
 import type { TaskStatus } from "@/lib/types";
 import type { TasksApi } from "./use-tasks";
 
@@ -35,6 +35,7 @@ export function TaskFiltersDialog({ open, onClose, filters, onChange, mine, onTa
         {!mine && (
           <Select label="ผู้รับผิดชอบ" value={filters.assignee} onChange={(event) => set({ assignee: event.target.value })}>
             <option value="">ทุกคน</option>
+            <option value={NO_ASSIGNEE}>ยังไม่มีผู้รับผิดชอบ</option>
             {api.people.map((person) => <option key={person.id} value={person.id}>{person.display_name}</option>)}
           </Select>
         )}

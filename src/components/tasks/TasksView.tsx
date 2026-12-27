@@ -8,7 +8,7 @@ import { PageHeader, PageShell, SegmentedTabs } from "@/components/mobile-ui";
 import { ListSkeleton } from "@/components/Skeleton";
 import { TASK_PRIORITY_LABELS } from "@/lib/constants";
 import { useStoredChoice } from "@/lib/stored-choice";
-import { DUE_GROUP_LABELS, NO_FILTERS, columnOf, doneRows, groupByDue, matchesFilters, myRows, subtasksByParent, teamRows, type TaskFilters } from "@/lib/tasks/rules";
+import { DUE_GROUP_LABELS, NO_ASSIGNEE, NO_FILTERS, columnOf, doneRows, groupByDue, matchesFilters, myRows, sharedTaskIds, subtasksByParent, teamRows, type TaskFilters } from "@/lib/tasks/rules";
 import { thaiDay } from "@/lib/thai-date";
 import type { TaskPriority } from "@/lib/types";
 import { TaskBoard } from "./TaskBoard";
@@ -29,9 +29,9 @@ export function TasksView() {
   const panel = useOpenTask();
   const today = thaiDay();
   const linkStatus = params.get("status");
-  const [filters, setFilters] = useState<TaskFilters>(() => ({ ...NO_FILTERS, client: params.get("client") ?? "", column: linkStatus === "done" ? "" : columnFromStatus(linkStatus) }));
+  const [filters, setFilters] = useState<TaskFilters>(() => ({ ...NO_FILTERS, client: params.get("client") ?? "", assignee: params.get("assignee") ?? "", column: linkStatus === "done" ? "" : columnFromStatus(linkStatus) }));
   // มาจากลิงก์ของโปรเจกต์หรือสถานะ ต้องเห็นงานทั้งทีม ไม่ใช่เฉพาะของตัวเอง
-  const [tab, setTab] = useState<Tab>(() => (linkStatus === "done" ? "done" : linkStatus || params.get("client") ? "team" : "mine"));
+  const [tab, setTab] = useState<Tab>(() => (linkStatus === "done" ? "done" : linkStatus || params.get("client") || params.get("assignee") ? "team" : "mine"));
   const [view, setView] = useStoredChoice("lcs-tasks-view", VIEWS, "list");
   const [filterOpen, setFilterOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -45,9 +45,10 @@ export function TasksView() {
   const children = useMemo(() => subtasksByParent(tasks), [tasks]);
   const rows = tab === "mine" ? myRows(tasks, userId, scoped) : tab === "team" ? teamRows(tasks, scoped) : [];
   const done = tab === "done" ? doneRows(tasks, scoped) : [];
+  const shared = useMemo(() => sharedTaskIds(tasks), [tasks]);
   const board = view === "board" && tab !== "done";
   const boardTasks = board
-    ? tasks.filter((task) => (tab === "team" || task.assigned_to === userId) && matchesFilters(task, scoped)).sort((a, b) =>
+    ? tasks.filter((task) => !(scoped.assignee === NO_ASSIGNEE && shared.has(task.id)) && (tab === "team" || task.assigned_to === userId) && matchesFilters(task, scoped)).sort((a, b) =>
       columnOf(a.status).key === "done" && columnOf(b.status).key === "done"
         ? b.updated_at.localeCompare(a.updated_at)
         : (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"))
@@ -56,7 +57,7 @@ export function TasksView() {
 
   const chips = [
     filters.client && { key: "client", label: api.clients.find((client) => client.id === filters.client)?.name ?? "โปรเจกต์" },
-    tab !== "mine" && filters.assignee && { key: "assignee", label: api.profiles.find((person) => person.id === filters.assignee)?.display_name ?? "ผู้รับผิดชอบ" },
+    tab !== "mine" && filters.assignee && { key: "assignee", label: api.profiles.find((person) => person.id === filters.assignee)?.display_name ?? "ยังไม่มีผู้รับผิดชอบ" },
     tab !== "done" && filters.column && { key: "column", label: columnOf(filters.column === "todo" ? "pending" : filters.column).label },
     filters.priority && { key: "priority", label: `ความสำคัญ ${TASK_PRIORITY_LABELS[filters.priority as TaskPriority]}` },
   ].filter((chip): chip is { key: string; label: string } => Boolean(chip));
