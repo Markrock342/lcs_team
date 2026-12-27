@@ -90,7 +90,9 @@ function PaymentForm({ row, onBack, onSaved }: { row: OwedRow; onBack?: () => vo
   const { invoice, left, paid } = row;
   const [touched, setTouched] = useState(false);
   const form = useMoneyForm(touched);
-  const [amount, setAmount] = useState(String(left));
+  // ยังไม่พิมพ์เอง = ตามยอดค้างล่าสุดเสมอ (ยอดอาจเปลี่ยนหลังเปิดฟอร์ม)
+  const [typed, setTyped] = useState<string | null>(null);
+  const amount = typed ?? String(left);
   const [paidAt, setPaidAt] = useState(() => thaiDay());
   const [method, setMethod] = useState(invoice.payment_method || "โอนเงิน");
   const [note, setNote] = useState("");
@@ -122,7 +124,7 @@ function PaymentForm({ row, onBack, onSaved }: { row: OwedRow; onBack?: () => vo
         label="รับเงินครั้งนี้"
         tone="income"
         value={amount}
-        onChange={setAmount}
+        onChange={setTyped}
         shortcuts={[{ label: "เต็มจำนวน", value: left }, { label: "ครึ่งหนึ่ง", value: toBaht(Math.round(toSatang(left) / 2)) }]}
         hint={!valid ? undefined : after > 0 ? `เหลือค้างอีก ${formatBaht(after)}` : after < 0 ? <span className="font-medium text-(--status-red-fg)">เกินยอดค้าง {formatBaht(-after)}</span> : "จ่ายครบใบนี้พอดี"}
       />
