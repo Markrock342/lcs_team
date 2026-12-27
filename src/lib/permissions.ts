@@ -1,5 +1,4 @@
 import type { Profile, TeamRole } from "./types";
-import { getProfileDisplayRoles } from "./profile-display";
 
 export type Permission =
   | "manage_team"
@@ -27,7 +26,7 @@ export const ROLE_PERMISSIONS: Record<TeamRole, Permission[]> = {
     "manage_templates",
     "export_data",
   ],
-  accounting: ["manage_tasks", "export_data", "view_finance"],
+  accounting: ["manage_tasks", "manage_invoices", "export_data", "view_finance"],
   backend: ["manage_tasks"],
   frontend: ["manage_tasks"],
   design: ["manage_tasks"],
@@ -42,12 +41,12 @@ export const ROLE_PERMISSIONS: Record<TeamRole, Permission[]> = {
 export const ROLE_DESCRIPTIONS: Record<TeamRole, string> = {
   admin: "Admin — สิทธิ์ครบ รวมหน้าการเงินและจัดการทีม",
   pm: "PM — ลูกค้า งาน ใบแจ้งหนี้ เทมเพลต ไม่เห็นสลิปและยอดกองกลาง",
-  accounting: "บัญชี — จัดการหน้าการเงิน สลิป และยอดเงิน",
+  accounting: "บัญชี — จัดการหน้าการเงิน ใบแจ้งหนี้ สลิป และยอดเงิน",
   backend: "BE — รับงาน dev/API ที่มอบหมาย",
   frontend: "FN — รับงาน frontend ที่มอบหมาย",
   design: "UI — รับงานออกแบบที่มอบหมาย",
   sale: "Sale — ลีด ดีล ใบเสนอราคา และลูกค้า",
-  guest: "Guest — ดูได้อย่างเดียว + แชท ไม่เห็นการเงินทีม",
+  guest: "Guest — ยังไม่ได้รับสิทธิ์ เห็นเฉพาะหน้ารอผู้ดูแลอนุมัติ",
 };
 
 /** Role ที่ admin กำหนดให้สมาชิกได้ */
@@ -81,16 +80,12 @@ export function canEdit(role: TeamRole | null | undefined): boolean {
 
 type FinanceActor =
   | TeamRole
-  | Pick<Profile, "role" | "display_roles">
+  | Pick<Profile, "role">
   | null
   | undefined;
 
-/** หน้าการเงิน / สลิป / ยอดเงิน — เฉพาะแอดมิน หรือป้าย/สิทธิ์บัญชี */
+/** หน้าการเงิน / สลิป / ยอดเงิน — ใช้บทบาทจริงเหมือนฝั่ง server ป้ายหน้าที่ไม่ให้สิทธิ์ */
 export function canViewFinance(actor: FinanceActor): boolean {
   if (!actor) return false;
-  if (typeof actor === "string") {
-    return actor === "admin" || actor === "accounting";
-  }
-  if (actor.role === "admin" || actor.role === "accounting") return true;
-  return getProfileDisplayRoles(actor).includes("accounting");
+  return hasPermission(typeof actor === "string" ? actor : actor.role, "view_finance");
 }

@@ -48,7 +48,6 @@ import { useVisiblePolling } from "@/hooks/useVisiblePolling";
 import {
   fetchChannelMessages,
   fetchMessageById,
-  fetchThreadCounts,
   insertChatMessage,
   markMessagesAsReadSafe,
 } from "@/lib/chat-messages";
@@ -65,7 +64,6 @@ import { th } from "date-fns/locale";
 
 const CHAT_MESSAGE_POLL_MS = 5_000;
 const CHAT_SIDEBAR_POLL_MS = 30_000;
-const THREAD_COUNTS_REFRESH_MS = 30_000;
 const LINKED_TASKS_REFRESH_MS = 60_000;
 
 function formatMsgTime(date: string) {
@@ -103,6 +101,10 @@ function ChatPageContent() {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [activeChannel, setActiveChannel] = useState<Channel | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  // หน้าเก่าที่ผู้ใช้กดโหลดเพิ่ม เก็บแยกจาก 200 ข้อความล่าสุดที่ซิงก์ซ้ำ
+  const olderRef = useRef<{ channelId: string; items: Message[]; hasMore: boolean | null }>({ channelId: "", items: [], hasMore: null });
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [currentUser, setCurrentUser] = useState<Profile | null>(null);
   const [content, setContent] = useState("");
@@ -161,10 +163,6 @@ function ChatPageContent() {
     fetchedAt: number;
     tasks: Map<string, Task>;
   }>({ key: "", fetchedAt: 0, tasks: new Map() });
-  const threadCountsCacheRef = useRef<{
-    key: string;
-    fetchedAt: number;
-  }>({ key: "", fetchedAt: 0 });
 
   const onMessageJump = useCallback(() => {
     pendingScrollBottomRef.current = false;
@@ -194,12 +192,15 @@ function ChatPageContent() {
 
   const loadMessages = useCallback(async (channelId: string) => {
     const supabase = createClient();
-    const { data, error } = await fetchChannelMessages(supabase, channelId);
+    const { data: latest, hasMore, error } = await fetchChannelMessages(supabase, channelId);
     if (error) setChatError(error);
     else setChatError("");
+    if (olderRef.current.channelId !== channelId) olderRef.current = { channelId, items: [], hasMore: null };
+    const latestIds = new Set(latest.map((message) => message.id));
+    const data = [...olderRef.current.items.filter((message) => !latestIds.has(message.id)), ...latest];
+    setHasOlder(olderRef.current.hasMore ?? hasMore);
 
     if (data.length) {
-      const ids = data.map((m) => m.id);
       const taskIds = [...new Set(data
         .map((m) => m.linked_task_id)
         .filter((id): id is string => !!id))].sort();
@@ -209,19 +210,9 @@ function ChatPageContent() {
         linkedTasksCacheRef.current.key !== taskKey ||
         now - linkedTasksCacheRef.current.fetchedAt >= LINKED_TASKS_REFRESH_MS
       );
-      const messageKey = `${channelId}:${ids.join(",")}`;
-      const shouldRefreshThreadCounts =
-        threadCountsCacheRef.current.key !== messageKey ||
-        now - threadCountsCacheRef.current.fetchedAt >= THREAD_COUNTS_REFRESH_MS;
-
-      const [taskData, nextThreadCounts] = await Promise.all([
-        shouldRefreshTasks
-          ? neonRequest<{ tasks: Task[] }>("/api/neon/tasks", { cache: "no-store" })
-          : Promise.resolve(null),
-        shouldRefreshThreadCounts
-          ? fetchThreadCounts(supabase, ids)
-          : Promise.resolve(null),
-      ]);
+      const taskData = shouldRefreshTasks
+        ? await neonRequest<{ tasks: Task[] }>("/api/neon/tasks", { cache: "no-store" })
+        : null;
 
       if (taskData) {
         linkedTasksCacheRef.current = {
@@ -255,10 +246,7 @@ function ChatPageContent() {
         }
       }
       setReactionsMap(grouped);
-      if (nextThreadCounts) {
-        threadCountsCacheRef.current = { key: messageKey, fetchedAt: now };
-        setThreadCounts(nextThreadCounts);
-      }
+      setThreadCounts(Object.fromEntries(data.map((m) => [m.id, m.thread_count ?? 0])));
     } else {
       setMessages([]);
       setReactionsMap({});
@@ -267,6 +255,41 @@ function ChatPageContent() {
 
     return data;
   }, []);
+
+  // แก้ข้อความทุกที่ที่เก็บไว้ ไม่งั้นข้อความเก่าจะย้อนกลับค่าเดิมตอนซิงก์
+  const patchMessage = useCallback((id: string, patch: (message: Message) => Message) => {
+    const apply = (list: Message[]) => list.map((message) => (message.id === id ? patch(message) : message));
+    olderRef.current.items = apply(olderRef.current.items);
+    setMessages(apply);
+    setThreadMessages(apply);
+  }, []);
+
+  const patchReactions = useCallback((id: string, patch: (reactions: MessageReaction[]) => MessageReaction[]) => {
+    olderRef.current.items = olderRef.current.items.map((message) =>
+      message.id === id ? { ...message, reactions: patch(message.reactions ?? []) } : message);
+    setReactionsMap((prev) => ({ ...prev, [id]: patch(prev[id] ?? []) }));
+  }, []);
+
+  const loadOlder = useCallback(async () => {
+    const channelId = activeChannel?.id;
+    const first = messages[0];
+    if (!channelId || !first || loadingOlder) return;
+    setLoadingOlder(true);
+    const { data, hasMore, error } = await fetchChannelMessages(createClient(), channelId, { before: first.id });
+    setLoadingOlder(false);
+    if (error) { setChatError(error); return; }
+    if (olderRef.current.channelId !== channelId) return;
+    // หลังข้อความใหม่เลื่อนเข้ามา ตัวที่หลุดจาก 200 ล่าสุดต้องยังอยู่
+    const known = new Set(data.map((message) => message.id));
+    olderRef.current = { channelId, items: [...data, ...messages.filter((message) => !known.has(message.id))], hasMore };
+    const box = messagesScrollRef.current;
+    const fromBottom = box ? box.scrollHeight - box.scrollTop : 0;
+    isNearBottomRef.current = false;
+    await loadMessages(channelId);
+    requestAnimationFrame(() => {
+      if (box) box.scrollTop = box.scrollHeight - fromBottom;
+    });
+  }, [activeChannel, loadMessages, loadingOlder, messages]);
 
   const markMessagesAsRead = useCallback(
     async (msgs: Message[], userId: string) => {
@@ -605,8 +628,10 @@ function ChatPageContent() {
         body: JSON.stringify({ target: "channel", id: activeChannel.id, data: { name: slug, description: editDesc.trim() || null } }),
       });
       data = result.channel;
-    } catch {
+    } catch (error) {
       setEditingChannel(false);
+      setChatError(error instanceof Error ? error.message : "แก้ไขช่องไม่สำเร็จ");
+      setEditOpen(false);
       return;
     }
     setEditingChannel(false);
@@ -627,10 +652,16 @@ function ChatPageContent() {
     });
     if (!ok) return;
 
-    await neonRequest("/api/neon/chat", {
-      method: "DELETE",
-      body: JSON.stringify({ target: "channel", id: activeChannel.id }),
-    });
+    try {
+      await neonRequest("/api/neon/chat", {
+        method: "DELETE",
+        body: JSON.stringify({ target: "channel", id: activeChannel.id }),
+      });
+    } catch (error) {
+      setChannelMenuOpen(false);
+      setChatError(error instanceof Error ? error.message : "ลบช่องไม่สำเร็จ");
+      return;
+    }
     setChannels((prev) => prev.filter((c) => c.id !== activeChannel.id));
     const next = channels.find((c) => c.id !== activeChannel.id) ?? null;
     setActiveChannel(next);
@@ -730,9 +761,7 @@ function ChatPageContent() {
       setSendError(error instanceof Error ? error.message : "ปักหมุดไม่สำเร็จ");
       return;
     }
-    const next = { ...msg, ...pinned };
-    setMessages((prev) => prev.map((m) => (m.id === msg.id ? next : m)));
-    setThreadMessages((prev) => prev.map((m) => (m.id === msg.id ? next : m)));
+    patchMessage(msg.id, (m) => ({ ...m, ...pinned }));
   }
 
   function startEdit(msg: Message) {
@@ -755,12 +784,7 @@ function ChatPageContent() {
         method: "PATCH",
         body: JSON.stringify({ target: "message", id: msg.id, data: { deleted_at } }),
       });
-      setMessages((prev) =>
-        prev.map((m) => (m.id === msg.id ? { ...m, deleted_at } : m))
-      );
-      setThreadMessages((prev) =>
-        prev.map((m) => (m.id === msg.id ? { ...m, deleted_at } : m))
-      );
+      patchMessage(msg.id, (m) => ({ ...m, deleted_at }));
     } catch (error) {
       setSendError(error instanceof Error ? error.message : "ลบข้อความไม่สำเร็จ");
     }
@@ -778,20 +802,14 @@ function ChatPageContent() {
       (r) => r.user_id === currentUser.id && r.emoji === emoji
     );
     if (existing) {
-      setReactionsMap((prev) => ({
-        ...prev,
-        [messageId]: (prev[messageId] ?? []).filter((r) => r.id !== existing.id),
-      }));
+      patchReactions(messageId, (list) => list.filter((r) => r.id !== existing.id));
       try {
         await neonRequest("/api/neon/chat", {
           method: "DELETE",
           body: JSON.stringify({ target: "reaction", id: existing.id }),
         });
       } catch (error) {
-        setReactionsMap((prev) => ({
-          ...prev,
-          [messageId]: [...(prev[messageId] ?? []), existing],
-        }));
+        patchReactions(messageId, (list) => [...list, existing]);
         setSendError(error instanceof Error ? error.message : "ลบรีแอคไม่สำเร็จ");
       }
       return;
@@ -805,10 +823,7 @@ function ChatPageContent() {
       created_at: new Date().toISOString(),
       user: { id: currentUser.id, display_name: currentUser.display_name },
     };
-    setReactionsMap((prev) => ({
-      ...prev,
-      [messageId]: [...(prev[messageId] ?? []), optimistic],
-    }));
+    patchReactions(messageId, (list) => [...list, optimistic]);
 
     let data: MessageReaction;
     try {
@@ -818,21 +833,12 @@ function ChatPageContent() {
       });
       data = result.reaction;
     } catch (error) {
-      setReactionsMap((prev) => ({
-        ...prev,
-        [messageId]: (prev[messageId] ?? []).filter((r) => r.id !== optimistic.id),
-      }));
+      patchReactions(messageId, (list) => list.filter((r) => r.id !== optimistic.id));
       setSendError(error instanceof Error ? error.message : "รีแอคไม่สำเร็จ");
       return;
     }
 
-    setReactionsMap((prev) => ({
-      ...prev,
-      [messageId]: [
-        ...(prev[messageId] ?? []).filter((r) => r.id !== optimistic.id),
-        data,
-      ],
-    }));
+    patchReactions(messageId, (list) => [...list.filter((r) => r.id !== optimistic.id), data]);
   }
 
   async function handleSend(e: React.FormEvent) {
@@ -867,9 +873,7 @@ function ChatPageContent() {
         setSendError(editError);
         return;
       }
-      const next = { ...editingMessage, content: nextContent, edited_at };
-      setMessages((prev) => prev.map((m) => (m.id === next.id ? next : m)));
-      setThreadMessages((prev) => prev.map((m) => (m.id === next.id ? next : m)));
+      patchMessage(editingMessage.id, (m) => ({ ...m, content: nextContent, edited_at }));
       setEditingMessage(null);
       try {
         setContent(
@@ -1225,7 +1229,7 @@ function ChatPageContent() {
               </div>
               <ChatMuteButton key={activeChannel.id} channelId={activeChannel.id} title={activeTitle} preference={activeMute}
                 onUpdated={(preference) => setChannels((previous) => previous.map((channel) => channel.id === activeChannel.id ? { ...channel, ...preference } : channel))} />
-              {!activeIsDm && (
+              {!activeIsDm && (currentUser?.role === "admin" || activeChannel.created_by === currentUser?.id) && (
               <div className="relative shrink-0">
                 <button
                   onClick={() => setChannelMenuOpen(!channelMenuOpen)}
@@ -1292,6 +1296,13 @@ function ChatPageContent() {
               ref={messagesScrollRef}
               className="h-full min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-touch px-2 py-3 sm:px-5 sm:py-5 space-y-1"
             >
+              {hasOlder && messages.length > 0 && (
+                <div className="flex justify-center pb-3">
+                  <Button variant="secondary" onClick={() => void loadOlder()} disabled={loadingOlder}>
+                    {loadingOlder ? "กำลังโหลด..." : "ดูข้อความก่อนหน้า"}
+                  </Button>
+                </div>
+              )}
               {messages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center py-12">
                   <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-soft text-muted">

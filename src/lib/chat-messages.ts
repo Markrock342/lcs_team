@@ -27,29 +27,16 @@ export function isSchemaError(message: string) {
 export async function fetchChannelMessages(
   _supabase: SupabaseClient,
   channelId: string,
-  opts?: { threadId?: string | null }
-): Promise<{ data: Message[]; error: string | null }> {
+  opts?: { threadId?: string | null; before?: string }
+): Promise<{ data: Message[]; hasMore: boolean; error: string | null }> {
   try {
     const params = new URLSearchParams({ mode: "messages", channelId });
     if (opts?.threadId) params.set("threadId", opts.threadId);
-    const { messages } = await neonRequest<{ messages: Message[] }>(`/api/neon/chat?${params}`, { cache: "no-store" });
-    return { data: (messages ?? []).map(normalizeMessage), error: null };
+    if (opts?.before) params.set("before", opts.before);
+    const { messages, hasMore } = await neonRequest<{ messages: Message[]; hasMore?: boolean }>(`/api/neon/chat?${params}`, { cache: "no-store" });
+    return { data: (messages ?? []).map(normalizeMessage), hasMore: hasMore === true, error: null };
   } catch (error) {
-    return { data: [], error: error instanceof Error ? error.message : "โหลดข้อความไม่สำเร็จ" };
-  }
-}
-
-export async function fetchThreadCounts(
-  _supabase: SupabaseClient,
-  rootIds: string[]
-): Promise<Record<string, number>> {
-  if (!rootIds.length) return {};
-  try {
-    const params = new URLSearchParams({ mode: "thread-counts", ids: rootIds.join(",") });
-    const { counts } = await neonRequest<{ counts: Record<string, number> }>(`/api/neon/chat?${params}`, { cache: "no-store" });
-    return counts ?? {};
-  } catch {
-    return {};
+    return { data: [], hasMore: false, error: error instanceof Error ? error.message : "โหลดข้อความไม่สำเร็จ" };
   }
 }
 

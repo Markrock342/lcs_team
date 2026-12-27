@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { getNeonAuthContext } from "@/lib/neon/auth";
 import { queryNeon, withNeonTransaction } from "@/lib/neon/server";
+import { profileJson } from "@/lib/neon/columns";
 
 import { insertChatMessageNotifications, processChatMessageNotifications } from "@/lib/notification-chat";
 
@@ -9,14 +10,19 @@ export const dynamic = "force-dynamic";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 type Row = Record<string, unknown>;
+const MESSAGE_PAGE = 200;
 let typingSchemaPromise: Promise<void> | null = null;
 
 const ACCESS_SQL = `(COALESCE(c.kind, 'channel') <> 'dm' OR c.created_by = $1 OR EXISTS (
   SELECT 1 FROM public.channel_members cm WHERE cm.channel_id = c.id AND cm.user_id = $1
 ))`;
 
+/** แก้หรือลบห้องได้เฉพาะผู้สร้างหรือแอดมิน และไม่ใช่ห้องส่วนตัว */
+const CHANNEL_MANAGE_SQL = `(COALESCE(c.kind, 'channel') <> 'dm' AND ($5::boolean OR c.created_by = $1))`;
+
 const MESSAGE_SELECT = `SELECT m.*,
-  CASE WHEN sender.id IS NULL THEN NULL ELSE to_jsonb(sender) END AS sender,
+  (SELECT count(*)::int FROM public.messages t WHERE t.thread_id = m.id AND t.deleted_at IS NULL) AS thread_count,
+  ${profileJson("sender")} AS sender,
   CASE WHEN reply.id IS NULL THEN NULL ELSE jsonb_build_object(
     'id', reply.id, 'content', reply.content, 'sender_id', reply.sender_id,
     'deleted_at', reply.deleted_at, 'file_name', reply.file_name,
@@ -112,31 +118,29 @@ export async function GET(request: Request) {
       const channelId = uuid(url.searchParams.get("channelId"));
       if (!channelId) return NextResponse.json({ error: "รหัสช่องไม่ถูกต้อง" }, { status: 400 });
       const threadId = uuid(url.searchParams.get("threadId"));
-      const threadClause = threadId ? `AND (m.id = $3 OR m.thread_id = $3)` : `AND m.thread_id IS NULL`;
-      const { rows } = await queryNeon(
-        `${MESSAGE_SELECT} WHERE m.channel_id = $2 AND ${ACCESS_SQL} ${threadClause}
-         ORDER BY m.created_at ASC LIMIT 200`,
-        threadId ? [userId, channelId, threadId] : [userId, channelId]
+      const before = uuid(url.searchParams.get("before"));
+      const rawLimit = Number(url.searchParams.get("limit") ?? MESSAGE_PAGE);
+      const limit = Number.isInteger(rawLimit) ? Math.min(Math.max(rawLimit, 1), MESSAGE_PAGE) : MESSAGE_PAGE;
+      // หยิบข้อความล่าสุดก่อน แล้วค่อยเรียงเก่า→ใหม่ให้หน้าจอ · ข้อความต้นเธรดมาด้วยเสมอ
+      const { rows } = await queryNeon<{ id: string; created_at: Date }>(
+        `${MESSAGE_SELECT} WHERE m.channel_id = $2 AND ${ACCESS_SQL}
+           AND CASE WHEN $3::uuid IS NULL THEN m.thread_id IS NULL ELSE (m.id = $3 OR m.thread_id = $3) END
+           AND ($4::uuid IS NULL OR (m.created_at, m.id) < (
+             SELECT cursor.created_at, cursor.id FROM public.messages cursor WHERE cursor.id = $4 AND cursor.channel_id = $2
+           ))
+         ORDER BY (m.id IS NOT DISTINCT FROM $3::uuid) DESC, m.created_at DESC, m.id DESC LIMIT $5`,
+        [userId, channelId, threadId, before, limit + 1]
       );
-      return NextResponse.json({ messages: rows });
+      const hasMore = rows.length > limit;
+      const page = rows.slice(0, limit);
+      const root = threadId && page[0]?.id === threadId ? [page.shift()!] : [];
+      return NextResponse.json({ messages: [...root, ...page.reverse()], hasMore });
     }
     if (mode === "message") {
       const id = uuid(url.searchParams.get("id"));
       if (!id) return NextResponse.json({ error: "รหัสข้อความไม่ถูกต้อง" }, { status: 400 });
       const { rows } = await queryNeon(`${MESSAGE_SELECT} WHERE m.id = $2 AND ${ACCESS_SQL} LIMIT 1`, [userId, id]);
       return NextResponse.json({ message: rows[0] ?? null });
-    }
-    if (mode === "thread-counts") {
-      const ids = (url.searchParams.get("ids") ?? "").split(",").filter((id) => UUID_RE.test(id));
-      if (!ids.length) return NextResponse.json({ counts: {} });
-      const { rows } = await queryNeon<{ thread_id: string; count: number }>(
-        `SELECT m.thread_id, count(*)::int AS count
-         FROM public.messages m JOIN public.channels c ON c.id = m.channel_id
-         WHERE m.thread_id = ANY($2::uuid[]) AND m.deleted_at IS NULL AND ${ACCESS_SQL}
-         GROUP BY m.thread_id`,
-        [userId, ids]
-      );
-      return NextResponse.json({ counts: Object.fromEntries(rows.map((row) => [row.thread_id, row.count])) });
     }
     if (mode === "unread") {
       const { rows } = await queryNeon<{ channel_id: string; count: number }>(
@@ -224,6 +228,18 @@ export async function POST(request: Request) {
         [userId, channelId]
       );
       if (!access.rows[0]) return NextResponse.json({ error: "ไม่มีสิทธิ์เข้าช่องนี้" }, { status: 403 });
+      // ข้อความที่ตอบกลับหรือเธรดต้องอยู่ห้องเดียวกัน
+      const linkedIds = [...new Set([data.reply_to_id, data.thread_id].filter((id) => id != null))];
+      if (linkedIds.length) {
+        if (!linkedIds.every((id) => uuid(id))) return NextResponse.json({ error: "ข้อความอ้างอิงไม่ถูกต้อง" }, { status: 400 });
+        const linked = await queryNeon(
+          `SELECT id FROM public.messages WHERE id = ANY($1::uuid[]) AND channel_id = $2`,
+          [linkedIds, channelId],
+        );
+        if (linked.rows.length !== linkedIds.length) {
+          return NextResponse.json({ error: "ข้อความอ้างอิงไม่อยู่ในห้องนี้" }, { status: 400 });
+        }
+      }
       const message = await withNeonTransaction(async (client) => {
         const { rows } = await client.query<{ id: string }>(
           `INSERT INTO public.messages
@@ -335,25 +351,29 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: "ไม่มีสิทธิ์แก้ไขช่องสนทนา" }, { status: 403 });
       }
       const name = typeof body.data.name === "string" ? body.data.name.trim() : "";
+      if (!name || name.length > 100) return NextResponse.json({ error: "ชื่อช่องไม่ถูกต้อง" }, { status: 400 });
       const { rows } = await queryNeon(
-        `UPDATE public.channels SET name=$1, description=$2 WHERE id=$3 RETURNING *`,
-        [name, body.data.description ?? null, id]
+        `UPDATE public.channels c SET name=$2, description=$3
+         WHERE c.id=$4 AND ${ACCESS_SQL} AND ${CHANNEL_MANAGE_SQL} RETURNING c.*`,
+        [auth.context.userId, name, body.data.description ?? null, id, auth.context.profile.role === "admin"]
       );
-      return NextResponse.json({ channel: rows[0] ?? null });
+      if (!rows[0]) return NextResponse.json({ error: "แก้ไขได้เฉพาะผู้สร้างช่องหรือแอดมิน" }, { status: 403 });
+      return NextResponse.json({ channel: rows[0] });
     }
     if (body.target === "message") {
-      const role = auth.context.profile.role;
-      const owns = role === "admin" ? "" : `AND sender_id = $8`;
       const { rows } = await queryNeon(
         `UPDATE public.messages SET
-         content=COALESCE($1,content), edited_at=COALESCE($2,edited_at),
+         content=CASE WHEN sender_id=$8 THEN COALESCE($1,content) ELSE content END,
+         edited_at=CASE WHEN sender_id=$8 THEN COALESCE($2,edited_at) ELSE edited_at END,
          deleted_at=COALESCE($3,deleted_at),
          pinned_at=CASE WHEN $5::boolean THEN $6::timestamptz ELSE pinned_at END,
          pinned_by=CASE WHEN $5::boolean THEN $7::uuid ELSE pinned_by END
-         WHERE id=$4 ${owns} RETURNING *`,
+         WHERE id=$4 AND (sender_id=$8 OR $9::boolean)
+           AND channel_id IN (SELECT c.id FROM public.channels c WHERE ${ACCESS_SQL.replaceAll("$1", "$8")})
+         RETURNING *`,
         [body.data.content ?? null, body.data.edited_at ?? null, body.data.deleted_at ?? null,
           id, Object.prototype.hasOwnProperty.call(body.data, "pinned_at"), body.data.pinned_at ?? null,
-          body.data.pinned_by ?? null, ...(role === "admin" ? [] : [auth.context.userId])]
+          body.data.pinned_at ? auth.context.userId : null, auth.context.userId, auth.context.profile.role === "admin"]
       );
       if (!rows[0]) return NextResponse.json({ error: "ไม่พบข้อความหรือไม่มีสิทธิ์" }, { status: 404 });
       return NextResponse.json({ message: rows[0] });
@@ -375,7 +395,12 @@ export async function DELETE(request: Request) {
       if (auth.context.profile.role === "guest") {
         return NextResponse.json({ error: "ไม่มีสิทธิ์ลบช่องสนทนา" }, { status: 403 });
       }
-      await queryNeon(`DELETE FROM public.channels WHERE id=$1 AND name <> 'general'`, [id]);
+      const result = await queryNeon(
+        `DELETE FROM public.channels c WHERE c.id=$2 AND c.name <> 'general' AND ${ACCESS_SQL}
+           AND ${CHANNEL_MANAGE_SQL.replace("$5", "$3")}`,
+        [auth.context.userId, id, auth.context.profile.role === "admin"]
+      );
+      if (!result.rowCount) return NextResponse.json({ error: "ลบได้เฉพาะผู้สร้างช่องหรือแอดมิน" }, { status: 403 });
       return NextResponse.json({ ok: true });
     }
     if (body.target === "reaction") {

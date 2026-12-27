@@ -18,3 +18,14 @@ export function loadSource(path: string, mocks: Record<string, unknown>, globals
     }, record, record.exports, ...Object.values(globals));
     return record.exports;
 }
+
+/** โมดูลที่ไม่แตะเครือข่ายหรือ DB ใช้ของจริงในเทสได้ */
+export function pureModules(): Record<string, unknown> {
+    const permissions = loadSource("src/lib/permissions.ts", {});
+    return {
+        "@/lib/permissions": permissions,
+        "@/lib/neon/columns": loadSource("src/lib/neon/columns.ts", { "@/lib/permissions": permissions }),
+        "@/lib/internal-link": loadSource("src/lib/internal-link.ts", {}),
+        "@/lib/neon/normalize": loadSource("src/lib/neon/normalize.ts", {}),
+    };
+}

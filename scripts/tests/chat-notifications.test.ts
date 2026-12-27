@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { pureModules } from "./helpers-load-source.ts";
 
 const require = createRequire(import.meta.url);
 const ts = require("typescript") as typeof import("typescript");
@@ -13,6 +14,7 @@ function loadModule(path: string, mocks: Record<string, unknown>) {
   const compiled = ts.transpileModule(readFileSync(filename, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
+  mocks = { ...pureModules(), ...mocks };
   const moduleRecord = { exports: {} as Record<string, (...args: any[]) => any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
   new Function("require", "module", "exports", compiled)((id: string) => {
     if (!(id in mocks)) throw new Error(`Unexpected dependency: ${id}`);

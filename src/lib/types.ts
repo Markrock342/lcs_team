@@ -180,6 +180,9 @@ export interface Task {
   client?: Client | null;
   assignee?: Profile | null;
   subtasks?: Task[];
+  checklist_total?: number;
+  checklist_done?: number;
+  attachment_count?: number;
 }
 
 export interface Channel {
@@ -217,6 +220,7 @@ export interface Message {
   file_type: string | null;
   reply_to_id: string | null;
   thread_id?: string | null;
+  thread_count?: number;
   deleted_at: string | null;
   mentioned_ids?: string[] | null;
   linked_task_id?: string | null;

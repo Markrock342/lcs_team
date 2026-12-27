@@ -1,5 +1,8 @@
 import { attachDatabasePool } from "@vercel/functions";
-import { Pool, type PoolClient, type QueryResultRow } from "pg";
+import { Pool, types, type PoolClient, type QueryResultRow } from "pg";
+
+// คอลัมน์ DATE คืนเป็น "YYYY-MM-DD" ตามที่เก็บ ไม่แปลงเป็นเวลา (กันวันคลาดตามเขตเวลา)
+types.setTypeParser(types.builtins.DATE, (value) => value);
 
 type NeonGlobals = typeof globalThis & {
   __lcsNeonPool?: Pool;

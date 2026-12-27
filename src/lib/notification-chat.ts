@@ -49,6 +49,7 @@ export async function insertChatMessageNotifications(client: Pick<PoolClient, "q
      LEFT JOIN public.profiles sender ON sender.id = m.sender_id
      CROSS JOIN public.profiles recipient
      WHERE m.id = $1 AND m.deleted_at IS NULL AND recipient.id <> m.sender_id
+       AND recipient.role <> 'guest'
        AND (COALESCE(c.kind, 'channel') <> 'dm' OR c.created_by = recipient.id OR EXISTS (
          SELECT 1 FROM public.channel_members cm WHERE cm.channel_id = c.id AND cm.user_id = recipient.id
        ))
