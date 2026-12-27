@@ -48,10 +48,13 @@ CREATE POLICY "Authenticated delete" ON storage.objects
   FOR DELETE TO authenticated USING (bucket_id = 'uploads');
 ```
 
-5. คัดลอก `.env.local.example` เป็น `.env.local` แล้วใส่ Supabase URL และ Anon Key
+5. สร้าง `.env.local` แล้วใส่ค่าอย่างน้อย 4 ตัวนี้ (ไฟล์ `.env*` ทุกไฟล์อยู่ในเครื่องเท่านั้น ไม่ขึ้น git)
 
 ```bash
-cp .env.local.example .env.local
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+DATABASE_URL=
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
 6. **ตั้งค่า Auth URL ใน Supabase** (สำคัญ — ถ้าไม่ตั้ง ลิงก์ยืนยันอีเมลจะไป localhost)
