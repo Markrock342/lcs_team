@@ -1,12 +1,7 @@
-import type { Client } from "./types";
-import type {
-  AccountingCategory,
-  AccountingTransaction,
-  Invoice,
-  InvoicePayment,
-  TeamFundContribution,
-  TeamPayout,
-} from "./extras-types";
+import { sumBaht } from "@/lib/finance/amount";
+import { inPeriod, leftOf, type Billed } from "@/lib/finance/view";
+import { thaiDay } from "@/lib/thai-date";
+import type { AccountingCategory, AccountingTransaction } from "./extras-types";
 
 export type FinanceEntryType = "income" | "expense";
 
@@ -27,7 +22,10 @@ export type AccountingSummary = {
   expense: number;
   net: number;
   fund: number;
-  vat: number;
+  /** VAT ที่เก็บจากลูกค้า */
+  vatIn: number;
+  /** VAT ที่จ่ายไปกับค่าใช้จ่าย */
+  vatOut: number;
 };
 
 export const DEFAULT_INCOME_CATEGORY = "other_income";
@@ -53,7 +51,7 @@ export function accountingTransactionToEntry(
     subtitle: `${category} · ${personOrClientLabel(t)}`,
     detail: t.notes ?? undefined,
     slip_url: t.slip_url,
-    link: t.source_type === "invoice_payment" ? "/invoices" : "/finance",
+    link: "/finance?tab=ledger",
   };
 }
 
@@ -67,39 +65,23 @@ export function summarizeAccounting(
   transactions: AccountingTransaction[]
 ): AccountingSummary {
   const active = activeAccountingTransactions(transactions);
-  const income = active
-    .filter((t) => t.type === "income")
-    .reduce((sum, t) => sum + t.amount, 0);
-  const expense = active
-    .filter((t) => t.type === "expense")
-    .reduce((sum, t) => sum + t.amount, 0);
-  const fund = active
-    .filter((t) => t.category?.slug === FUND_CATEGORY)
-    .reduce((sum, t) => sum + (t.type === "income" ? t.amount : -t.amount), 0);
-  const vat = active.reduce((sum, t) => sum + (t.vat_amount ?? 0), 0);
-  return { income, expense, net: income - expense, fund, vat };
+  const income = active.filter((t) => t.type === "income");
+  const expense = active.filter((t) => t.type === "expense");
+  const amounts = (rows: AccountingTransaction[]) => sumBaht(rows.map((t) => t.amount));
+  const vat = (rows: AccountingTransaction[]) => sumBaht(rows.map((t) => t.vat_amount ?? 0));
+  return {
+    income: amounts(income),
+    expense: amounts(expense),
+    net: sumBaht([amounts(income), -amounts(expense)]),
+    fund: sumBaht(active.filter((t) => t.category?.slug === FUND_CATEGORY).map((t) => (t.type === "income" ? t.amount : -t.amount))),
+    vatIn: vat(income),
+    vatOut: vat(expense),
+  };
 }
 
-export function computeOutstandingReceivables(
-  invoices: Array<{
-    status: string;
-    total_amount: number;
-    document_type?: string | null;
-    payments?: { amount: number }[] | null;
-  }>
-) {
-  return invoices
-    .filter(
-      (inv) =>
-        (inv.document_type ?? "invoice") !== "proposal" &&
-        (inv.document_type ?? "invoice") !== "quotation" &&
-        (inv.document_type ?? "invoice") !== "agreement" &&
-        inv.status !== "paid"
-    )
-    .reduce((sum, inv) => {
-      const paid = inv.payments?.reduce((s, p) => s + p.amount, 0) ?? 0;
-      return sum + Math.max(inv.total_amount - paid, 0);
-    }, 0);
+/** ยอดที่ลูกค้าค้างจ่าย นับเฉพาะใบแจ้งหนี้ที่ส่งแล้วและยังจ่ายไม่ครบ */
+export function computeOutstandingReceivables(invoices: Billed[]) {
+  return sumBaht(invoices.filter((invoice) => invoice.status !== "draft").map(leftOf));
 }
 
 export function categoriesByType(
@@ -111,119 +93,12 @@ export function categoriesByType(
     .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
 }
 
+/** month = เดือนนี้ · year = ปีนี้ ตามเวลาไทย */
 export function filterAccountingByPeriod(
   transactions: AccountingTransaction[],
   period: string
 ) {
+  const length = { month: 7, year: 4 }[period];
   const active = activeAccountingTransactions(transactions);
-  if (period === "all") return active;
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  return active.filter((t) => {
-    const d = new Date(t.transaction_date);
-    if (period === "month") {
-      return d.getFullYear() === y && d.getMonth() === m;
-    }
-    if (period === "year") {
-      return d.getFullYear() === y;
-    }
-    return true;
-  });
-}
-
-export function invoicePaymentToEntry(
-  p: InvoicePayment & {
-    invoice?: (Invoice & { client?: Client | null }) | null;
-  }
-): FinanceEntry {
-  const inv = p.invoice;
-  const docType = inv?.document_type ?? "invoice";
-  const typeLabel =
-    docType === "receipt"
-      ? "ใบเสร็จ"
-      : docType === "proposal" || docType === "quotation"
-        ? "ใบเสนอราคา"
-        : docType === "agreement"
-          ? "สัญญา"
-          : "ใบแจ้งหนี้";
-
-  return {
-    id: `income-${p.id}`,
-    type: "income",
-    amount: p.amount,
-    date: p.paid_at,
-    title: inv?.title ?? "รับชำระจากลูกค้า",
-    subtitle: `${inv?.client?.name ?? "ลูกค้า"} · ${typeLabel}${inv?.doc_number ? ` · ${inv.doc_number}` : ""}`,
-    detail: p.note ?? undefined,
-    link: "/invoices",
-  };
-}
-
-export function teamPayoutToEntry(p: TeamPayout): FinanceEntry {
-  return {
-    id: `expense-${p.id}`,
-    type: "expense",
-    amount: p.amount,
-    date: p.paid_at,
-    title: p.description,
-    subtitle: `${p.payer?.display_name ?? "ทีม"} → ${p.payee?.display_name ?? "ทีม"}`,
-    detail: p.notes ?? undefined,
-    slip_url: p.slip_url,
-    link: "/payouts",
-  };
-}
-
-export function teamFundContributionToEntry(
-  c: TeamFundContribution
-): FinanceEntry {
-  return {
-    id: `fund-income-${c.id}`,
-    type: "income",
-    amount: c.amount,
-    date: c.paid_at,
-    title: c.description || "เก็บเงินกองกลาง",
-    subtitle: `${c.contributor?.display_name ?? "สมาชิก"} → กองกลาง`,
-    detail: c.notes ?? undefined,
-    slip_url: c.slip_url,
-    link: "/finance",
-  };
-}
-
-export function mergeFinanceEntries(
-  payments: Parameters<typeof invoicePaymentToEntry>[0][],
-  payouts: TeamPayout[],
-  fundContributions: TeamFundContribution[] = []
-): FinanceEntry[] {
-  const items = [
-    ...payments.map(invoicePaymentToEntry),
-    ...payouts.map(teamPayoutToEntry),
-    ...fundContributions.map(teamFundContributionToEntry),
-  ];
-  return items.sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-  );
-}
-
-export function sumByType(entries: FinanceEntry[], type: FinanceEntryType) {
-  return entries
-    .filter((e) => e.type === type)
-    .reduce((s, e) => s + e.amount, 0);
-}
-
-export function filterByPeriod(entries: FinanceEntry[], period: string) {
-  if (period === "all") return entries;
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  return entries.filter((e) => {
-    const d = new Date(e.date);
-    if (period === "month") {
-      return d.getFullYear() === y && d.getMonth() === m;
-    }
-    if (period === "year") {
-      return d.getFullYear() === y;
-    }
-    return true;
-  });
+  return length ? active.filter((t) => inPeriod(t.transaction_date, thaiDay().slice(0, length))) : active;
 }
