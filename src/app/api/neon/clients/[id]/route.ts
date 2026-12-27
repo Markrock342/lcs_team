@@ -12,7 +12,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 
 function errorResponse(error: unknown, status = 500) {
   console.error("[neon/clients/:id]", error);
-  return NextResponse.json({ error: "โหลดข้อมูลลูกค้าไม่สำเร็จ" }, { status });
+  return NextResponse.json({ error: "โหลดข้อมูลโปรเจกต์ไม่สำเร็จ" }, { status });
 }
 
 export async function GET(
@@ -26,21 +26,11 @@ export async function GET(
     const { id } = await params;
     const role = auth.context.profile.role;
     if (!UUID_RE.test(id)) {
-      return NextResponse.json({ error: "รหัสลูกค้าไม่ถูกต้อง" }, { status: 400 });
+      return NextResponse.json({ error: "รหัสโปรเจกต์ไม่ถูกต้อง" }, { status: 400 });
     }
 
-    const [clientResult, tasksResult, activityResult, invoiceResult, fileResult, portalResult] = await Promise.all([
+    const [clientResult, activityResult, invoiceResult, fileResult, portalResult, feedbackResult] = await Promise.all([
       queryNeon(`SELECT * FROM public.clients WHERE id = $1 LIMIT 1`, [id]),
-      queryNeon(
-        `SELECT
-           t.*,
-           ${profileJson("p")} AS assignee
-         FROM public.tasks t
-         LEFT JOIN public.profiles p ON p.id = t.assigned_to
-         WHERE t.client_id = $1 AND t.parent_id IS NULL
-         ORDER BY t.updated_at DESC NULLS LAST`,
-        [id]
-      ),
       queryNeon(
         `SELECT
            a.*,
@@ -68,20 +58,28 @@ export async function GET(
       queryNeon(
         `SELECT author_name, content, created_at
          FROM public.portal_comments WHERE client_id = $1
-         ORDER BY created_at DESC LIMIT 20`,
+         ORDER BY created_at DESC LIMIT 50`,
+        [id]
+      ),
+      queryNeon(
+        `SELECT f.task_id, f.author_name, f.status, f.comment, f.created_at, t.title AS task_title
+         FROM public.portal_task_feedback f
+         LEFT JOIN public.tasks t ON t.id = f.task_id
+         WHERE f.client_id = $1
+         ORDER BY f.created_at DESC LIMIT 50`,
         [id]
       ),
     ]);
 
     const client = clientResult.rows[0];
-    if (!client) return NextResponse.json({ error: "ไม่พบลูกค้า" }, { status: 404 });
+    if (!client) return NextResponse.json({ error: "ไม่พบโปรเจกต์นี้" }, { status: 404 });
     return NextResponse.json({
       client: hidePortalToken(normalizePgClient(client), role),
-      tasks: tasksResult.rows,
       activities: activityResult.rows,
       invoices: invoiceResult.rows.map(normalizePgInvoice),
       files: fileResult.rows,
       portalComments: portalResult.rows,
+      portalFeedback: feedbackResult.rows,
     });
   } catch (error) {
     return errorResponse(error);
