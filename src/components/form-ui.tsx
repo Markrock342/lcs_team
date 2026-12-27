@@ -186,7 +186,7 @@ export function AmountField({
       <label htmlFor={id} className="block text-sm font-medium text-muted">
         {label}
       </label>
-      <div className="flex min-h-16 items-center gap-2 rounded-2xl border border-border bg-background px-4 focus-within:border-accent">
+      <div className="flex min-h-16 items-center gap-2 rounded-2xl border border-border bg-background px-4 focus-box">
         <span className={classes("text-2xl font-semibold", toneClass)} aria-hidden="true">
           ฿
         </span>

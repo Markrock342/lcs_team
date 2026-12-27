@@ -163,7 +163,7 @@ export function Composer({ roomId, threadId, placeholder, me, profiles, gifs, re
           {draft.file?.name ?? draft.gif?.name}
         </Chip>
       )}
-      <div className="flex items-end gap-1 rounded-2xl border border-border bg-background p-1 focus-within:border-accent">
+      <div className="flex items-end gap-1 rounded-2xl border border-border bg-background p-1 focus-box">
         <div ref={tools} className="relative">
           <button type="button" onClick={() => setMenu(!menu)} aria-label="แนบไฟล์ GIF หรืองาน" aria-expanded={menu} className={TOOL}><Plus size={20} className={`transition-transform ${menu ? "rotate-45" : ""}`} /></button>
           {menu && (

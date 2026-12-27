@@ -247,7 +247,7 @@ export function AssistantView() {
                 <button type="button" onClick={() => setFiles(files.filter((row) => row !== file))} aria-label={`เอา ${file.path} ออก`} className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-card-hover"><X size={15} /></button>
               </div>
             ))}
-            <div className="flex items-end gap-1 rounded-2xl border border-border bg-background p-1 focus-within:border-accent">
+            <div className="flex items-end gap-1 rounded-2xl border border-border bg-background p-1 focus-box">
               <textarea
                 ref={field}
                 value={input}

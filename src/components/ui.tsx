@@ -106,7 +106,7 @@ export function CardHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <header className="flex items-start justify-between gap-4 px-4 py-3.5 border-b border-border">
+    <header className="flex items-center justify-between gap-4 px-4 py-3.5 border-b border-border">
       <div className="min-w-0">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           {icon}
