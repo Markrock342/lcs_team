@@ -13,7 +13,7 @@ export default function SearchPage() {
     <PageShell width="medium">
       <PageHeader
         title="ค้นหา"
-        description="ค้นหางาน ลูกค้า แชท เป้าหมายขาย และเอกสารจากที่เดียว"
+        description="ค้นหางาน โปรเจกต์ ข้อความ และเอกสารจากที่เดียว"
       />
       <CommandPalette open={open} onClose={() => setOpen(false)} />
       {!open && (
@@ -24,7 +24,7 @@ export default function SearchPage() {
           <div className="space-y-1">
             <h2 className="text-xl font-semibold">พร้อมค้นหาเมื่อคุณต้องการ</h2>
             <p className="max-w-lg text-sm leading-relaxed text-muted">
-              เปิดหน้าต่างค้นหาอีกครั้ง หรือกด ⌘K ได้จากทุกหน้า คลิกผลลัพธ์แชทจะพาไปข้อความนั้นเลย
+              เปิดหน้าต่างค้นหาอีกครั้ง หรือกด Ctrl K ได้จากทุกหน้า คลิกผลลัพธ์แชทจะพาไปข้อความนั้นเลย
             </p>
           </div>
           <Button type="button" onClick={() => setOpen(true)}>

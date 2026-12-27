@@ -1,49 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Bot,
-  CheckSquare,
-  CircleDollarSign,
-  Code2,
-  Handshake,
-  MessageCircle,
-  Plus,
-  Receipt,
-  Search,
-  Users,
-  X,
-} from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { Modal } from "@/components/ui";
+import { CheckSquare, FolderKanban, HandCoins, MessageCircle, Plus, Receipt, Search, X } from "lucide-react";
+import { Button, Modal } from "@/components/ui";
 import { useRole } from "@/components/RoleProvider";
-import {
-  searchWorkspace,
-  type WorkspaceSearchHit,
-} from "@/lib/workspace-search";
+import { EXTRA_NAV, MAIN_NAV, filterNavByAccess } from "@/lib/nav";
+import { searchWorkspace, type WorkspaceSearchHit } from "@/lib/workspace-search";
+import type { Permission } from "@/lib/permissions";
 
 const ICONS = {
   task: CheckSquare,
-  client: Users,
+  client: FolderKanban,
   message: MessageCircle,
   invoice: Receipt,
-  prospect: Users,
-  deal: Handshake,
 };
 
-const QUICK_CREATE = [
-  { href: "/assistant", label: "ถาม LCS Assistant", icon: Bot },
-  { href: "/code", label: "เปิด Code Workspace", icon: Code2 },
-  { href: "/tasks?create=1", label: "สร้างงาน", icon: CheckSquare },
-  { href: "/clients?create=1", label: "เพิ่มลูกค้า", icon: Users },
-  { href: "/sales", label: "ไปแผนกขาย", icon: Handshake },
-  { href: "/sales?import=1", label: "นำเข้า Excel รายชื่อขาย", icon: Plus },
-  { href: "/finance?income=1", label: "บันทึกรายรับ", icon: CircleDollarSign },
-  { href: "/sales?create=deal", label: "เพิ่มดีลขาย", icon: Handshake },
-  { href: "/today", label: "ไปหน้าวันนี้", icon: CheckSquare },
-  { href: "/team", label: "สมาชิกทีม", icon: Users },
+const QUICK_CREATE: { href: string; label: string; icon: typeof Plus; permission: Permission }[] = [
+  { href: "/tasks?create=1", label: "สร้างงาน", icon: Plus, permission: "manage_tasks" },
+  { href: "/clients?create=1", label: "สร้างโปรเจกต์", icon: Plus, permission: "manage_clients" },
+  { href: "/finance?income=1", label: "รับเงิน", icon: HandCoins, permission: "view_finance" },
 ];
 
 export function CommandPalette({
@@ -54,26 +31,38 @@ export function CommandPalette({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const { canViewFinance } = useRole();
+  const { can } = useRole();
+  const canInvoice = can("manage_invoices");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<WorkspaceSearchHit[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const latest = useRef(0);
 
   const search = useCallback(async (q: string) => {
+    // พิมพ์ต่อระหว่างรอ ผลของคำเก่าต้องไม่ทับคำใหม่
+    const round = ++latest.current;
     setLoading(true);
-    const items = await searchWorkspace(createClient(), q, {
-      includeFinance: canViewFinance,
-    });
-    setResults(items);
-    setLoading(false);
-  }, [canViewFinance]);
+    setFailed(false);
+    try {
+      const items = await searchWorkspace(q, { includeInvoices: canInvoice });
+      if (round === latest.current) setResults(items);
+    } catch {
+      if (round === latest.current) { setResults([]); setFailed(true); }
+    } finally {
+      if (round === latest.current) setLoading(false);
+    }
+  }, [canInvoice]);
 
   useEffect(() => {
     if (!open) {
-      // Reset command palette when closed.
+      latest.current += 1;
+      // ปิดแล้วล้างคำค้นเดิม
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setQuery("");
       setResults([]);
+      setFailed(false);
+      setLoading(false);
     }
   }, [open]);
 
@@ -81,6 +70,7 @@ export function CommandPalette({
     if (!query.trim() || query.length < 2) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setResults([]);
+      setFailed(false);
       return;
     }
     const timer = setTimeout(() => void search(query.trim()), 250);
@@ -90,7 +80,7 @@ export function CommandPalette({
   if (!open) return null;
 
   return (
-    <Modal open={open} onClose={onClose} title="ค้นหาและสร้างด่วน">
+    <Modal open={open} onClose={onClose} title="ค้นหา">
       <div className="space-y-3">
         <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -100,7 +90,7 @@ export function CommandPalette({
             aria-label="ค้นหา"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหา หรือเลือกคำสั่งด้านล่าง"
+            placeholder="ชื่องาน โปรเจกต์ หรือข้อความในแชท"
             className="w-full min-h-11 rounded-xl border border-border bg-background py-3 pl-9 pr-9 text-base"
           />
           {query && (
@@ -116,29 +106,37 @@ export function CommandPalette({
         </div>
 
         {query.length < 2 && (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {QUICK_CREATE.filter(
-              (action) => canViewFinance || !action.href.startsWith("/finance")
-            ).map((action) => (
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              ...QUICK_CREATE.filter((action) => can(action.permission)).map((action) => ({ ...action, tone: undefined })),
+              ...filterNavByAccess([...MAIN_NAV, ...EXTRA_NAV], can),
+            ].map((action) => (
               <button
                 key={action.href}
                 type="button"
+                data-tone={action.tone}
                 onClick={() => {
                   onClose();
                   router.push(action.href);
                 }}
-                className="flex min-h-12 items-center gap-3 rounded-xl bg-surface-soft px-3 text-left hover:bg-card-hover"
+                className="flex min-h-12 items-center gap-2 rounded-xl bg-surface-soft px-2.5 text-left hover:bg-card-hover"
               >
-                <action.icon size={16} className="text-accent" />
-                {action.label}
+                <span className="menu-icon"><action.icon size={18} /></span>
+                <span className="min-w-0 truncate">{action.label}</span>
               </button>
             ))}
           </div>
         )}
 
         {loading && <p className="py-4 text-center text-sm text-muted">กำลังค้นหา...</p>}
-        {!loading && query.length >= 2 && results.length === 0 && (
-          <p className="py-4 text-center text-sm text-muted">ไม่พบผลลัพธ์</p>
+        {failed && !loading && (
+          <div role="alert" className="rounded-xl bg-(--status-red-bg) p-4 text-sm text-(--status-red-fg)">
+            <p>ค้นหาไม่สำเร็จ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง</p>
+            <Button type="button" variant="secondary" className="mt-3" onClick={() => void search(query.trim())}>ค้นหาอีกครั้ง</Button>
+          </div>
+        )}
+        {!loading && !failed && query.length >= 2 && results.length === 0 && (
+          <p className="py-4 text-center text-sm text-muted">ไม่พบสิ่งที่ค้นหา ลองใช้คำที่สั้นลง</p>
         )}
         <div className="max-h-[50vh] space-y-1 overflow-y-auto">
           {results.map((result) => {
@@ -161,7 +159,6 @@ export function CommandPalette({
             );
           })}
         </div>
-        <p className="text-center text-[10px] text-muted">กด ⌘K เพื่อเปิดคำสั่งด่วน</p>
       </div>
     </Modal>
   );
