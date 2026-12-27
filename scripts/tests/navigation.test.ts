@@ -43,7 +43,7 @@ test("หน้าที่ซ่อนจากเมนูยังเปิ�
 test("ชื่อเมนูตรงกับชื่อหัวหน้าเพจ", () => {
   const files: Record<string, string> = {
     "/today": "../../components/today/TodayView.tsx", "/tasks": "../../components/tasks/TasksView.tsx", "/clients": "../../components/projects/ProjectsView.tsx",
-    "/code": "../../components/code/CodeActivity.tsx", "/finance": "finance/FinancePageInner.tsx", "/schedule": "../../components/schedule/ScheduleView.tsx", "/invoices": "invoices/page.tsx",
+    "/code": "../../components/code/CodeActivity.tsx", "/finance": "../../components/finance/FinanceView.tsx", "/schedule": "../../components/schedule/ScheduleView.tsx",
     "/notifications": "notifications/page.tsx", "/team": "team/page.tsx",
   };
   for (const [href, file] of Object.entries(files)) {

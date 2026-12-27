@@ -81,6 +81,6 @@ test("API วันนี้รวมสิ่งที่ต้องติด�
   });
   const { items } = await (await route.GET()).json() as { items: Row[] };
   assert.equal(params[3], now.thaiDay());
-  assert.deepEqual(items.map((item) => [item.kind, item.title, item.late, item.href]), [["chat", "ทั่วไป", false, "/chat?channel=c"], ["deal", "ดีล", true, "/sales?view=today"], ["invoice", "งวด 1", false, "/invoices"], ["notice", "แจ้ง", false, "/notifications"]]);
+  assert.deepEqual(items.map((item) => [item.kind, item.title, item.late, item.href]), [["chat", "ทั่วไป", false, "/chat?channel=c"], ["deal", "ดีล", true, "/sales?view=today"], ["invoice", "งวด 1", false, "/finance?receive=v"], ["notice", "แจ้ง", false, "/notifications"]]);
   assert.match(items[1].detail as string, /เลยนัด 2 วัน/);
 });

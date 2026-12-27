@@ -190,11 +190,11 @@ test("เลขบัญชีและรหัสพอร์ทัลส่�
 
 test("ใบแจ้งหนี้ใช้ได้เฉพาะแอดมิน บัญชี PM เซลส์", async () => {
   for (const [role, status] of [["admin", 200], ["accounting", 200], ["pm", 200], ["sale", 200], ["backend", 403], ["frontend", 403], ["design", 403]] as const) {
-    const { loaded } = route("neon/invoices", role, () => [{ id: other }]);
+    const { loaded } = route("neon/invoices", role, ({ sql }) => (sql.includes("sum(amount)") ? [{ paid: 0 }] : sql.includes("document_meta->>") ? [] : [{ id: other, title: "ใบ" }]));
     assert.equal((await loaded.GET(request())).status, status, role);
     assert.equal((await loaded.DELETE(request({ id: other }, "", "DELETE"))).status, status, role);
-    const payments = route("neon/invoices/payments", role, () => [{ id: other, total_amount: 10, paid: 10 }]);
-    const paid = await payments.loaded.POST(request({ invoice_id: other, amount: 10, paid_at: "2026-12-27" }));
+    const payments = route("neon/invoices/payments", role, ({ sql }) => (sql.includes("sum(amount)") ? [{ paid: 0 }] : sql.startsWith("SELECT * FROM public.invoice_payments") ? [] : [{ id: other, title: "ใบ", total: 10, vat: 0, status: "sent" }]));
+    const paid = await payments.loaded.POST(request({ invoice_id: other, amount: 10, paid_at: "2026-01-05" }));
     assert.equal(paid.status, status === 200 ? 201 : 403, role);
   }
 });

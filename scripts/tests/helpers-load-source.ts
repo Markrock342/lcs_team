@@ -23,7 +23,14 @@ export function loadSource(path: string, mocks: Record<string, unknown>, globals
 export function pureModules(): Record<string, unknown> {
     const permissions = loadSource("src/lib/permissions.ts", {});
     const githubUrl = loadSource("src/lib/github-url.ts", {});
+    const thaiDate = loadSource("src/lib/thai-date.ts", {});
+    const bahtText = loadSource("src/lib/baht-text.ts", {});
+    const amount = loadSource("src/lib/finance/amount.ts", {});
+    const financePayload = loadSource("src/lib/finance/payload.ts", { "@/lib/baht-text": bahtText, "@/lib/thai-date": thaiDate, "./amount": amount });
     return {
+        "@/lib/finance/amount": amount,
+        "@/lib/finance/payload": financePayload,
+        "@/lib/finance/records": loadSource("src/lib/finance/records.ts", { "./payload": financePayload, "./amount": amount }),
         "@/lib/permissions": permissions,
         "@/lib/neon/columns": loadSource("src/lib/neon/columns.ts", { "@/lib/permissions": permissions }),
         "@/lib/internal-link": loadSource("src/lib/internal-link.ts", {}),
@@ -31,7 +38,7 @@ export function pureModules(): Record<string, unknown> {
         "@/lib/tasks/payload": loadSource("src/lib/tasks/payload.ts", { "@/lib/task-schedule": loadSource("src/lib/task-schedule.ts", {}) }),
         "@/lib/github-url": githubUrl,
         "@/lib/clients/payload": loadSource("src/lib/clients/payload.ts", { "@/lib/github-url": githubUrl }),
-        "@/lib/thai-date": loadSource("src/lib/thai-date.ts", {}),
+        "@/lib/thai-date": thaiDate,
         "@/lib/chat/payload": loadSource("src/lib/chat/payload.ts", {}),
     };
 }
