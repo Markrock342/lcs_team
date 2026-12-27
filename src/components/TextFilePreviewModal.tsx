@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, Loader2, X } from "lucide-react";
 import { downloadFile } from "@/lib/upload";
+import { useDialogFocus } from "@/components/ui";
 
 type Props = {
   open: boolean;
@@ -23,6 +24,8 @@ export function TextFilePreviewModal({
     error: string;
   } | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(open, onClose, dialogRef);
   const currentPreview = preview?.fileUrl === fileUrl ? preview : null;
   const loading = Boolean(open && fileUrl && !currentPreview);
   const content = currentPreview?.content ?? "";
@@ -61,6 +64,11 @@ export function TextFilePreviewModal({
 
   return (
     <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={fileName}
+      tabIndex={-1}
       className="fixed inset-0 z-50 bg-black/80 flex flex-col p-4 sm:p-6"
       onClick={onClose}
     >
@@ -89,6 +97,7 @@ export function TextFilePreviewModal({
             }}
             className="p-2 rounded-lg text-muted hover:text-accent hover:bg-card-hover disabled:opacity-50"
             title="ดาวน์โหลด"
+            aria-label="ดาวน์โหลดไฟล์"
           >
             {downloading ? (
               <Loader2 size={16} className="animate-spin" />
@@ -102,12 +111,14 @@ export function TextFilePreviewModal({
             rel="noopener noreferrer"
             className="p-2 rounded-lg text-muted hover:text-accent hover:bg-card-hover"
             title="เปิดในแท็บใหม่"
+            aria-label="เปิดในแท็บใหม่"
           >
             <ExternalLink size={16} />
           </a>
           <button
             type="button"
             onClick={onClose}
+            aria-label="ปิด"
             className="p-2 rounded-lg text-muted hover:text-foreground hover:bg-card-hover"
           >
             <X size={18} />

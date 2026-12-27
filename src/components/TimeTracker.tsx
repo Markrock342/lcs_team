@@ -5,6 +5,7 @@ import { Play, Square, Clock } from "lucide-react";
 import { useRole } from "@/components/RoleProvider";
 import { neonRequest } from "@/lib/neon/client";
 import { logActivity } from "@/lib/activity";
+import { useActionFeedback } from "@/components/workspace/ActionFeedback";
 import type { TimeEntry } from "@/lib/extras-types";
 
 export function TimeTracker({
@@ -15,6 +16,7 @@ export function TimeTracker({
   taskTitle: string;
 }) {
   const { profile } = useRole();
+  const { toast } = useActionFeedback();
   const [active, setActive] = useState<TimeEntry | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [entries, setEntries] = useState<TimeEntry[]>([]);
@@ -59,6 +61,9 @@ export function TimeTracker({
     const { entry } = await neonRequest<{ entry: TimeEntry }>("/api/neon/time-entries", {
       method: "POST",
       body: JSON.stringify({ task_id: taskId, started_at: new Date().toISOString() }),
+    }).catch(() => {
+      toast("เริ่มจับเวลาไม่สำเร็จ ลองอีกครั้ง");
+      return { entry: null };
     });
     if (entry) {
       setActive(entry);
@@ -71,10 +76,15 @@ export function TimeTracker({
     if (!active) return;
     const ended = new Date().toISOString();
     const mins = Math.round(elapsed / 60);
-    await neonRequest("/api/neon/time-entries", {
-      method: "PATCH",
-      body: JSON.stringify({ id: active.id, ended_at: ended, duration_minutes: mins }),
-    });
+    try {
+      await neonRequest("/api/neon/time-entries", {
+        method: "PATCH",
+        body: JSON.stringify({ id: active.id, ended_at: ended, duration_minutes: mins }),
+      });
+    } catch {
+      toast("หยุดจับเวลาไม่สำเร็จ เวลายังเดินอยู่ ลองอีกครั้ง");
+      return;
+    }
     setActive(null);
     setElapsed(0);
     loadEntries();
@@ -92,22 +102,24 @@ export function TimeTracker({
         <>
           <span className="text-sm font-mono text-accent">{fmt(elapsed)}</span>
           <button
+            type="button"
             onClick={stop}
-            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-red-500/20 text-(--status-red-fg) text-xs hover:bg-red-500/30"
+            className="flex items-center min-h-11 gap-1.5 px-3.5 rounded-xl bg-(--status-red-bg) text-(--status-red-fg) text-sm font-medium"
           >
             <Square size={12} /> หยุด
           </button>
         </>
       ) : (
         <button
+          type="button"
           onClick={start}
-          className="flex items-center gap-1 px-2 py-1 rounded-lg bg-accent/20 text-accent text-xs hover:bg-accent/30"
+          className="flex items-center min-h-11 gap-1.5 px-3.5 rounded-xl bg-accent/12 text-accent text-sm font-medium hover:bg-accent/20"
         >
           <Play size={12} /> จับเวลา
         </button>
       )}
       {totalMins > 0 && (
-        <span className="text-[10px] text-muted">รวม {totalMins} นาที</span>
+        <span className="text-sm text-muted">รวม {totalMins} นาที</span>
       )}
     </div>
   );

@@ -42,7 +42,7 @@ test("หน้าที่ซ่อนจากเมนูยังเปิ�
 
 test("ชื่อเมนูตรงกับชื่อหัวหน้าเพจ", () => {
   const files: Record<string, string> = {
-    "/today": "today/page.tsx", "/tasks": "tasks/page.tsx", "/clients": "clients/page.tsx",
+    "/today": "today/page.tsx", "/tasks": "../../components/tasks/TasksView.tsx", "/clients": "clients/page.tsx",
     "/finance": "finance/FinancePageInner.tsx", "/schedule": "schedule/page.tsx", "/invoices": "invoices/page.tsx",
     "/notifications": "notifications/page.tsx", "/team": "team/page.tsx",
   };

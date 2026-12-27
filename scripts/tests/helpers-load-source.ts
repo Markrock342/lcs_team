@@ -27,5 +27,7 @@ export function pureModules(): Record<string, unknown> {
         "@/lib/neon/columns": loadSource("src/lib/neon/columns.ts", { "@/lib/permissions": permissions }),
         "@/lib/internal-link": loadSource("src/lib/internal-link.ts", {}),
         "@/lib/neon/normalize": loadSource("src/lib/neon/normalize.ts", {}),
+        "@/lib/tasks/payload": loadSource("src/lib/tasks/payload.ts", { "@/lib/task-schedule": loadSource("src/lib/task-schedule.ts", {}) }),
+        "@/lib/thai-date": loadSource("src/lib/thai-date.ts", {}),
     };
 }

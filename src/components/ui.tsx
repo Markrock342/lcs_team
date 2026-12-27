@@ -49,7 +49,7 @@ function trapFocus(container: HTMLElement, event: KeyboardEvent) {
   }
 }
 
-function useDialogFocus(open: boolean, onClose: () => void, dialogRef: RefObject<HTMLElement | null>) {
+export function useDialogFocus(open: boolean, onClose: () => void, dialogRef: RefObject<HTMLElement | null>) {
   const onCloseRef = useRef(onClose);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -60,11 +60,15 @@ function useDialogFocus(open: boolean, onClose: () => void, dialogRef: RefObject
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus();
+    // ช่องแรกที่ต้องกรอก (ถ้าระบุไว้) พร้อมพิมพ์ทันที
+    (dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]") ?? dialogRef.current)?.focus();
     // ล็อกการเลื่อนของหน้าหลังขณะเปิด dialog (กันพื้นหลังไหลบนมือถือ)
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     function onKeyDown(event: KeyboardEvent) {
+      // ซ้อนกันหลายชั้น: ปุ่ม Esc ปิดเฉพาะชั้นบนสุด
+      const layers = document.querySelectorAll('[aria-modal="true"], dialog[open]');
+      if (layers[layers.length - 1] !== dialogRef.current) return;
       if (event.key === "Escape") onCloseRef.current();
       if (dialogRef.current) trapFocus(dialogRef.current, event);
     }

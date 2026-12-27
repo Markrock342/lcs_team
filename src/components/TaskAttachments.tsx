@@ -1,18 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { FileText, Download, Loader2, Paperclip, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { FileText, Download, Loader2, Paperclip, Trash2 } from "lucide-react";
 import { neonRequest } from "@/lib/neon/client";
-import { uploadFile, isImageFile, isTextPreviewFile, normalizeStoredFileType, downloadFile } from "@/lib/upload";
+import { isImageFile, isTextPreviewFile, downloadFile } from "@/lib/upload";
+import { useData } from "@/lib/data/use-data";
+import { attachToTask, toPending } from "@/lib/tasks/files";
+import { Skeleton } from "@/components/Skeleton";
+import { useActionFeedback } from "@/components/workspace/ActionFeedback";
 import { useRole } from "@/components/RoleProvider";
+import { ChatImageViewer } from "@/components/ChatImageViewer";
 import { TextFilePreviewModal } from "@/components/TextFilePreviewModal";
 import type { TaskAttachment } from "@/lib/types";
 
 type Props = {
   taskId: string;
-  currentUserId?: string;
+  title?: string;
+  /** ดูอย่างเดียว เช่น ไฟล์ของงานหลักในแผงงานย่อย */
+  readOnly?: boolean;
   compact?: boolean;
-  onChange?: () => void;
 };
 
 function formatSize(bytes: number | null): string {
@@ -22,13 +28,15 @@ function formatSize(bytes: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function TaskAttachments({ taskId, currentUserId, compact, onChange }: Props) {
+export function TaskAttachments({ taskId, title = "ไฟล์แนบ", readOnly = false, compact }: Props) {
   const { can } = useRole();
-  const canEdit = can("manage_tasks");
-  const [items, setItems] = useState<TaskAttachment[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { confirm } = useActionFeedback();
+  const canEdit = can("manage_tasks") && !readOnly;
+  const { data, error: loadError, loading } = useData<{ attachments: TaskAttachment[] }>(
+    `/api/neon/task-attachments?taskId=${encodeURIComponent(taskId)}`,
+  );
+  const items = data?.attachments ?? [];
   const [uploading, setUploading] = useState(false);
-  const [dbError, setDbError] = useState("");
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<TaskAttachment | null>(null);
   const [textPreview, setTextPreview] = useState<{
@@ -38,74 +46,32 @@ export function TaskAttachments({ taskId, currentUserId, compact, onChange }: Pr
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  async function load() {
-    try {
-      const { attachments } = await neonRequest<{ attachments: TaskAttachment[] }>(
-        `/api/neon/task-attachments?taskId=${encodeURIComponent(taskId)}`,
-        { cache: "no-store" }
-      );
-      setItems(attachments ?? []);
-    } catch (loadError) {
-      setDbError(loadError instanceof Error ? loadError.message : "โหลดไฟล์แนบไม่สำเร็จ");
-      setLoading(false);
-      return;
-    }
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    // Loading happens after mount and task changes.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [taskId]);
-
-  async function handleFiles(files: FileList | File[]) {
-    const list = Array.from(files);
+  async function handleFiles(files: Iterable<File>) {
+    const list = toPending(files);
     if (!list.length) return;
     setError("");
     setUploading(true);
-    const added: TaskAttachment[] = [];
-
-    for (const file of list) {
-      const uploaded = await uploadFile(file, "tasks");
-      if (!uploaded.ok) {
-        setError(uploaded.error);
-        continue;
-      }
-      try {
-        const { attachment: data } = await neonRequest<{ attachment: TaskAttachment }>("/api/neon/task-attachments", {
-          method: "POST",
-          body: JSON.stringify({
-          task_id: taskId,
-          file_url: uploaded.url,
-          file_name: file.name,
-          file_type: normalizeStoredFileType(file),
-          file_size: file.size,
-          uploaded_by: currentUserId ?? null,
-          }),
-        });
-      if (data) added.push(data as TaskAttachment);
-      } catch (saveError) {
-        setError(saveError instanceof Error ? saveError.message : "บันทึกไฟล์แนบไม่สำเร็จ");
-      }
-    }
-
-    if (added.length) {
-      setItems((prev) => [...added, ...prev]);
-      onChange?.();
-    }
+    const results = await Promise.all(list.map((item) => attachToTask(taskId, item)));
+    const failed = results.filter((result) => !result.attachment);
+    if (failed.length) setError(`แนบไม่สำเร็จ ${failed.length} ไฟล์: ${failed[0].item.error}`);
     setUploading(false);
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  async function removeItem(id: string) {
-    await neonRequest("/api/neon/task-attachments", {
-      method: "DELETE",
-      body: JSON.stringify({ id }),
+  async function removeItem(att: TaskAttachment) {
+    const ok = await confirm({
+      title: "ลบไฟล์แนบ",
+      message: `ลบ "${att.file_name}" ออกจากงานนี้ กู้คืนไม่ได้`,
+      confirmLabel: "ลบไฟล์แนบ",
+      danger: true,
     });
-    setItems((prev) => prev.filter((i) => i.id !== id));
-    onChange?.();
+    if (!ok) return;
+    setError("");
+    try {
+      await neonRequest("/api/neon/task-attachments", { method: "DELETE", body: JSON.stringify({ id: att.id }) });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "ลบไฟล์แนบไม่สำเร็จ");
+    }
   }
 
   function onPaste(e: React.ClipboardEvent) {
@@ -131,20 +97,21 @@ export function TaskAttachments({ taskId, currentUserId, compact, onChange }: Pr
     }
   }
 
-  if (loading) return null;
+  if (loading) return <Skeleton className="h-11 w-full" />;
+  if (readOnly && !items.length) return null;
 
   return (
     <div className="space-y-2" onPaste={onPaste}>
       <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-muted flex items-center gap-1.5">
-          <Paperclip size={12} /> ไฟล์แนบ{items.length > 0 ? ` (${items.length})` : ""}
+        <p className="text-sm font-medium text-muted flex items-center gap-1.5">
+          <Paperclip size={14} /> {title}{items.length > 0 ? ` (${items.length})` : ""}
         </p>
         {canEdit && (
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
-            className="text-xs text-accent hover:text-accent-dim font-medium flex items-center gap-1 disabled:opacity-50 touch-manipulation"
+            className="min-h-11 px-2 text-sm text-accent hover:text-accent-dim font-medium flex items-center gap-1 disabled:opacity-50 touch-manipulation"
           >
             {uploading ? (
               <Loader2 size={13} className="animate-spin" />
@@ -164,8 +131,8 @@ export function TaskAttachments({ taskId, currentUserId, compact, onChange }: Pr
         onChange={(e) => e.target.files && handleFiles(e.target.files)}
       />
 
-      {dbError && <p className="text-xs text-amber-400">{dbError}</p>}
-      {error && <p className="text-xs text-(--status-red-fg)">{error}</p>}
+      {loadError && <p role="alert" className="text-sm text-(--status-red-fg)">{loadError.message}</p>}
+      {error && <p role="alert" className="text-sm text-(--status-red-fg)">{error}</p>}
 
       {items.length > 0 && (
         <div className={compact ? "flex flex-wrap gap-2" : "space-y-1"}>
@@ -218,11 +185,11 @@ export function TaskAttachments({ taskId, currentUserId, compact, onChange }: Pr
                     }
                     className="min-w-0 flex-1 text-left"
                   >
-                    <p className="text-xs truncate max-w-36 hover:text-accent">
+                    <p className="text-sm truncate max-w-44 hover:text-accent">
                       {att.file_name}
                     </p>
                     {att.file_size ? (
-                      <p className="text-[10px] text-muted">
+                      <p className="text-xs text-muted">
                         {formatSize(att.file_size)}
                       </p>
                     ) : null}
@@ -234,11 +201,11 @@ export function TaskAttachments({ taskId, currentUserId, compact, onChange }: Pr
                     rel="noopener noreferrer"
                     className="min-w-0 flex-1"
                   >
-                    <p className="text-xs truncate max-w-36 hover:text-accent">
+                    <p className="text-sm truncate max-w-44 hover:text-accent">
                       {att.file_name}
                     </p>
                     {att.file_size ? (
-                      <p className="text-[10px] text-muted">
+                      <p className="text-xs text-muted">
                         {formatSize(att.file_size)}
                       </p>
                     ) : null}
@@ -250,7 +217,7 @@ export function TaskAttachments({ taskId, currentUserId, compact, onChange }: Pr
                   disabled={downloadingId === att.id}
                   className="flex size-11 items-center justify-center rounded-xl text-muted hover:text-accent touch-manipulation shrink-0 disabled:opacity-50"
                   title="ดาวน์โหลด"
-                  aria-label="ดาวน์โหลดไฟล์"
+                  aria-label={`ดาวน์โหลด ${att.file_name}`}
                 >
                   {downloadingId === att.id ? (
                     <Loader2 size={16} className="animate-spin" />
@@ -261,8 +228,8 @@ export function TaskAttachments({ taskId, currentUserId, compact, onChange }: Pr
                 {canEdit && (
                   <button
                     type="button"
-                    onClick={() => removeItem(att.id)}
-                    aria-label="ลบไฟล์แนบ"
+                    onClick={() => void removeItem(att)}
+                    aria-label={`ลบไฟล์แนบ ${att.file_name}`}
                     className="flex size-11 items-center justify-center rounded-xl text-muted hover:text-(--status-red-fg) sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 touch-manipulation shrink-0"
                   >
                     <Trash2 size={16} />
@@ -274,45 +241,7 @@ export function TaskAttachments({ taskId, currentUserId, compact, onChange }: Pr
         </div>
       )}
 
-      {preview && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
-          onClick={() => setPreview(null)}
-        >
-          <div className="absolute top-4 right-4 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={async (e) => {
-                e.stopPropagation();
-                await handleDownload(preview);
-              }}
-              disabled={downloadingId === preview.id}
-              className="p-2 rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-50"
-              title="ดาวน์โหลด"
-            >
-              {downloadingId === preview.id ? (
-                <Loader2 size={20} className="animate-spin" />
-              ) : (
-                <Download size={20} />
-              )}
-            </button>
-            <button
-              type="button"
-              className="p-2 rounded-full bg-white/10 text-white hover:bg-white/20"
-              onClick={() => setPreview(null)}
-            >
-              <X size={20} />
-            </button>
-          </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={preview.file_url}
-            alt={preview.file_name}
-            className="max-w-full max-h-full rounded-lg object-contain"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      )}
+      {preview && <ChatImageViewer src={preview.file_url} name={preview.file_name} onClose={() => setPreview(null)} />}
 
       <TextFilePreviewModal
         open={!!textPreview}
