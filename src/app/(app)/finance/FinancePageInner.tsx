@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { redirect, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowDownLeft,
@@ -209,7 +209,7 @@ function sourceLabel(sourceType: string | null) {
 }
 
 export default function FinancePageInner() {
-  const { canViewFinance } = useRole();
+  const { canViewFinance, can } = useRole();
   const { confirm } = useActionFeedback();
   const [transactions, setTransactions] = useState<AccountingTransaction[]>([]);
   const [categories, setCategories] = useState<AccountingCategory[]>([]);
@@ -619,6 +619,9 @@ export default function FinancePageInner() {
     );
   }
 
+  // PM และเซลส์ใช้เฉพาะเอกสารการเงิน
+  if (!canViewFinance && can("manage_invoices")) redirect("/invoices");
+
   if (!canViewFinance) {
     return (
       <AccessDenied
@@ -657,7 +660,7 @@ export default function FinancePageInner() {
   return (
     <PageShell width="wide">
       <PageHeader
-        title="บัญชีทีม"
+        title="การเงิน"
         description="เงินเข้า เงินออก และยอดคงเหลือของทีม"
       />
 

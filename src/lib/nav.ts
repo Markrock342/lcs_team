@@ -1,140 +1,107 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  LayoutDashboard,
-  Users,
-  CheckSquare,
-  Calendar,
-  MessageCircle,
-  CircleDollarSign,
-  Receipt,
-  LayoutTemplate,
-  History,
-  Settings,
-  MoreHorizontal,
-  Wallet,
   Bell,
+  Bot,
+  Calendar,
+  CheckSquare,
+  CircleDollarSign,
   Clock,
-  Search,
+  Code2,
+  FolderKanban,
   Handshake,
+  History,
+  LayoutDashboard,
+  LayoutTemplate,
+  MessageCircle,
+  MoreHorizontal,
+  Newspaper,
+  Receipt,
+  Search,
+  Settings,
   Sun,
   UserRound,
-  Bot,
-  Code2,
-  Newspaper,
+  Wallet,
 } from "lucide-react";
+import type { Permission } from "@/lib/permissions";
+
+/** สีประจำเมนู — ค่าจริงอยู่ที่ --menu-* ใน globals.css */
+export type MenuTone = "today" | "tasks" | "projects" | "code" | "chat" | "assistant" | "finance" | "schedule";
 
 export type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
-  /** คำอธิบายสั้นๆ สำหรับหน้า More */
+  tone?: MenuTone;
+  /** คำอธิบายสั้นๆ ในหน้าเพิ่มเติม */
   desc?: string;
-  color?: string;
-  teamOnly?: boolean;
+  /** เห็นเมนูเมื่อมีสิทธิ์อย่างน้อยหนึ่งข้อ · ไม่ระบุ = ทุกคนในทีม */
+  anyOf?: Permission[];
 };
 
-/** เมนูหลัก — sidebar desktop + ใช้บ่อย */
+/** เมนูหลัก */
 export const MAIN_NAV: NavItem[] = [
-  { href: "/today", label: "วันนี้", icon: Sun, desc: "คิวงาน นัดขาย และข้อความ", color: "text-amber-400" },
-  { href: "/tasks", label: "งาน", icon: CheckSquare, desc: "งานใหญ่ · งานย่อย · กระดาน" },
-  { href: "/clients", label: "โปรเจกต์", icon: Users, desc: "ลูกค้า · ลิงก์งาน · พอร์ทัล" },
-  { href: "/code", label: "โค้ด", icon: Code2, desc: "Repository · ไฟล์ · Commit · PR", color: "text-cyan-400", teamOnly: true },
-  { href: "/chat", label: "แชททีม", icon: MessageCircle, desc: "ช่อง · ข้อความส่วนตัว · เธรด", color: "text-sky-400" },
-  { href: "/assistant", label: "LCS Assistant", icon: Bot, desc: "ถามงานและอ่านโค้ดต่อจากมือถือ", color: "text-violet-400", teamOnly: true },
+  { href: "/today", label: "วันนี้", icon: Sun, tone: "today" },
+  { href: "/tasks", label: "งาน", icon: CheckSquare, tone: "tasks" },
+  { href: "/clients", label: "โปรเจกต์", icon: FolderKanban, tone: "projects" },
+  { href: "/code", label: "โค้ด", icon: Code2, tone: "code", desc: "ความเคลื่อนไหวและไฟล์ของแต่ละโปรเจกต์" },
+  { href: "/chat", label: "แชททีม", icon: MessageCircle, tone: "chat" },
+  { href: "/assistant", label: "LCS Assistant", icon: Bot, tone: "assistant", desc: "ถามเรื่องงานและโค้ด" },
 ];
 
-/** เมนูรอง — sidebar + More */
+/** เมนูเพิ่มเติม */
 export const EXTRA_NAV: NavItem[] = [
-  { href: "/dashboard", label: "ภาพรวมธุรกิจ", icon: LayoutDashboard, desc: "งาน ลูกค้า การขาย และการเงิน" },
-  { href: "/sales", label: "แผนกขาย", icon: Handshake, desc: "เป้าหมาย · ติดตาม · ท่อขาย", color: "text-emerald-400" },
-  { href: "/finance", label: "การเงิน", icon: CircleDollarSign, desc: "สลิป · ยอดเงิน · กองกลาง", color: "text-sky-400" },
-  { href: "/schedule", label: "ตารางงาน", icon: Calendar, desc: "ปฏิทิน · Gantt · ทีม", color: "text-accent" },
-  { href: "/time-reports", label: "รายงานเวลา", icon: Clock, desc: "สรุปชั่วโมงทำงาน", color: "text-cyan-400" },
-  { href: "/team", label: "สมาชิกทีม", icon: UserRound, desc: "แผนก ป้ายหน้าที่ และสถานะออนไลน์", color: "text-violet-400" },
-  { href: "/search", label: "ค้นหา", icon: Search, desc: "ค้นหาทั้งแอป", color: "text-sky-400" },
-  { href: "/invoices", label: "ใบแจ้งหนี้", icon: Receipt, desc: "สร้างเอกสาร / ใบเสร็จ", color: "text-emerald-400" },
-  { href: "/payouts", label: "บัญชีทีม", icon: Wallet, desc: "เลขบัญชีเพื่อนในทีม", color: "text-rose-400" },
-  { href: "/templates", label: "เทมเพลต", icon: LayoutTemplate, desc: "งาน ใบเสนอราคา สัญญา", color: "text-violet-400" },
-  { href: "/notifications", label: "กล่องงาน", icon: Bell, desc: "งานที่ต้องจัดการ", color: "text-pink-400" },
-  { href: "/activity", label: "ประวัติกิจกรรม", icon: History, desc: "การเปลี่ยนแปลงล่าสุด", color: "text-amber-400" },
-  { href: "/press", label: "ข่าวและสื่อ", icon: Newspaper, desc: "บทความและเรื่องราวของ Limit Code Studio", color: "text-sky-400" },
-  { href: "/settings", label: "ตั้งค่า", icon: Settings, desc: "โปรไฟล์ · ธีม · สุขภาพระบบ", color: "text-zinc-400" },
+  { href: "/finance", label: "การเงิน", icon: CircleDollarSign, tone: "finance", desc: "ใครค้างจ่าย รับเงิน และจ่ายเงิน", anyOf: ["view_finance", "manage_invoices"] },
+  { href: "/schedule", label: "ตารางงาน", icon: Calendar, tone: "schedule", desc: "ปฏิทินงานของทีม" },
 ];
 
-export const DESKTOP_SECONDARY_NAV: NavItem[] = [
-  ...EXTRA_NAV.filter((item) => ["/dashboard", "/sales", "/finance", "/schedule"].includes(item.href)),
-  { href: "/more", label: "เครื่องมือทั้งหมด", icon: MoreHorizontal, desc: "รายงาน เอกสาร ระบบ และตั้งค่า" },
+/** หน้าที่ซ่อนจากเมนู ยังเปิดด้วยลิงก์เดิมได้ และต้องมีชื่อให้หัวหน้าเพจ */
+export const HIDDEN_NAV: NavItem[] = [
+  { href: "/settings", label: "ตั้งค่า", icon: Settings },
+  { href: "/team", label: "สมาชิกทีม", icon: UserRound },
+  { href: "/notifications", label: "การแจ้งเตือน", icon: Bell },
+  { href: "/invoices", label: "เอกสารการเงิน", icon: Receipt, tone: "finance" },
+  { href: "/payouts", label: "บัญชีรับโอน", icon: Wallet, tone: "finance" },
+  { href: "/dashboard", label: "ภาพรวมธุรกิจ", icon: LayoutDashboard },
+  { href: "/sales", label: "แผนกขาย", icon: Handshake },
+  { href: "/time-reports", label: "รายงานเวลา", icon: Clock },
+  { href: "/search", label: "ค้นหา", icon: Search },
+  { href: "/templates", label: "เทมเพลต", icon: LayoutTemplate },
+  { href: "/activity", label: "ประวัติกิจกรรม", icon: History },
+  { href: "/press", label: "ข่าวและสื่อ", icon: Newspaper },
 ];
 
-/** Bottom tab มือถือ — 5 ช่อง */
+const MORE_ITEM: NavItem = { href: "/more", label: "เพิ่มเติม", icon: MoreHorizontal };
+const MOBILE_HREFS = ["/today", "/tasks", "/clients", "/chat"];
+
+/** แถบล่างมือถือ 5 ช่อง */
 export const MOBILE_NAV: NavItem[] = [
-  { href: "/today", label: "วันนี้", icon: Sun },
-  { href: "/tasks", label: "งาน", icon: CheckSquare },
-  { href: "/code", label: "โค้ด", icon: Code2, teamOnly: true },
-  { href: "/chat", label: "แชท", icon: MessageCircle },
-  { href: "/assistant", label: "AI", icon: Bot, teamOnly: true },
+  ...MAIN_NAV.filter((item) => MOBILE_HREFS.includes(item.href)),
+  MORE_ITEM,
 ];
 
-/** กลุ่มเมนูในหน้า More */
-export const MORE_SECTIONS: { title: string; items: NavItem[] }[] = [
-  {
-    title: "โปรเจกต์และงาน",
-    items: [
-      ...MAIN_NAV.filter((n) => ["/clients", "/code"].includes(n.href)),
-      ...EXTRA_NAV.filter((n) => ["/dashboard", "/schedule", "/templates", "/time-reports", "/team", "/search"].includes(n.href)),
-    ],
-  },
-  {
-    title: "การขาย",
-    items: EXTRA_NAV.filter((n) => n.href === "/sales"),
-  },
-  {
-    title: "การเงิน",
-    items: [
-      ...EXTRA_NAV.filter((n) => n.href === "/finance"),
-      ...EXTRA_NAV.filter((n) => ["/invoices", "/payouts"].includes(n.href)),
-    ],
-  },
-  {
-    title: "บริษัท",
-    items: EXTRA_NAV.filter((n) => n.href === "/press"),
-  },
-  {
-    title: "ระบบ",
-    items: EXTRA_NAV.filter((n) =>
-      ["/notifications", "/activity", "/settings"].includes(n.href)
-    ),
-  },
+/** เมนูที่ไม่อยู่ในแถบล่างมือถือ — แสดงในหน้าเพิ่มเติม */
+export const MORE_NAV: NavItem[] = [
+  ...MAIN_NAV.filter((item) => !MOBILE_HREFS.includes(item.href)),
+  ...EXTRA_NAV,
 ];
 
-export const ALL_APP_PATHS = [...MAIN_NAV, ...EXTRA_NAV, { href: "/more", label: "เมนู", icon: MoreHorizontal }];
+export const ALL_APP_PATHS: NavItem[] = [...MAIN_NAV, ...EXTRA_NAV, ...HIDDEN_NAV, MORE_ITEM];
 
-/** หน้าเกี่ยวกับการเงินทีม — guest ห้ามเห็น */
-export const FINANCE_PATHS = ["/finance", "/payouts"];
-
-export function isFinancePath(href: string): boolean {
-  return FINANCE_PATHS.some((p) => href === p || href.startsWith(p + "/"));
+export function filterNavByAccess(items: NavItem[], can: (permission: Permission) => boolean): NavItem[] {
+  return items.filter((item) => !item.anyOf || item.anyOf.some(can));
 }
 
-/** กรองเมนูตามสิทธิ์ — ซ่อนการเงินทีมถ้าไม่มีสิทธิ์ */
-export function filterNavByAccess<T extends { href: string }>(
-  items: T[],
-  opts: { canViewFinance: boolean; isGuest?: boolean }
-): T[] {
-  return items.filter((n) =>
-    (opts.canViewFinance || !isFinancePath(n.href)) &&
-    !(opts.isGuest && "teamOnly" in n && n.teamOnly === true)
-  );
+function isUnder(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function isMoreSectionPath(pathname: string): boolean {
-  if (pathname === "/more") return true;
-  return EXTRA_NAV.some(
-    (n) => pathname === n.href || pathname.startsWith(n.href + "/")
-  );
+/** หน้าปัจจุบันเป็นของเมนูไหน — ใช้หาชื่อ ไอคอน และสี */
+export function navItemFor(pathname: string): NavItem | undefined {
+  return ALL_APP_PATHS.find((item) => isUnder(pathname, item.href));
 }
 
-export function isNavActive(pathname: string, href: string): boolean {
-  if (href === "/more") return isMoreSectionPath(pathname);
-  return pathname === href || pathname.startsWith(href + "/");
+/** เมนูที่ต้องสว่างในชุดเดียวกันมีได้อันเดียว · "เพิ่มเติม" สว่างเมื่อหน้านั้นไม่มีช่องของตัวเอง */
+export function activeHref(pathname: string, items: NavItem[]): string | undefined {
+  return items.find((item) => item.href !== "/more" && isUnder(pathname, item.href))?.href
+    ?? items.find((item) => item.href === "/more")?.href;
 }

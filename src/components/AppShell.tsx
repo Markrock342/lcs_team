@@ -2,66 +2,73 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, Search } from "lucide-react";
-import { Suspense, useState, useRef, useEffect } from "react";
+import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { InAppNotificationToasts } from "./InAppNotificationToasts";
 import { CommandPalette } from "./CommandPalette";
 import { ActionFeedbackProvider } from "./workspace/ActionFeedback";
 import { createClient } from "@/lib/supabase/client";
-import { signOutAndLeave } from "@/lib/sign-out";
 import { clearData } from "@/lib/data/use-data";
-import { Avatar, Drawer, ProfileRoleBadges } from "./ui";
 import { Logo } from "./Logo";
 import { NotificationProvider, useNotifications } from "./NotificationProvider";
-import { ThemeToggle } from "./ThemeToggle";
 import { NotificationBell } from "./NotificationBell";
+import { UserMenu } from "./UserMenu";
 import { getPageTitle } from "./mobile-ui";
 import { usePresenceHeartbeat } from "@/hooks/usePresenceHeartbeat";
-import { MAIN_NAV, EXTRA_NAV, DESKTOP_SECONDARY_NAV, MOBILE_NAV, isNavActive, filterNavByAccess } from "@/lib/nav";
-import { RoleProvider } from "./RoleProvider";
-import { canViewFinance } from "@/lib/permissions";
+import { MAIN_NAV, EXTRA_NAV, MOBILE_NAV, activeHref, filterNavByAccess, type NavItem } from "@/lib/nav";
+import { RoleProvider, useRole } from "./RoleProvider";
 import type { Profile } from "@/lib/types";
 
-function NavLinks({
-  items,
-  pathname,
-  chatUnread = 0,
-  onNavigate,
-}: {
-  items: typeof MAIN_NAV;
-  pathname: string;
-  chatUnread?: number;
-  onNavigate?: () => void;
-}) {
+const SIDEBAR_KEY = "lcs-sidebar-small";
+const SIDEBAR_EVENT = "lcs:sidebar";
+
+function subscribeSidebar(onChange: () => void) {
+  window.addEventListener(SIDEBAR_EVENT, onChange);
+  return () => window.removeEventListener(SIDEBAR_EVENT, onChange);
+}
+
+function readSidebar() {
+  try { return localStorage.getItem(SIDEBAR_KEY) === "1"; } catch { return false; }
+}
+
+function toggleSidebar() {
+  try { localStorage.setItem(SIDEBAR_KEY, readSidebar() ? "0" : "1"); } catch { /* จำค่าไม่ได้ก็ยังใช้งานได้ */ }
+  window.dispatchEvent(new Event(SIDEBAR_EVENT));
+}
+
+function UnreadBadge({ count, className = "" }: { count: number; className?: string }) {
+  if (count <= 0) return null;
+  const text = count > 99 ? "99+" : String(count);
+  // key เปลี่ยนเมื่อตัวเลขเปลี่ยน เพื่อให้เด้งบอกหนึ่งครั้ง
   return (
-    <>
-      {items.map(({ href, label, icon: Icon }) => {
-        const active = isNavActive(pathname, href);
-        const showUnread = href === "/chat" && chatUnread > 0;
-        return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            className={`flex min-h-11 items-center gap-3 px-3 py-2.5 rounded-xl text-[0.9375rem] font-medium transition-colors ${
-              active
-                ? "bg-accent/10 text-accent"
-                : "text-muted hover:text-foreground hover:bg-card-hover"
-            }`}
-            aria-current={active ? "page" : undefined}
-          >
-            <Icon size={20} />
-            <span className="flex-1 truncate">{label}</span>
-            {showUnread && (
-              <span className="min-w-6 rounded-full bg-accent px-1.5 py-0.5 text-center text-xs font-semibold text-on-accent">
-                {chatUnread > 99 ? "99+" : chatUnread}
-              </span>
-            )}
-          </Link>
-        );
-      })}
-    </>
+    <span key={text} className={`badge-pop min-w-5 rounded-full bg-accent px-1.5 text-center text-xs font-semibold leading-5 text-on-accent ${className}`}>
+      {text}
+    </span>
   );
+}
+
+function SideLinks({ items, active, small, chatUnread }: { items: NavItem[]; active?: string; small: boolean; chatUnread: number }) {
+  return items.map(({ href, label, icon: Icon, tone }) => {
+    const current = active === href;
+    const unread = href === "/chat" ? chatUnread : 0;
+    return (
+      <Link
+        key={href}
+        href={href}
+        title={small ? label : undefined}
+        aria-label={unread > 0 ? `${label} ${unread} ข้อความยังไม่อ่าน` : label}
+        aria-current={current ? "page" : undefined}
+        data-tone={tone}
+        className={`menu-link relative flex min-h-11 items-center gap-3 rounded-xl text-[0.9375rem] font-medium ${small ? "justify-center px-0" : "px-2.5"} ${
+          current ? "menu-link-active" : "text-muted hover:bg-card-hover hover:text-foreground"
+        }`}
+      >
+        <span className="menu-icon"><Icon size={18} /></span>
+        {!small && <span className="flex-1 truncate">{label}</span>}
+        <UnreadBadge count={unread} className={small ? "absolute right-0.5 top-0" : ""} />
+      </Link>
+    );
+  });
 }
 
 export function AppShell({
@@ -92,70 +99,38 @@ export function AppShell({
     <NotificationProvider key={userId ?? "signed-out"} userId={userId}>
       <RoleProvider profile={profile}>
         <ActionFeedbackProvider>
-          <Shell profile={profile}>{children}</Shell>
+          <Shell>{children}</Shell>
         </ActionFeedbackProvider>
       </RoleProvider>
     </NotificationProvider>
   );
 }
 
-function Shell({
-  profile,
-  children,
-}: {
-  profile: Profile | null;
-  children: React.ReactNode;
-}) {
+function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const profileRef = useRef<HTMLDivElement>(null);
+  const { profile, can } = useRole();
+  const { chatUnread } = useNotifications();
   const [searchOpen, setSearchOpen] = useState(false);
+  const small = useSyncExternalStore(subscribeSidebar, readSidebar, () => false);
   const isConversation = pathname === "/chat" || pathname.startsWith("/chat/") || pathname === "/assistant";
 
-  const financeAccess = canViewFinance(profile);
-  const access = { canViewFinance: financeAccess, isGuest: profile?.role === "guest" };
-  const mainNav = filterNavByAccess(MAIN_NAV, access);
-  const extraNav = filterNavByAccess(DESKTOP_SECONDARY_NAV, access);
-  const allExtraNav = filterNavByAccess(EXTRA_NAV, access);
-  const mobileNav = filterNavByAccess(MOBILE_NAV, access);
-  const { chatUnread } = useNotifications();
+  const mainNav = filterNavByAccess(MAIN_NAV, can);
+  const extraNav = filterNavByAccess(EXTRA_NAV, can);
+  const sideActive = activeHref(pathname, [...mainNav, ...extraNav]);
+  const mobileActive = activeHref(pathname, MOBILE_NAV);
+
+  usePresenceHeartbeat();
 
   useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
         setSearchOpen(true);
       }
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
-
-  usePresenceHeartbeat();
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
-        setProfileOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-
-  useEffect(() => {
-    if (!profileOpen) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setProfileOpen(false);
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [profileOpen]);
-
-  async function handleLogout() {
-    await signOutAndLeave();
-  }
 
   return (
     <div className="flex min-h-dvh">
@@ -170,151 +145,70 @@ function Shell({
           <InAppNotificationToasts />
         </Suspense>
       )}
-      <aside className="hidden lg:flex flex-col w-64 bg-sidebar border-r border-border fixed inset-y-0 left-0 overflow-y-auto">
-        <div className="p-5 border-b border-border">
-          <div className="flex items-center gap-3">
-            <Logo size="sm" />
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
-                LCS Studio
-              </p>
-              <p className="text-sm font-semibold tracking-tight">พื้นที่ทำงานทีม</p>
-            </div>
-          </div>
+
+      <aside className={`fixed inset-y-0 left-0 hidden flex-col overflow-y-auto border-r border-border bg-sidebar lg:flex ${small ? "w-18" : "w-60"}`}>
+        <div className={`flex h-16 shrink-0 items-center gap-3 ${small ? "justify-center" : "px-4"}`}>
+          <Logo size="sm" />
+          {!small && <p className="truncate font-semibold">LCS Team</p>}
         </div>
-        <nav className="flex-1 p-3 space-y-1">
-          <NavLinks items={mainNav} pathname={pathname} chatUnread={chatUnread} />
-          <div className="pt-3 mt-3 border-t border-border">
-            <p className="px-3 py-1 text-xs text-muted font-semibold">เพิ่มเติม</p>
-            <NavLinks items={extraNav} pathname={pathname} chatUnread={chatUnread} />
+        <nav aria-label="เมนูหลัก" className="flex-1 space-y-1 px-3 py-2">
+          <SideLinks items={mainNav} active={sideActive} small={small} chatUnread={chatUnread} />
+          <div className="mt-3 space-y-1 border-t border-border pt-3">
+            {!small && <p className="px-2.5 pb-1 text-xs font-semibold text-muted">เพิ่มเติม</p>}
+            <SideLinks items={extraNav} active={sideActive} small={small} chatUnread={chatUnread} />
           </div>
         </nav>
-        {profile && (
-          <div className="p-3 border-t border-border">
-            <div className="flex items-center gap-3 px-3 py-2">
-              <Avatar name={profile.display_name} src={profile.avatar_url} size="sm" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{profile.display_name}</p>
-                <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                  <p className="text-xs text-muted truncate">@{profile.username}</p>
-                  <ProfileRoleBadges profile={profile} size="xs" />
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-card-hover text-muted"
-                aria-label="ออกจากระบบ"
-              >
-                <LogOut size={16} />
-              </button>
-            </div>
-          </div>
-        )}
-      </aside>
-
-      <header className="lg:hidden fixed top-0 inset-x-0 z-40 bg-sidebar border-b border-border pt-safe">
-        <div className="flex items-center justify-between gap-2 px-3 h-14 max-w-[100vw]">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted hover:bg-card-hover hover:text-foreground"
-              aria-label="เปิดเมนูทั้งหมด"
-              aria-expanded={mobileMenuOpen}
-            >
-              <Menu size={20} />
-            </button>
-            <span className="font-semibold text-base truncate">{getPageTitle(pathname)}</span>
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted hover:text-accent touch-manipulation"
-              aria-label="ค้นหา"
-            >
-              <Search size={18} />
-            </button>
-            <div className="hidden min-[390px]:block">
-              <ThemeToggle />
-            </div>
-            <Suspense fallback={null}>
-              <NotificationBell />
-            </Suspense>
-            {profile && (
-              <div className="relative hidden min-[360px]:block" ref={profileRef}>
-                <button
-                  type="button"
-                  onClick={() => setProfileOpen(!profileOpen)}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full"
-                  aria-label="เมนูโปรไฟล์"
-                  aria-expanded={profileOpen}
-                >
-                  <Avatar name={profile.display_name} src={profile.avatar_url} size="sm" />
-                </button>
-                {profileOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-60 bg-card border border-border rounded-xl shadow-xl z-50 overflow-hidden">
-                    <div className="px-4 py-3 border-b border-border">
-                      <p className="text-sm font-medium truncate">{profile.display_name}</p>
-                      <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                        <p className="text-xs text-muted">@{profile.username}</p>
-                        <ProfileRoleBadges profile={profile} size="xs" />
-                      </div>
-                    </div>
-                    <Link href="/settings" onClick={() => setProfileOpen(false)} className="flex min-h-11 items-center px-4 text-[0.9375rem] hover:bg-card-hover">ตั้งค่า</Link>
-                    <Link href="/more" onClick={() => setProfileOpen(false)} className="flex min-h-11 items-center px-4 text-[0.9375rem] hover:bg-card-hover">เครื่องมือทั้งหมด</Link>
-                    <button onClick={handleLogout} className="flex min-h-11 items-center gap-2 w-full px-4 text-[0.9375rem] text-(--status-red-fg) hover:bg-card-hover">
-                      <LogOut size={16} /> ออกจากระบบ
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+        <div className="p-3">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={small ? "ขยายแถบเมนู" : "ย่อแถบเมนู"}
+            title={small ? "ขยายแถบเมนู" : undefined}
+            className={`flex min-h-11 w-full items-center gap-3 rounded-xl text-sm text-muted hover:bg-card-hover hover:text-foreground ${small ? "justify-center" : "px-3.5"}`}
+          >
+            {small ? <PanelLeftOpen size={18} /> : <><PanelLeftClose size={18} /> ย่อแถบเมนู</>}
+          </button>
         </div>
-      </header>
+      </aside>
 
       <main
         id="main-content"
         tabIndex={-1}
-        className={`flex-1 lg:ml-64 w-full min-w-0 ${
-          isConversation
-            ? "flex flex-col h-dvh max-h-dvh overflow-hidden"
-            : "overflow-x-hidden"
+        className={`w-full min-w-0 flex-1 ${small ? "lg:ml-18" : "lg:ml-60"} ${
+          isConversation ? "flex h-dvh max-h-dvh flex-col overflow-hidden" : "overflow-x-clip"
         }`}
       >
-        <div className="hidden lg:flex min-h-16 shrink-0 items-center gap-2 border-b border-border bg-card px-6 py-2">
-          <div className="mr-auto min-w-0">
-            <p className="truncate text-sm font-semibold">{getPageTitle(pathname)}</p>
-            <p className="text-xs text-muted">Limit Code Studio</p>
+        <header className={`${isConversation ? "relative" : "sticky"} top-0 z-40 shrink-0 border-b border-border bg-sidebar pt-safe lg:bg-background lg:pt-0`}>
+          <div className="flex h-14 items-center gap-1 px-3 sm:px-6">
+            <p className="mr-auto min-w-0 truncate pl-1 text-base font-semibold lg:hidden">{getPageTitle(pathname)}</p>
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="ค้นหา"
+              className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl text-sm text-muted hover:bg-card-hover hover:text-foreground lg:mr-auto lg:w-80 lg:justify-start lg:border lg:border-border lg:bg-card lg:px-3.5"
+            >
+              <Search size={18} />
+              <span className="max-lg:hidden">ค้นหางาน โปรเจกต์ ข้อความ</span>
+              <kbd className="ml-auto rounded-md border border-border bg-background px-1.5 text-xs max-lg:hidden">Ctrl K</kbd>
+            </button>
+            <Suspense fallback={null}>
+              <NotificationBell />
+            </Suspense>
+            <UserMenu />
           </div>
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm text-muted hover:border-accent/30 hover:text-foreground"
-          >
-            <Search size={14} /> ค้นหา
-            <kbd className="text-[10px] px-1 rounded bg-background border border-border">⌘K</kbd>
-          </button>
-          <ThemeToggle />
-          <Suspense fallback={null}>
-            <NotificationBell />
-          </Suspense>
-          <Link href="/settings" className="text-sm text-muted hover:text-foreground px-3 py-1.5 rounded-lg hover:bg-card-hover">ตั้งค่า</Link>
-        </div>
+        </header>
         <div
           className={
             isConversation
-              ? "flex-1 min-h-0 overflow-hidden flex flex-col pt-[calc(3.5rem+env(safe-area-inset-top))] lg:pt-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0"
-              : "pt-[calc(3.5rem+env(safe-area-inset-top))] lg:pt-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-6"
+              ? "flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0"
+              : "pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8"
           }
         >
           <div
-            className={`${isConversation ? "max-w-6xl" : "max-w-7xl"} mx-auto w-full ${
+            className={`mx-auto w-full ${
               isConversation
-                ? "flex-1 min-h-0 flex flex-col px-3 sm:px-6 py-2 lg:py-3"
-                : "px-4 sm:px-6 py-4 sm:py-6"
+                ? "flex min-h-0 max-w-none flex-1 flex-col px-3 py-2 lg:px-4 lg:py-3"
+                : "max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
             }`}
           >
             {children}
@@ -322,79 +216,33 @@ function Shell({
         </div>
       </main>
 
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-sidebar border-t border-border pb-safe">
-        <div className="flex items-stretch justify-around min-h-16 px-1">
-          {mobileNav.map(({ href, label, icon: Icon }) => {
-            const active = isNavActive(pathname, href);
-            const showUnread = href === "/chat" && chatUnread > 0;
+      <nav aria-label="เมนูหลัก" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-sidebar pb-safe lg:hidden">
+        <div className="grid min-h-16 grid-cols-5 px-1">
+          {MOBILE_NAV.map(({ href, label, icon: Icon, tone }) => {
+            const current = mobileActive === href;
+            const unread = href === "/chat" ? chatUnread : 0;
+            const text = href === "/chat" ? "แชท" : label;
             return (
               <Link
                 key={href}
                 href={href}
-                aria-current={active ? "page" : undefined}
-                aria-label={showUnread ? `${label} ${chatUnread} ข้อความยังไม่อ่าน` : label}
-                className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 min-h-11 touch-manipulation ${
-                  active ? "text-accent" : "text-muted"
+                data-tone={tone}
+                aria-current={current ? "page" : undefined}
+                aria-label={unread > 0 ? `${text} ${unread} ข้อความยังไม่อ่าน` : text}
+                className={`menu-tab relative flex min-h-11 touch-manipulation flex-col items-center justify-center gap-1 py-1.5 ${
+                  current ? "menu-tab-active font-semibold" : "text-muted"
                 }`}
               >
-                <span className="relative">
-                  <Icon size={22} strokeWidth={active ? 2.5 : 2} />
-                  {showUnread && (
-                    <span className="absolute -right-3 -top-1.5 min-w-5 rounded-full bg-accent px-1 text-center text-[11px] font-bold leading-5 text-on-accent">
-                      {chatUnread > 99 ? "99+" : chatUnread}
-                    </span>
-                  )}
+                <span className="menu-tab-icon relative">
+                  <Icon size={20} />
+                  <UnreadBadge count={unread} className="absolute -right-3 -top-2" />
                 </span>
-                <span className="text-xs font-medium leading-tight">{label}</span>
+                <span className="text-xs leading-tight">{text}</span>
               </Link>
             );
           })}
         </div>
       </nav>
-
-      <Drawer open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} title="เมนูทั้งหมด">
-        <div className="space-y-6">
-          <div className="flex items-center gap-3 rounded-2xl bg-surface-soft p-3">
-            <Logo size="sm" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">Limit Code Studio</p>
-              <p className="text-sm text-muted">พื้นที่ทำงานทีม</p>
-            </div>
-            <ThemeToggle />
-          </div>
-
-          {profile && (
-            <div className="flex items-center gap-3 px-1">
-              <Avatar name={profile.display_name} src={profile.avatar_url} size="sm" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold">{profile.display_name}</p>
-                <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                  <p className="truncate text-sm text-muted">@{profile.username}</p>
-                  <ProfileRoleBadges profile={profile} size="xs" />
-                </div>
-              </div>
-            </div>
-          )}
-
-          <nav aria-label="เมนูหลักบนมือถือ" className="space-y-1">
-            <p className="px-3 pb-1 text-sm font-semibold text-muted">ใช้บ่อย</p>
-            <NavLinks items={mainNav} pathname={pathname} chatUnread={chatUnread} onNavigate={() => setMobileMenuOpen(false)} />
-          </nav>
-
-          <nav aria-label="เครื่องมือทั้งหมดบนมือถือ" className="space-y-1 border-t border-border pt-4">
-            <p className="px-3 pb-1 text-sm font-semibold text-muted">เครื่องมือทั้งหมด</p>
-            <NavLinks items={allExtraNav} pathname={pathname} chatUnread={chatUnread} onNavigate={() => setMobileMenuOpen(false)} />
-          </nav>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-(--status-red-fg) hover:bg-(--status-red-bg)"
-          >
-            <LogOut size={20} /> ออกจากระบบ
-          </button>
-        </div>
-      </Drawer>
 
       <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>

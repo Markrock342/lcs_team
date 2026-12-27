@@ -2,55 +2,33 @@
 
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { Card } from "@/components/ui";
 import { PageHeader, PageShell } from "@/components/mobile-ui";
-import { MORE_SECTIONS, filterNavByAccess } from "@/lib/nav";
 import { useRole } from "@/components/RoleProvider";
+import { MORE_NAV, filterNavByAccess } from "@/lib/nav";
 
 export default function MorePage() {
-  const { canViewFinance, isGuest } = useRole();
-  const sections = MORE_SECTIONS.map((section) => ({
-    ...section,
-    items: filterNavByAccess(section.items, { canViewFinance, isGuest }),
-  })).filter((section) => section.items.length > 0);
+  const { can } = useRole();
 
   return (
-    <PageShell width="medium">
-      <PageHeader
-        title="เมนู"
-        description="เครื่องมือและพื้นที่ทำงานเพิ่มเติม"
-      />
-
-      <div className="grid gap-8 md:grid-cols-2 md:items-start">
-        {sections.map((section) => (
-          <section key={section.title} className="space-y-3">
-            <h2 className="text-sm font-semibold text-muted">
-              {section.title}
-            </h2>
-            <div className="ticket-card divide-y divide-border overflow-hidden">
-            {section.items.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="group flex min-h-20 items-center gap-4 px-4 py-3.5 transition-colors hover:bg-card-hover active:bg-surface-raised touch-manipulation"
-              >
-                <div
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-soft text-accent"
-                >
-                  <item.icon size={20} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold">{item.label}</p>
-                  {item.desc && (
-                    <p className="mt-0.5 text-sm leading-relaxed text-muted">{item.desc}</p>
-                  )}
-                </div>
-                <ChevronRight size={18} className="text-muted shrink-0 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            ))}
-            </div>
-          </section>
+    <PageShell width="compact">
+      <PageHeader title="เพิ่มเติม" />
+      <Card className="stagger divide-y divide-border overflow-hidden">
+        {filterNavByAccess(MORE_NAV, can).map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="group flex min-h-16 touch-manipulation items-center gap-4 px-4 py-3 hover:bg-card-hover active:bg-surface-raised"
+          >
+            <span data-tone={item.tone} className="menu-chip" aria-hidden><item.icon size={20} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{item.label}</span>
+              {item.desc && <span className="block text-sm text-muted">{item.desc}</span>}
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
+          </Link>
         ))}
-      </div>
+      </Card>
     </PageShell>
   );
 }
