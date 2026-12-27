@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckSquare, FolderKanban, HandCoins, MessageCircle, Plus, Receipt, Search, X } from "lucide-react";
@@ -37,6 +37,7 @@ export function CommandPalette({
   const [results, setResults] = useState<WorkspaceSearchHit[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [active, setActive] = useState(0);
   const latest = useRef(0);
 
   const search = useCallback(async (q: string) => {
@@ -46,7 +47,7 @@ export function CommandPalette({
     setFailed(false);
     try {
       const items = await searchWorkspace(q, { includeInvoices: canInvoice });
-      if (round === latest.current) setResults(items);
+      if (round === latest.current) { setResults(items); setActive(0); }
     } catch {
       if (round === latest.current) { setResults([]); setFailed(true); }
     } finally {
@@ -79,6 +80,22 @@ export function CommandPalette({
 
   if (!open) return null;
 
+  // ลูกศรเลือก Enter เปิด ไม่ต้องละมือจากคีย์บอร์ด
+  function onSearchKey(event: KeyboardEvent<HTMLInputElement>) {
+    // Enter ระหว่างประกอบคำ (IME) เป็นการยืนยันตัวอักษร ไม่ใช่เปิดผล
+    if (event.nativeEvent.isComposing || results.length === 0) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = (active + (event.key === "ArrowDown" ? 1 : -1) + results.length) % results.length;
+      setActive(next);
+      document.getElementById(`search-hit-${next}`)?.scrollIntoView({ block: "nearest" });
+    } else if (event.key === "Enter" && !loading && results[active]) {
+      event.preventDefault();
+      onClose();
+      router.push(results[active].href);
+    }
+  }
+
   return (
     <Modal open={open} onClose={onClose} title="ค้นหา">
       <div className="space-y-3">
@@ -88,6 +105,12 @@ export function CommandPalette({
             autoFocus
             id="command-palette-search"
             aria-label="ค้นหา"
+            role="combobox"
+            aria-expanded={results.length > 0}
+            aria-controls="search-hits"
+            aria-activedescendant={results.length > 0 ? `search-hit-${active}` : undefined}
+            autoComplete="off"
+            onKeyDown={onSearchKey}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ชื่องาน โปรเจกต์ หรือข้อความในแชท"
@@ -138,15 +161,19 @@ export function CommandPalette({
         {!loading && !failed && query.length >= 2 && results.length === 0 && (
           <p className="py-4 text-center text-sm text-muted">ไม่พบสิ่งที่ค้นหา ลองใช้คำที่สั้นลง</p>
         )}
-        <div className="max-h-[50vh] space-y-1 overflow-y-auto">
-          {results.map((result) => {
+        <div id="search-hits" role="listbox" aria-label="ผลการค้นหา" className="max-h-[50vh] space-y-1 overflow-y-auto">
+          {results.map((result, index) => {
             const Icon = ICONS[result.type];
             return (
               <Link
                 key={`${result.type}-${result.id}`}
+                id={`search-hit-${index}`}
+                role="option"
+                aria-selected={index === active}
                 href={result.href}
                 onClick={onClose}
-                className="flex min-h-11 items-center gap-3 rounded-xl p-3 hover:bg-card-hover"
+                onMouseEnter={() => setActive(index)}
+                className="flex min-h-11 items-center gap-3 rounded-xl p-3 aria-selected:bg-card-hover"
               >
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10">
                   <Icon size={16} className="text-accent" />
