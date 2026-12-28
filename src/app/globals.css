@@ -268,11 +268,6 @@ main:focus {
   background: color-mix(in oklab, var(--accent) 7%, transparent);
 }
 
-.assistant-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .assistant-message pre {
   overflow-x: auto;
   border-radius: var(--radius-control);
@@ -290,10 +285,6 @@ main:focus {
 @media (min-width: 64rem) {
   .code-workspace-grid {
     grid-template-columns: 19rem minmax(0, 1fr);
-  }
-
-  .assistant-grid {
-    grid-template-columns: 18rem minmax(0, 1fr);
   }
 }
 

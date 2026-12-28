@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Bot, Bug, Code2, FileCode2, ListChecks, Mail, Menu, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowUp, Bot, Bug, Code2, FileCode2, History, ListChecks, Mail, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useRole } from "@/components/RoleProvider";
 import { ListSkeleton } from "@/components/Skeleton";
 import { FormActions, FormError } from "@/components/form-ui";
 import { RowMenu } from "@/components/mobile-ui";
+import { PageMenu, useBarTitle } from "@/components/PageBar";
+import { useWide } from "@/hooks/useWide";
 import { Button, ErrorState, Input, Modal } from "@/components/ui";
 import { useActionFeedback } from "@/components/workspace/ActionFeedback";
 import { shortTime } from "@/lib/chat/messages";
@@ -48,12 +50,46 @@ function Bubble({ message, faded }: { message: Message; faded?: boolean }) {
   const own = message.role === "user";
   return (
     <article aria-label={own ? "คำถามของคุณ" : "คำตอบ"} className={`flex gap-3 ${own ? "justify-end" : ""}`}>
-      {!own && <span className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-xl bg-(--tone)/14 text-(--tone)"><Bot size={16} aria-hidden /></span>}
-      <div className={`min-w-0 ${own ? `max-w-[88%] rounded-2xl rounded-tr-sm bg-accent-soft px-4 py-2.5 ${faded ? "opacity-70" : ""}` : "flex-1 py-1"}`}>
-        {message.context_files?.length > 0 && <p className="mb-1.5 flex flex-wrap gap-1.5 text-xs text-muted">{message.context_files.map((file) => <span key={file.path} className="inline-flex items-center gap-1 rounded-lg bg-background/60 px-2 py-1"><FileCode2 size={12} aria-hidden /> {file.path}</span>)}</p>}
+      {!own && <span className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent"><Bot size={16} aria-hidden /></span>}
+      <div className={`min-w-0 ${own ? `max-w-[88%] rounded-2xl rounded-tr-lg bg-accent-soft px-4 py-2.5 ${faded ? "opacity-70" : ""}` : "flex-1 py-1"}`}>
+        {message.context_files?.length > 0 && <p className="mb-1.5 flex flex-wrap gap-1.5 text-xs text-muted">{message.context_files.map((file) => <span key={file.path} className="inline-flex items-center gap-1 rounded-lg bg-card px-2 py-1"><FileCode2 size={12} aria-hidden /> {file.path}</span>)}</p>}
         <Content text={message.content} />
       </div>
     </article>
+  );
+}
+
+function ConversationList({ loading, conversations, id, onOpen, onNew }: { loading: boolean; conversations: Conversation[]; id: string | null; onOpen: (id: string) => void; onNew: () => void }) {
+  return (
+    <>
+      <div className="flex shrink-0 items-center border-b border-border p-2 max-lg:pb-3"><Button variant="secondary" onClick={onNew} className="w-full"><Plus size={17} /> เริ่มบทสนทนาใหม่</Button></div>
+      <div className="min-h-0 flex-1 overflow-y-auto py-2 lg:px-2">
+        {loading ? <ListSkeleton rows={4} /> : conversations.length ? (
+          <ul className="space-y-0.5">
+            {conversations.map((item) => (
+              <li key={item.id}>
+                <button type="button" onClick={() => onOpen(item.id)} aria-current={item.id === id || undefined} className={`flex min-h-12 w-full items-center gap-2 rounded-lg px-3 py-2 text-left lg:min-h-10 ${item.id === id ? "bg-accent-soft" : "hover:bg-card-hover"}`}>
+                  <span className="min-w-0 flex-1 truncate font-medium lg:text-sm">{item.title}</span>
+                  <span className="shrink-0 text-xs text-muted">{shortTime(item.updated_at)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="px-3 py-8 text-center text-sm text-muted">ยังไม่มีบทสนทนา</p>}
+      </div>
+    </>
+  );
+}
+
+function Examples({ disabled, onPick }: { disabled: boolean; onPick: (text: string) => void }) {
+  const row = "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium hover:bg-card-hover disabled:opacity-50";
+  return (
+    <ul aria-label="ตัวอย่างคำถาม" className="mx-auto w-full max-w-3xl shrink-0 px-2 pb-2 sm:grid sm:grid-cols-2 sm:gap-x-4 lg:px-3 lg:pt-2">
+      {EXAMPLES.map(({ icon: Icon, label, text }) => (
+        <li key={label}><button type="button" disabled={disabled} onClick={() => onPick(text)} className={row}><Icon size={18} aria-hidden className="shrink-0 text-accent" /> {label}</button></li>
+      ))}
+      <li><Link href="/code" className={row}><Code2 size={18} aria-hidden className="shrink-0 text-accent" /> เลือกไฟล์โค้ดมาถาม</Link></li>
+    </ul>
   );
 }
 
@@ -112,6 +148,10 @@ export function AssistantView() {
   const messages = [...known, ...extra];
   const sending = here?.status === "sending";
   const count = messages.length;
+  const wide = useWide("(min-width: 64rem)");
+  useBarTitle(current?.title);
+  const empty = !loading && !thread.loading && !thread.error && !count;
+  const menu = current ? [{ label: "เปลี่ยนชื่อ", icon: <Pencil size={16} />, onClick: () => setRenaming(true) }, { label: "ลบบทสนทนา", icon: <Trash2 size={16} />, onClick: () => void remove(), danger: true }] : [];
 
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
@@ -126,7 +166,8 @@ export function AssistantView() {
     go("new");
     setFiles([]);
     if (asked[NEW]?.status === "done") drop(NEW);
-    field.current?.focus();
+    // รอให้แผ่นรายการบนมือถือปิดและคืนโฟกัสก่อน
+    requestAnimationFrame(() => field.current?.focus());
   }
 
   const put = (key: string, value: Asked) => setAsked((all) => ({ ...all, [key]: value }));
@@ -172,64 +213,45 @@ export function AssistantView() {
     }
   }
 
-  if (error && !list) return <ErrorState title="เปิดผู้ช่วยไม่สำเร็จ" description={error.message} onRetry={() => void reload()} />;
+  if (error && !list) return <div className="flex-1 p-4"><ErrorState title="เปิดผู้ช่วยไม่สำเร็จ" description={error.message} onRetry={() => void reload()} /></div>;
 
   return (
-    <div className="assistant-grid ticket-card h-full min-h-0 flex-1 overflow-hidden">
-      <aside aria-label="บทสนทนาของฉัน" className={`${listOpen ? "fixed inset-0 z-50 flex bg-card pt-safe pb-safe" : "hidden"} min-h-0 flex-col lg:static lg:flex lg:border-r lg:border-border`}>
-        <div className="flex gap-2 border-b border-border p-3">
-          <Button onClick={startNew} className="flex-1"><Plus size={17} /> เริ่มบทสนทนาใหม่</Button>
-          <button type="button" onClick={() => setListOpen(false)} aria-label="ปิดรายการ" className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-card-hover lg:hidden"><X size={18} /></button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          {loading ? <ListSkeleton rows={4} /> : conversations.length ? (
-            <ul className="space-y-0.5">
-              {conversations.map((item) => (
-                <li key={item.id}>
-                  <button type="button" onClick={() => go(item.id)} aria-current={item.id === id || undefined} className={`flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-2 text-left ${item.id === id ? "bg-accent-soft" : "hover:bg-card-hover"}`}>
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.title}</span>
-                    <span className="shrink-0 text-xs text-muted">{shortTime(item.updated_at)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="px-3 py-8 text-center text-sm text-muted">ยังไม่มีบทสนทนา</p>}
-        </div>
-        <p className="border-t border-border px-4 py-3 text-xs text-muted">เห็นเฉพาะคุณ ข้อความถูกส่งไปประมวลผลที่ OpenAI</p>
-      </aside>
+    <div className="flex h-full min-h-0 flex-1 overflow-hidden">
+      {(loading || conversations.length > 0) && (
+        <aside aria-label="บทสนทนาของฉัน" className="flex min-h-0 w-72 shrink-0 flex-col border-r border-border bg-background max-lg:hidden">
+          <ConversationList loading={loading} conversations={conversations} id={id} onOpen={go} onNew={startNew} />
+        </aside>
+      )}
+      <PageMenu>
+        <button type="button" onClick={() => setListOpen(true)} aria-label="เปิดรายการบทสนทนา" aria-haspopup="dialog" className="flex size-11 items-center justify-center rounded-lg text-rail-fg active:bg-rail-hover"><History size={20} aria-hidden /></button>
+        {menu.length > 0 && <RowMenu onRail items={menu} />}
+      </PageMenu>
 
-      <section aria-label="บทสนทนา" className="flex min-h-0 min-w-0 flex-col">
-        <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-border px-2 lg:px-4">
-          <button type="button" onClick={() => setListOpen(true)} aria-label="เปิดรายการบทสนทนา" className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-card-hover lg:hidden"><Menu size={19} /></button>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate font-semibold">{current?.title ?? "LCS Assistant"}</h1>
-            <p className="truncate text-sm text-muted">ตอบจากข้อความและไฟล์ที่ส่งให้ ไม่เห็นงานในระบบ</p>
-          </div>
-          {current && <RowMenu items={[{ label: "เปลี่ยนชื่อ", icon: <Pencil size={16} />, onClick: () => setRenaming(true) }, { label: "ลบบทสนทนา", icon: <Trash2 size={16} />, onClick: () => void remove(), danger: true }]} />}
-        </header>
+      <section aria-label="บทสนทนา" className={`flex min-h-0 min-w-0 flex-1 flex-col ${empty ? "lg:justify-center lg:pb-[14vh]" : ""}`}>
+        <h1 className={current ? "sr-only lg:hidden" : "sr-only"}>{current?.title ?? "LCS Assistant"}</h1>
+        {current && (
+          <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-border pl-4 pr-2 max-lg:hidden">
+            <h1 className="min-w-0 flex-1 truncate font-semibold">{current.title}</h1>
+            <RowMenu items={menu} />
+          </header>
+        )}
 
         {!configured && <p role="status" className="shrink-0 bg-(--status-amber-bg) px-4 py-3 text-sm text-(--status-amber-fg)">ผู้ช่วยยังไม่พร้อมใช้ {isAdmin ? "ใส่ค่า OPENAI_API_KEY ที่เซิร์ฟเวอร์แล้ว deploy ใหม่" : "แจ้งแอดมินให้ตั้งค่า AI ก่อน"} บทสนทนาเก่ายังเปิดอ่านได้</p>}
 
-        <div ref={box} role="log" aria-label="ข้อความ" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5 sm:px-6">
+        <div ref={box} role="log" aria-label="ข้อความ" tabIndex={0} className={`min-h-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 ${empty ? "flex-1 lg:flex-none" : "flex-1"}`}>
           {loading || (thread.loading && !count) ? <div className="mx-auto max-w-3xl"><ListSkeleton rows={4} label="กำลังเปิดบทสนทนา" /></div>
             : thread.error && !count ? <div className="mx-auto max-w-3xl"><ErrorState title="เปิดบทสนทนานี้ไม่สำเร็จ" description={thread.error.message} onRetry={() => void thread.reload()} /></div>
               : !count ? (
-                <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center">
-                  <h2 className="text-xl font-semibold sm:text-2xl">ให้ช่วยเรื่องอะไร</h2>
-                  <p className="mt-1.5 text-muted">พิมพ์คำถาม หรือเลือกตัวอย่างแล้วเติมรายละเอียดก่อนส่ง</p>
-                  <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {EXAMPLES.map(({ icon: Icon, label, text }) => (
-                      <li key={label}><button type="button" disabled={!configured} onClick={() => { setInput(text); field.current?.focus(); }} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-border px-4 text-left font-medium hover:bg-card-hover disabled:opacity-50"><Icon size={18} aria-hidden className="shrink-0 text-(--tone)" /> {label}</button></li>
-                    ))}
-                    <li><Link href="/code" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-border px-4 font-medium hover:bg-card-hover"><Code2 size={18} aria-hidden className="shrink-0 text-(--tone)" /> เลือกไฟล์โค้ดมาถาม</Link></li>
-                  </ul>
+                <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-end lg:px-3">
+                  <h2 className="text-xl font-semibold lg:text-2xl">ให้ช่วยเรื่องอะไร</h2>
+                  <p className="mt-1 text-muted">ตอบจากข้อความและไฟล์ที่คุณส่งให้ ไม่เห็นงานในระบบ</p>
                 </div>
               ) : (
                 <div className="mx-auto max-w-3xl space-y-6">
                   {messages.map((message) => <Bubble key={message.id} message={message} faded={here?.status === "sending" && message.id === here.id} />)}
-                  {here?.status === "sending" && <div role="status" className="flex items-center gap-3 text-sm text-muted"><span className="flex size-8 items-center justify-center rounded-xl bg-(--tone)/14 text-(--tone)"><Bot size={16} aria-hidden /></span><span className="brief-dots" aria-hidden><span /><span /><span /></span> กำลังคิดคำตอบ</div>}
+                  {here?.status === "sending" && <div role="status" className="flex items-center gap-3 text-sm text-muted"><span className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent"><Bot size={16} aria-hidden /></span><span className="brief-dots" aria-hidden><span /><span /><span /></span> กำลังคิดคำตอบ</div>}
                   {here?.status === "failed" && (
-                    <div role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-(--status-red-bg) px-4 py-3 text-sm text-(--status-red-fg)">
+                    <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg bg-(--status-red-bg) px-4 py-3 text-sm text-(--status-red-fg)">
                       <span className="min-w-0 flex-1 basis-60">{here.error}</span>
                       <Button variant="secondary" onClick={() => { setInput(here.content); setFiles(here.files); drop(id ?? NEW); field.current?.focus(); }}>แก้คำถาม</Button>
                       <Button onClick={() => void ask(here)}>ลองอีกครั้ง</Button>
@@ -239,15 +261,17 @@ export function AssistantView() {
               )}
         </div>
 
-        <form onSubmit={(event) => { event.preventDefault(); submit(); }} className="shrink-0 border-t border-border p-2.5 sm:p-3">
+        {empty && !wide && <div className="shrink-0 in-data-keyboard:hidden"><Examples disabled={!configured} onPick={(text) => { setInput(text); field.current?.focus(); }} /></div>}
+
+        <form onSubmit={(event) => { event.preventDefault(); submit(); }} className={`shrink-0 border-t border-border p-2.5 sm:p-3 ${empty ? "lg:border-t-0" : ""}`}>
           <div className="mx-auto max-w-3xl">
             {files.map((file) => (
-              <div key={file.path} className="mb-2 flex min-h-11 items-center gap-2 rounded-xl bg-surface-soft pl-3 text-sm">
+              <div key={file.path} className="mb-2 flex min-h-11 items-center gap-2 rounded-lg bg-surface-soft pl-3 text-sm">
                 <FileCode2 size={15} aria-hidden className="shrink-0 text-accent" /> <span className="min-w-0 flex-1 truncate">{file.path}</span>
-                <button type="button" onClick={() => setFiles(files.filter((row) => row !== file))} aria-label={`เอา ${file.path} ออก`} className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-card-hover"><X size={15} /></button>
+                <button type="button" onClick={() => setFiles(files.filter((row) => row !== file))} aria-label={`เอา ${file.path} ออก`} className="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-card-hover"><X size={15} /></button>
               </div>
             ))}
-            <div className="flex items-end gap-1 rounded-2xl border border-border bg-background p-1 focus-box">
+            <div className="flex items-end gap-1 rounded-2xl border border-control bg-card p-1 focus-box">
               <textarea
                 ref={field}
                 value={input}
@@ -262,14 +286,16 @@ export function AssistantView() {
                   event.preventDefault();
                   submit();
                 }}
-                className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 text-base placeholder:text-muted disabled:opacity-60"
+                className={`max-h-40 flex-1 ${empty ? "min-h-11 lg:min-h-24" : "min-h-11"} resize-none bg-transparent px-3 py-2.5 text-base placeholder:text-muted disabled:opacity-60`}
               />
-              <button type="submit" disabled={!input.trim() || sending || !configured} aria-label="ส่งคำถาม" className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent hover:bg-accent-dim disabled:bg-surface-soft disabled:text-muted"><ArrowUp size={19} /></button>
+              <button type="submit" disabled={!input.trim() || sending || !configured} aria-label="ส่งคำถาม" className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent hover:bg-accent-dim disabled:bg-surface-soft disabled:text-muted"><ArrowUp size={19} /></button>
             </div>
-            <p className="mt-1.5 text-center text-xs text-muted">ตรวจคำตอบก่อนนำไปใช้</p>
+            <p className="mt-1.5 text-balance text-center text-xs text-muted">เห็นเฉพาะคุณ ข้อความถูกส่งไปประมวลผลที่ OpenAI ตรวจคำตอบก่อนนำไปใช้</p>
           </div>
         </form>
+        {empty && wide && <Examples disabled={!configured} onPick={(text) => { setInput(text); field.current?.focus(); }} />}
       </section>
+      <Modal open={listOpen} onClose={() => setListOpen(false)} title="บทสนทนาของฉัน"><ConversationList loading={loading} conversations={conversations} id={id} onOpen={go} onNew={startNew} /></Modal>
       {renaming && current && <RenameForm conversation={current} onClose={() => setRenaming(false)} />}
     </div>
   );
