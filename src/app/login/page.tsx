@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
 import { Eye, EyeOff } from "lucide-react";
 import { Button, Input } from "@/components/ui";
-import { Logo } from "@/components/Logo";
+import { EntryFrame } from "@/components/EntryFrame";
+import { FormError } from "@/components/form-ui";
 import { TEAM } from "@/lib/constants";
 import { getAuthCallbackUrl } from "@/lib/env";
 
@@ -80,7 +81,7 @@ export default function LoginPage() {
 
         if (data.user && !data.session) {
           setSuccess(
-            "สมัครสำเร็จ! กรุณาเช็คอีเมลเพื่อยืนยันบัญชี แล้วค่อยเข้าสู่ระบบ"
+            "สมัครแล้ว เปิดอีเมลเพื่อยืนยันบัญชี แล้วกลับมาเข้าสู่ระบบ"
           );
           setLoading(false);
           return;
@@ -107,91 +108,56 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-8">
-      <div className="relative w-full max-w-[26rem] animate-fade-in">
-        <header className="mb-7 flex flex-col items-center text-center">
-          <Logo size="lg" />
-          <h1 className="mt-5 text-2xl font-semibold tracking-tight">
-            {mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
-          </h1>
-        </header>
-
-        <form onSubmit={handleSubmit} className="ticket-card space-y-4 p-6">
-          {!supabaseConfigured && (
-            <div className="rounded-xl bg-(--status-amber-bg) p-4 text-sm text-(--status-amber-fg)" role="status">
-              <p>
-                เพิ่ม{" "}
-                <code className="text-xs">NEXT_PUBLIC_SUPABASE_URL</code> +{" "}
-                <code className="text-xs">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}
-                ใน Vercel แล้ว Redeploy
-              </p>
-            </div>
-          )}
-
-          {error && (
-            <div className="rounded-xl bg-(--status-red-bg) p-4 text-sm text-(--status-red-fg)" role="alert" aria-live="polite">
-              {error}
-            </div>
-          )}
-
-          {success && (
-            <div className="rounded-xl bg-(--status-green-bg) p-4 text-sm text-(--status-green-fg)" role="status" aria-live="polite">
-              {success}
-            </div>
-          )}
-
-          <Input
-            label="อีเมล"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@email.com"
-            required
-          />
-
-          <div className="relative">
-            <Input
-              label="รหัสผ่าน"
-              type={showPassword ? "text" : "password"}
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              minLength={6}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-1 top-6.75 flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted hover:bg-card-hover hover:text-foreground"
-              aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
-              aria-pressed={showPassword}
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-
-          <Button type="submit" loading={loading} className="w-full">
-            {mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
-          </Button>
-
-          <p className="pt-1 text-center text-sm text-muted">
-            {mode === "login" ? "ยังไม่มีบัญชี?" : "มีบัญชีแล้ว?"}{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setMode(mode === "login" ? "register" : "login");
-                setError("");
-                setSuccess("");
-              }}
-              className="min-h-11 px-1 font-semibold text-accent hover:underline"
-            >
-              {mode === "login" ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}
-            </button>
+    <EntryFrame>
+      <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-5">
+        <h1 className="text-2xl font-semibold">{mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}</h1>
+        {!supabaseConfigured && (
+          <p className="rounded-lg bg-(--status-amber-bg) p-4 text-sm text-(--status-amber-fg) wrap-anywhere" role="status">
+            เพิ่ม <code>NEXT_PUBLIC_SUPABASE_URL</code> และ <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> ใน Vercel แล้ว Redeploy
           </p>
-        </form>
-      </div>
-    </main>
+        )}
+        <FormError message={error} />
+        {success && <p className="rounded-lg bg-(--status-green-bg) p-4 text-sm text-(--status-green-fg)" role="status">{success}</p>}
+
+        <Input label="อีเมล" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@email.com" className="lg:min-h-11" required />
+        <div className="relative">
+          <Input
+            label="รหัสผ่าน"
+            type={showPassword ? "text" : "password"}
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="pr-12 lg:min-h-11"
+            required
+            minLength={6}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute bottom-0 right-0 flex size-11 items-center justify-center rounded-lg text-muted hover:text-foreground"
+            aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+            aria-pressed={showPassword}
+          >
+            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        </div>
+
+        <Button type="submit" loading={loading} className="min-h-12 w-full text-base">{mode === "login" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}</Button>
+        <p className="text-sm text-muted">
+          {mode === "login" ? "ยังไม่มีบัญชี" : "มีบัญชีแล้ว"}{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setMode(mode === "login" ? "register" : "login");
+              setError("");
+              setSuccess("");
+            }}
+            className="min-h-11 px-1 font-semibold text-accent hover:underline"
+          >
+            {mode === "login" ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}
+          </button>
+        </p>
+      </form>
+    </EntryFrame>
   );
 }

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bot, Check, Code2, FolderKanban, MessageSquareText, ShieldCheck, X } from "lucide-react";
-import { Logo } from "@/components/Logo";
+import { Bot, Check, Code2, FolderKanban, MessageSquareText, ShieldCheck, Users } from "lucide-react";
+import { EntryFrame } from "@/components/EntryFrame";
+import { FormError } from "@/components/form-ui";
 import { Button } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 
@@ -20,6 +21,15 @@ const SCOPE_LABELS: Record<string, string> = {
   profile: "อ่านชื่อและบทบาทในทีม",
   email: "อ่านอีเมลสำหรับระบุบัญชี",
 };
+
+const ABILITIES = [
+  { icon: FolderKanban, text: "อ่านโปรเจกต์และงานที่เกี่ยวข้องกับบัญชีคุณ" },
+  { icon: MessageSquareText, text: "อ่านข้อความในห้องแชทที่คุณมีสิทธิ์เข้าถึง" },
+  { icon: Code2, text: "อ่านโค้ดจาก repository ที่ทีมอนุญาต" },
+  { icon: Bot, text: "ถ้าเปิดใช้เลขาคิม ส่งข้อความได้ทันทีเมื่อคุณสั่ง เฉพาะในห้องที่แอดมินอนุญาตไว้" },
+  { icon: ShieldCheck, text: "แอดมินและ PM สร้างงานได้เมื่อยืนยันงานนั้น และมีประวัติบันทึกไว้" },
+  { icon: Users, text: "แอดมิน PM และเซลส์ เพิ่มหรือแก้ลูกค้าและโปรเจกต์ได้ถ้าระบบเปิดใช้ หลังคุณอนุมัติรายการนั้นบนเว็บนี้" },
+];
 
 export default function OAuthConsentPage() {
   const router = useRouter();
@@ -77,88 +87,39 @@ export default function OAuthConsentPage() {
   }
 
   return (
-    <main className="min-h-dvh bg-background px-4 py-10 text-foreground">
-      <div className="mx-auto w-full max-w-[34rem] animate-fade-in">
-        <div className="mb-8 flex items-center justify-center gap-3">
-          <Logo size="sm" />
-          <div>
-            <h1 className="text-lg font-semibold">เชื่อมพื้นที่ทำงานกับ ChatGPT</h1>
-          </div>
-        </div>
+    <EntryFrame>
+      <section className="w-full max-w-lg" aria-busy={loading}>
+        <h1 className="text-2xl font-semibold">{details?.client.name || "ChatGPT"} ขอเชื่อมกับ LCS Team</h1>
+        {details?.user.email && <p className="mt-1 truncate text-muted">ใช้บัญชี {details.user.email}</p>}
 
-        <section className="ticket-card overflow-hidden">
-          <div className="border-b border-border px-6 py-6">
-            <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-                <Bot size={24} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm text-muted">แอปที่ขอเชื่อมต่อ</p>
-                <h2 className="mt-0.5 text-xl font-semibold">{details?.client.name || "ChatGPT"}</h2>
-                {details?.user.email && <p className="mt-1 truncate text-sm text-muted">บัญชี {details.user.email}</p>}
-              </div>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="px-6 py-12 text-center text-muted" role="status">กำลังตรวจคำขอเชื่อมต่อ...</div>
-          ) : error ? (
-            <div className="space-y-4 px-6 py-8">
-              <div className="rounded-xl bg-(--status-red-bg) p-4 text-(--status-red-fg)" role="alert">{error}</div>
+        {loading ? <p className="py-10 text-muted" role="status">กำลังตรวจคำขอเชื่อมต่อ</p>
+          : error ? (
+            <div className="mt-6 space-y-4">
+              <FormError message={error} />
               <Button variant="secondary" onClick={() => window.location.reload()}>ลองใหม่</Button>
             </div>
           ) : details ? (
-            <div className="space-y-6 px-6 py-6">
+            <div className="mt-6 space-y-6">
               <div>
-                <h3 className="font-semibold">ChatGPT จะทำอะไรได้</h3>
-                <div className="mt-3 divide-y divide-border rounded-2xl bg-surface-soft px-4">
-                  {[
-                    { icon: FolderKanban, text: "อ่านโปรเจกต์และงานที่เกี่ยวข้องกับบัญชีคุณ" },
-                    { icon: MessageSquareText, text: "อ่านข้อความในช่องทีมที่คุณมีสิทธิ์เข้าถึง" },
-                    { icon: Code2, text: "อ่าน source code จาก repository ที่ LCS อนุญาต" },
-                    { icon: Bot, text: "เมื่อเปิดใช้เลขาคิม: ส่งข้อความในแชทที่แอดมินอนุญาต หลังคุณตรวจและอนุมัติข้อความนั้นบนเว็บ LCS" },
-                    { icon: ShieldCheck, text: "Admin/PM สร้างงานได้หลังยืนยันงานนั้นโดยชัดเจน พร้อมบันทึก audit log" },
-                  ].map(({ icon: Icon, text }) => (
-                    <div key={text} className="flex min-h-14 items-center gap-3 py-3">
-                      <Icon size={18} className="shrink-0 text-accent" />
-                      <span>{text}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <p className="text-sm font-semibold">สิทธิ์บัญชีที่ร้องขอ</p>
-                <ul className="mt-2 space-y-2 text-sm text-muted">
-                  {details.scope.split(/\s+/).filter(Boolean).map((scope) => (
-                    <li key={scope} className="flex items-center gap-2">
-                      <Check size={15} className="text-(--status-green-fg)" />
-                      {SCOPE_LABELS[scope] ?? scope}
-                    </li>
-                  ))}
+                <h2 className="font-semibold">สิ่งที่ทำได้เมื่ออนุญาต</h2>
+                <ul className="mt-2 divide-y divide-border border-y border-border">
+                  {ABILITIES.map(({ icon: Icon, text }) => <li key={text} className="flex items-center gap-3 py-2"><Icon size={19} aria-hidden className="shrink-0 text-accent" />{text}</li>)}
                 </ul>
               </div>
-
-              <div className="rounded-xl bg-(--status-amber-bg) p-4 text-sm leading-relaxed text-(--status-amber-fg)">
-                Connector นี้ไม่มีเครื่องมือแก้หรือลบงาน ส่งข้อความ แก้โค้ด merge หรือ deploy คุณยกเลิกสิทธิ์ภายหลังได้จาก Supabase Auth grants
+              <div>
+                <h2 className="font-semibold">ข้อมูลบัญชีที่ขอ</h2>
+                <ul className="mt-2 space-y-1.5 text-muted">
+                  {details.scope.split(/\s+/).filter(Boolean).map((scope) => <li key={scope} className="flex items-center gap-2"><Check size={16} aria-hidden className="shrink-0 text-(--status-green-fg)" />{SCOPE_LABELS[scope] ?? scope}</li>)}
+                </ul>
               </div>
-
+              <p className="rounded-lg bg-(--status-amber-bg) p-4 text-sm text-(--status-amber-fg)">แก้หรือลบงาน แก้โค้ด merge และ deploy ไม่ได้ ยกเลิกสิทธิ์ภายหลังได้จาก Supabase Auth grants</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Button loading={submitting === "approve"} onClick={() => void decide("approve")}>
-                  <Check size={17} /> อนุญาตให้เชื่อม
-                </Button>
-                <Button variant="secondary" disabled={Boolean(submitting)} onClick={() => void decide("deny")}>
-                  <X size={17} /> ไม่อนุญาต
-                </Button>
+                <Button className="min-h-12" loading={submitting === "approve"} disabled={Boolean(submitting)} onClick={() => void decide("approve")}>อนุญาตให้เชื่อม</Button>
+                <Button className="min-h-12" variant="secondary" loading={submitting === "deny"} disabled={Boolean(submitting)} onClick={() => void decide("deny")}>ไม่อนุญาต</Button>
               </div>
             </div>
           ) : null}
-        </section>
-
-        <p className="mx-auto mt-5 max-w-md text-center text-sm leading-relaxed text-muted">
-          LCS จะส่งเฉพาะข้อมูลที่ ChatGPT เรียกผ่านเครื่องมือและอยู่ในสิทธิ์ของบัญชีนี้
-        </p>
-      </div>
-    </main>
+      </section>
+    </EntryFrame>
   );
 }
