@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MenuLink } from "./MenuLink";
-import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { ArrowLeft, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { InAppNotificationToasts } from "./InAppNotificationToasts";
 import { CommandPalette } from "./CommandPalette";
@@ -12,13 +13,16 @@ import { clearData } from "@/lib/data/use-data";
 import { Logo } from "./Logo";
 import { NotificationProvider, useNotifications } from "./NotificationProvider";
 import { NotificationBell } from "./NotificationBell";
+import { PageBarProvider, PageMenuSlot, usePageBar } from "./PageBar";
 import { UserMenu } from "./UserMenu";
 import { getPageTitle } from "./mobile-ui";
+import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { usePresenceHeartbeat } from "@/hooks/usePresenceHeartbeat";
-import { MAIN_NAV, EXTRA_NAV, MOBILE_NAV, activeHref, filterNavByAccess, type NavItem } from "@/lib/nav";
+import { MAIN_NAV, EXTRA_NAV, HIDDEN_NAV, MOBILE_NAV, activeHref, filterNavByAccess, type NavItem } from "@/lib/nav";
 import { RoleProvider, useRole } from "./RoleProvider";
 import type { Profile } from "@/lib/types";
 
+const EXTRA_GAP = 40;
 const SIDEBAR_KEY = "lcs-sidebar-small";
 const SIDEBAR_EVENT = "lcs:sidebar";
 
@@ -41,7 +45,7 @@ function UnreadBadge({ count, className = "" }: { count: number; className?: str
   const text = count > 99 ? "99+" : String(count);
   // key เปลี่ยนเมื่อตัวเลขเปลี่ยน เพื่อให้เด้งบอกหนึ่งครั้ง
   return (
-    <span key={text} className={`badge-pop min-w-5 rounded-full bg-accent px-1.5 text-center text-xs font-semibold leading-5 text-on-accent ${className}`}>
+    <span key={text} className={`badge-pop min-w-5 rounded-full bg-(--badge) px-1.5 text-center text-xs font-semibold leading-5 text-(--badge-fg) ${className}`}>
       {text}
     </span>
   );
@@ -58,13 +62,13 @@ function SideLinks({ items, active, small, chatUnread }: { items: NavItem[]; act
         title={small ? label : undefined}
         aria-label={unread > 0 ? `${label} ${unread} ข้อความยังไม่อ่าน` : label}
         aria-current={current ? "page" : undefined}
-        className={`menu-link relative flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium ${small ? "justify-center px-0" : "px-2.5"} ${
-          current ? "bg-accent-soft text-accent" : "text-muted hover:bg-card-hover hover:text-foreground"
+        className={`menu-link relative flex h-10 items-center gap-3 rounded-lg text-sm font-medium ${small ? "justify-center px-0" : "px-3"} ${
+          current ? "text-rail-fg" : "text-rail-muted hover:bg-rail-hover hover:text-rail-fg"
         }`}
       >
         <Icon size={18} aria-hidden />
         {!small && <span className="flex-1 truncate">{label}</span>}
-        <UnreadBadge count={unread} className={small ? "absolute right-0.5 top-0" : ""} />
+        {small ? unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-(--badge)" /> : <UnreadBadge count={unread} />}
       </MenuLink>
     );
   });
@@ -98,7 +102,9 @@ export function AppShell({
     <NotificationProvider key={userId ?? "signed-out"} userId={userId}>
       <RoleProvider profile={profile}>
         <ActionFeedbackProvider>
-          <Shell>{children}</Shell>
+          <PageBarProvider>
+            <Shell>{children}</Shell>
+          </PageBarProvider>
         </ActionFeedbackProvider>
       </RoleProvider>
     </NotificationProvider>
@@ -109,6 +115,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { profile, can } = useRole();
   const { chatUnread } = useNotifications();
+  const bar = usePageBar();
   const [searchOpen, setSearchOpen] = useState(false);
   const small = useSyncExternalStore(subscribeSidebar, readSidebar, () => false);
   const isConversation = pathname === "/chat" || pathname.startsWith("/chat/") || pathname === "/assistant";
@@ -117,8 +124,16 @@ function Shell({ children }: { children: React.ReactNode }) {
   const extraNav = filterNavByAccess(EXTRA_NAV, can);
   const sideActive = activeHref(pathname, [...mainNav, ...extraNav]);
   const mobileActive = activeHref(pathname, MOBILE_NAV);
+  // ตำแหน่งแถบที่เลือก: แถวละ 44px (สูง 40 เว้น 4) กลุ่มเพิ่มเติมถัดลงไปอีก
+  const mainAt = mainNav.findIndex((item) => item.href === sideActive);
+  const extraAt = extraNav.findIndex((item) => item.href === sideActive);
+  const markAt = mainAt >= 0 ? mainAt * 44 : extraAt >= 0 ? (mainNav.length + extraAt) * 44 + EXTRA_GAP : null;
+  // หน้าที่ไม่มีในเมนูมือถือ เช่น ตั้งค่า ต้องมีทางกลับ
+  const back = bar?.back ?? (HIDDEN_NAV.some((item) => pathname === item.href) ? "/more" : undefined);
+  const deep = Boolean(bar?.back);
 
   usePresenceHeartbeat();
+  useKeyboardInset();
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -132,10 +147,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="flex min-h-dvh">
+    <div className={`min-h-dvh lg:pl-(--rail-width) ${small ? "rail-small" : ""}`}>
       <a
         href="#main-content"
-        className="fixed left-3 top-3 z-50 -translate-y-20 rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent transition-transform focus-visible:translate-y-0"
+        className="fixed left-3 top-3 z-50 -translate-y-20 rounded-lg bg-accent px-4 py-2 font-semibold text-on-accent transition-transform focus-visible:translate-y-0"
       >
         ข้ามไปเนื้อหา
       </a>
@@ -145,102 +160,104 @@ function Shell({ children }: { children: React.ReactNode }) {
         </Suspense>
       )}
 
-      <aside className={`fixed inset-y-0 left-0 hidden flex-col overflow-y-auto border-r border-border bg-sidebar lg:flex ${small ? "w-18" : "w-60"}`}>
-        <div className={`flex h-16 shrink-0 items-center gap-3 ${small ? "justify-center" : "px-4"}`}>
-          <Logo size="sm" />
-          {!small && <p className="truncate font-semibold">LCS Team</p>}
+      <aside className="on-rail fixed inset-y-0 left-0 z-40 hidden w-(--rail-width) flex-col bg-rail text-rail-muted lg:flex">
+        <div className={`flex h-14 shrink-0 items-center gap-2.5 ${small ? "justify-center" : "pl-4 pr-2"}`}>
+          <Logo size="xs" />
+          {!small && <p className="flex-1 truncate font-semibold text-rail-fg">LCS Team</p>}
+          {!small && <Suspense fallback={null}><NotificationBell /></Suspense>}
         </div>
-        <nav aria-label="เมนูหลัก" className="flex-1 space-y-1 px-3 py-2">
-          <SideLinks items={mainNav} active={sideActive} small={small} chatUnread={chatUnread} />
-          <div className="mt-3 space-y-1 border-t border-border pt-3">
-            {!small && <p className="px-2.5 pb-1 text-xs font-semibold text-muted">เพิ่มเติม</p>}
-            <SideLinks items={extraNav} active={sideActive} small={small} chatUnread={chatUnread} />
+        <div className="space-y-1 px-3 pb-3">
+          {small && <Suspense fallback={null}><NotificationBell /></Suspense>}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="ค้นหา"
+            title={small ? "ค้นหา" : undefined}
+            className={`menu-link flex h-10 w-full items-center gap-3 rounded-lg text-sm hover:text-rail-fg ${small ? "justify-center hover:bg-rail-hover" : "bg-rail-hover px-3 hover:bg-rail-active"}`}
+          >
+            <Search size={18} aria-hidden />
+            {!small && <><span className="flex-1 text-left">ค้นหา</span><kbd className="text-xs">Ctrl K</kbd></>}
+          </button>
+        </div>
+        <nav aria-label="เมนูหลัก" className="relative min-h-0 flex-1 overflow-y-auto px-3">
+          <div className="relative">
+            {markAt !== null && <span aria-hidden className="rail-mark absolute inset-x-0 top-0 h-10 rounded-lg bg-rail-active" style={{ transform: `translateY(${markAt}px)` }} />}
+            <div className="space-y-1"><SideLinks items={mainNav} active={sideActive} small={small} chatUnread={chatUnread} /></div>
+            <div className="flex h-11 items-center px-3 text-xs" aria-hidden={small}>
+              {small ? <span className="h-px w-full bg-rail-line" /> : "เพิ่มเติม"}
+            </div>
+            <div className="space-y-1"><SideLinks items={extraNav} active={sideActive} small={small} chatUnread={chatUnread} /></div>
           </div>
         </nav>
-        <div className="p-3">
+        <div className={`flex shrink-0 items-center gap-1 border-t border-rail-line p-2 ${small ? "flex-col" : ""}`}>
+          <UserMenu wide={!small} />
           <button
             type="button"
             onClick={toggleSidebar}
             aria-label={small ? "ขยายแถบเมนู" : "ย่อแถบเมนู"}
-            title={small ? "ขยายแถบเมนู" : undefined}
-            className={`flex min-h-11 w-full items-center gap-3 rounded-xl text-sm text-muted hover:bg-card-hover hover:text-foreground ${small ? "justify-center" : "px-3.5"}`}
+            title={small ? "ขยายแถบเมนู" : "ย่อแถบเมนู"}
+            className="menu-link flex size-10 shrink-0 items-center justify-center rounded-lg hover:bg-rail-hover hover:text-rail-fg"
           >
-            {small ? <PanelLeftOpen size={18} /> : <><PanelLeftClose size={18} /> ย่อแถบเมนู</>}
+            {small ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
           </button>
         </div>
       </aside>
 
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className={`w-full min-w-0 flex-1 ${small ? "lg:ml-18" : "lg:ml-60"} ${
-          isConversation ? "flex h-dvh max-h-dvh flex-col overflow-hidden" : "overflow-x-clip"
-        }`}
-      >
-        <header className={`${isConversation ? "relative" : "sticky"} top-0 z-40 shrink-0 border-b border-border bg-sidebar pt-safe lg:bg-background lg:pt-0`}>
-          <div className="flex h-14 items-center gap-1 px-3 sm:px-6">
-            <p className="mr-auto min-w-0 truncate pl-1 text-base font-semibold lg:hidden">{getPageTitle(pathname)}</p>
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="ค้นหา"
-              className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl text-sm text-muted hover:bg-card-hover hover:text-foreground lg:mr-auto lg:w-80 lg:justify-start lg:border lg:border-border lg:bg-card lg:px-3.5"
-            >
-              <Search size={18} />
-              <span className="max-lg:hidden">ค้นหางาน โปรเจกต์ ข้อความ</span>
-              <kbd className="ml-auto rounded-md border border-border bg-background px-1.5 text-xs max-lg:hidden">Ctrl K</kbd>
+      <div className={isConversation ? "flex h-[calc(100dvh-var(--keyboard))] flex-col overflow-hidden" : ""}>
+        <header className="on-rail sticky top-0 z-40 shrink-0 bg-rail pt-safe text-rail-muted lg:hidden">
+          <div className="flex h-13 items-center pl-4 pr-1.5">
+            {back && (
+              <Link href={back} aria-label="กลับ" className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-lg text-rail-fg active:bg-rail-hover">
+                <ArrowLeft size={22} aria-hidden />
+              </Link>
+            )}
+            <p className="mr-auto min-w-0 truncate text-lg font-semibold text-rail-fg">{bar?.title ?? getPageTitle(pathname)}</p>
+            <button type="button" onClick={() => setSearchOpen(true)} aria-label="ค้นหา" className="flex size-11 shrink-0 items-center justify-center rounded-lg active:bg-rail-hover">
+              <Search size={20} aria-hidden />
             </button>
-            <Suspense fallback={null}>
-              <NotificationBell />
-            </Suspense>
-            <UserMenu />
+            <NotificationBell link />
+            <PageMenuSlot />
+            {!deep && <UserMenu />}
           </div>
         </header>
-        <div
-          className={
-            isConversation
-              ? "flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0"
-              : "pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8"
-          }
-        >
-          <div
-            className={`mx-auto w-full ${
-              isConversation
-                ? "flex min-h-0 max-w-none flex-1 flex-col px-3 py-2 lg:px-4 lg:py-3"
-                : "max-w-7xl px-4 py-4 sm:px-6 sm:py-6"
-            }`}
-          >
-            {children}
-          </div>
-        </div>
-      </main>
 
-      <nav aria-label="เมนูหลัก" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-sidebar pb-safe lg:hidden">
-        <div className="grid min-h-16 grid-cols-5 px-1">
-          {MOBILE_NAV.map(({ href, label, icon: Icon }) => {
-            const current = mobileActive === href;
-            const unread = href === "/chat" ? chatUnread : 0;
-            const text = href === "/chat" ? "แชท" : label;
-            return (
-              <MenuLink
-                key={href}
-                href={href}
-                aria-current={current ? "page" : undefined}
-                aria-label={unread > 0 ? `${text} ${unread} ข้อความยังไม่อ่าน` : text}
-                className={`relative flex min-h-11 touch-manipulation flex-col items-center justify-center gap-1 py-1.5 ${
-                  current ? "text-accent font-semibold" : "text-muted"
-                }`}
-              >
-                <span className="relative">
-                  <Icon size={20} />
-                  <UnreadBadge count={unread} className="absolute -right-3 -top-2" />
-                </span>
-                <span className="text-xs leading-tight">{text}</span>
-              </MenuLink>
-            );
-          })}
-        </div>
-      </nav>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={isConversation
+            ? "flex min-h-0 flex-1 flex-col overflow-hidden pb-(--tabs-space) lg:pb-0"
+            : `min-w-0 overflow-x-clip lg:pb-8 ${deep ? "pb-[calc(6rem+env(safe-area-inset-bottom,0px))]" : "pb-[calc(var(--tabbar)+6rem+env(safe-area-inset-bottom,0px))]"}`}
+        >
+          {isConversation ? <div className="flex min-h-0 w-full flex-1 flex-col px-3 py-2 lg:px-4 lg:py-3">{children}</div> : children}
+        </main>
+      </div>
+
+      {!deep && (
+        <nav aria-label="เมนูหลัก" className="tabbar fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-safe lg:hidden">
+          <div className="grid h-(--tabbar) grid-cols-5 px-1">
+            {MOBILE_NAV.map(({ href, label, icon: Icon }) => {
+              const current = mobileActive === href;
+              const unread = href === "/chat" ? chatUnread : 0;
+              const text = href === "/chat" ? "แชท" : label;
+              return (
+                <MenuLink
+                  key={href}
+                  href={href}
+                  aria-current={current ? "page" : undefined}
+                  aria-label={unread > 0 ? `${text} ${unread} ข้อความยังไม่อ่าน` : text}
+                  className={`menu-link relative flex touch-manipulation flex-col items-center justify-center gap-0.5 ${current ? "font-semibold text-accent" : "text-muted"}`}
+                >
+                  <span className={`menu-link relative flex h-7 w-14 items-center justify-center rounded-full ${current ? "bg-accent-soft" : ""}`}>
+                    <Icon size={20} aria-hidden />
+                    <UnreadBadge count={unread} className="absolute -top-1 left-8" />
+                  </span>
+                  <span className="text-xs">{text}</span>
+                </MenuLink>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>

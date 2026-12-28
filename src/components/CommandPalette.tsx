@@ -129,23 +129,28 @@ export function CommandPalette({
         </div>
 
         {query.length < 2 && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
             {[
-              ...QUICK_CREATE.filter((action) => can(action.permission)).map((action) => ({ ...action })),
-              ...filterNavByAccess([...MAIN_NAV, ...EXTRA_NAV], can),
-            ].map((action) => (
-              <button
-                key={action.href}
-                type="button"
-                onClick={() => {
-                  onClose();
-                  router.push(action.href);
-                }}
-                className="flex min-h-12 items-center gap-2 rounded-xl bg-surface-soft px-2.5 text-left hover:bg-card-hover"
-              >
-                <action.icon size={18} className="shrink-0 text-accent" aria-hidden />
-                <span className="min-w-0 truncate">{action.label}</span>
-              </button>
+              { title: "ทำเลย", items: QUICK_CREATE.filter((action) => can(action.permission)) },
+              { title: "ไปที่หน้า", items: filterNavByAccess([...MAIN_NAV, ...EXTRA_NAV], can) },
+            ].filter((group) => group.items.length > 0).map((group) => (
+              <section key={group.title} aria-label={group.title}>
+                <h3 className="px-3 pb-1 text-xs text-muted">{group.title}</h3>
+                {group.items.map((action) => (
+                  <button
+                    key={action.href}
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      router.push(action.href);
+                    }}
+                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-card-hover lg:min-h-10"
+                  >
+                    <action.icon size={18} className="shrink-0 text-muted" aria-hidden />
+                    <span className="min-w-0 truncate">{action.label}</span>
+                  </button>
+                ))}
+              </section>
             ))}
           </div>
         )}
@@ -172,11 +177,9 @@ export function CommandPalette({
                 href={result.href}
                 onClick={onClose}
                 onMouseEnter={() => setActive(index)}
-                className="flex min-h-11 items-center gap-3 rounded-xl p-3 aria-selected:bg-card-hover"
+                className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 aria-selected:bg-accent-soft"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft">
-                  <Icon size={16} className="text-accent" />
-                </div>
+                <Icon size={18} className="shrink-0 text-muted" aria-hidden />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{result.title}</p>
                   <p className="truncate text-xs text-muted">{result.subtitle}</p>

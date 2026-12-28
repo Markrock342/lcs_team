@@ -89,7 +89,7 @@ export function ActionFeedbackProvider({ children }: { children: React.ReactNode
           </Button>
         </div>
       </Modal>
-      <div className="pointer-events-none fixed inset-x-4 bottom-[5.5rem] z-[60] flex flex-col gap-2 lg:inset-x-auto lg:right-4 lg:bottom-28 lg:w-[min(100%-2rem,22rem)]">
+      <div className="pointer-events-none toast-stack fixed inset-x-4 bottom-[calc(var(--tabbar)+5.5rem+env(safe-area-inset-bottom,0px))] z-60 flex flex-col gap-2 lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-96">
         {saving && (
           <div className="pointer-events-auto rounded-xl bg-card px-4 py-3 text-sm shadow-(--shadow-float)">
             กำลังบันทึก...
@@ -98,7 +98,7 @@ export function ActionFeedbackProvider({ children }: { children: React.ReactNode
         {toasts.map((item) => (
           <div
             key={item.id}
-            className="animate-slide-up pointer-events-auto flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-(--shadow-float)"
+            className="animate-slide-up pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-2 text-sm shadow-(--shadow-float)"
             role="status"
           >
             <span>{item.message}</span>

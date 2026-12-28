@@ -2,27 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { MoreHorizontal } from "lucide-react";
+import { ArrowLeft, MoreHorizontal, Search } from "lucide-react";
+import { PageMenu, useDeepPage } from "@/components/PageBar";
+import { Button, buttonClass } from "@/components/ui";
 import { navItemFor } from "@/lib/nav";
 
-export function PageShell({
-  children,
-  width = "wide",
-  className = "",
-}: {
-  children: React.ReactNode;
-  width?: "compact" | "medium" | "wide" | "full";
-  className?: string;
-}) {
-  const widths = {
-    compact: "max-w-2xl",
-    medium: "max-w-4xl",
-    wide: "max-w-6xl",
-    full: "max-w-none",
-  };
+/** กรอบของทุกหน้า: เต็มความกว้าง ขอบเท่ากัน · compact ใช้กับฟอร์มที่ยาวแล้วอ่านยาก */
+export function PageShell({ children, width = "full", className = "" }: { children: React.ReactNode; width?: "compact" | "full"; className?: string }) {
   return (
-    <div className={`mx-auto w-full space-y-4 sm:space-y-6 animate-fade-in ${widths[width]} ${className}`}>
+    <div className={`page-body animate-fade-in space-y-4 px-4 pt-4 lg:space-y-6 lg:px-6 lg:pt-6 2xl:px-8 ${width === "compact" ? "[&>*:not(.page-bar)]:max-w-3xl" : ""} ${className}`}>
       {children}
     </div>
   );
@@ -30,6 +18,17 @@ export function PageShell({
 
 export function getPageTitle(pathname: string): string {
   return navItemFor(pathname)?.label ?? "LCS Team";
+}
+
+/** ช่องค้นหาในแถบควบคุม */
+export function SearchField({ label, value, onChange, className = "" }: { label: string; value: string; onChange: (value: string) => void; className?: string }) {
+  return (
+    <label className={`relative min-w-0 flex-1 lg:max-w-80 ${className}`}>
+      <span className="sr-only">{label}</span>
+      <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+      <input type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder={label} className="min-h-11 w-full rounded-lg border border-control bg-card pl-9 pr-3 text-base placeholder:text-muted focus-visible:-outline-offset-1 lg:min-h-10 lg:text-sm" />
+    </label>
+  );
 }
 
 interface FilterTabsProps {
@@ -64,56 +63,89 @@ export function FilterTabs({ tabs, active, onChange }: FilterTabsProps) {
   );
 }
 
-interface FilterSelectProps {
-  label?: string;
-  value: string;
-  onChange: (key: string) => void;
-  options: { key: string; label: string; count?: number }[];
-}
-
-/** Dropdown filter — ใช้บนมือถือแทนแท็บเยอะๆ */
-export function FilterSelect({ label, value, onChange, options }: FilterSelectProps) {
-  return (
-    <div className="flex items-center gap-2">
-      {label && <span className="text-sm text-muted shrink-0">{label}</span>}
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-card border border-border text-base min-h-11 touch-manipulation"
-      >
-        {options.map((o) => (
-          <option key={o.key} value={o.key}>
-            {o.count !== undefined ? `${o.label} (${o.count})` : o.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
+export type PrimaryAction = { label: string; icon: React.ReactNode; onClick: () => void; disabled?: boolean };
 
 interface PageHeaderProps {
   title: string;
   description?: string;
-  /** ปุ่มหลักของหน้า 1 ปุ่ม */
-  action?: React.ReactNode;
+  /** หน้าลึก: กลับไปที่ไหน */
+  back?: string;
+  /** แท็บของหน้า */
+  tabs?: React.ReactNode;
+  /** ค้นหาและตัวกรอง */
+  tools?: React.ReactNode;
+  /** คำสั่งรอง: จอคอมเป็นปุ่ม มือถืออยู่ในเมนูจุดบนแถบบน */
+  more?: RowMenuItem[];
+  /** ปุ่มหลัก 1 ปุ่ม · มือถือเป็นปุ่มลอยมุมล่าง */
+  primary?: PrimaryAction | false;
 }
 
-/** หัวหน้าเพจบรรทัดเดียว: ไอคอนประจำเมนู ชื่อหน้า และปุ่มหลัก */
-export function PageHeader({ title, description, action }: PageHeaderProps) {
-  const item = navItemFor(usePathname());
-  // มือถือมีชื่อเมนูอยู่บนแถบหัวแล้ว ชื่อซ้ำจึงเก็บไว้ให้โปรแกรมอ่านหน้าจออย่างเดียว
-  const repeated = item?.label === title;
-
+/** แถบควบคุมแถวเดียวของทุกหน้า: ชื่อ แท็บ เครื่องมือ ปุ่มหลัก */
+export function PageHeader({ title, description, back, tabs, tools, more = [], primary }: PageHeaderProps) {
+  useDeepPage(title, back);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className={`flex min-w-0 items-center gap-3 ${repeated ? "max-sm:sr-only" : ""}`}>
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold leading-snug wrap-anywhere sm:text-2xl">{title}</h1>
-          {description && <p className="max-w-2xl text-sm text-muted max-sm:hidden">{description}</p>}
+    <>
+      {/* มือถือมีชื่อบนแถบกรมแล้ว ชื่อซ้ำเก็บไว้ให้โปรแกรมอ่านหน้าจอ */}
+      <div data-deep={back ? "" : undefined} className={`page-bar -mx-4 -mt-4 bg-card lg:sticky lg:top-0 lg:z-30 lg:-mx-6 lg:-mt-6 lg:border-b lg:border-border 2xl:-mx-8 ${tabs || tools ? "border-b border-border" : ""}`}>
+        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 lg:min-h-14 lg:px-6 lg:py-1 2xl:px-8 ${tabs || tools ? "py-2" : ""}`}>
+          {back && (
+            <Link href={back} aria-label="กลับ" className="-mr-2 flex size-10 items-center justify-center rounded-lg text-muted hover:bg-card-hover hover:text-foreground max-lg:hidden">
+              <ArrowLeft size={20} aria-hidden />
+            </Link>
+          )}
+          <div className="min-w-0 max-lg:sr-only">
+            <h1 className="truncate text-lg font-semibold">{title}</h1>
+            {description && <p className="max-w-3xl truncate text-xs text-muted">{description}</p>}
+          </div>
+          {tabs && <div className="max-lg:w-full">{tabs}</div>}
+          {tools && <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-lg:basis-full">{tools}</div>}
+          {(more.length > 0 || primary) && (
+            <div className="flex shrink-0 items-center gap-2 max-lg:hidden lg:ml-auto">
+              {more.map((item) => {
+                const face = <>{item.icon}{item.label}</>;
+                return item.href
+                  ? <Link key={item.label} href={item.href} {...outside(item.href)} className={buttonClass("secondary")}>{face}</Link>
+                  : <Button key={item.label} variant="secondary" onClick={item.onClick} disabled={item.disabled}>{face}</Button>;
+              })}
+              {primary && <Button data-primary onClick={primary.onClick} disabled={primary.disabled}>{primary.icon}{primary.label}</Button>}
+            </div>
+          )}
         </div>
       </div>
-      {action && <div className="flex flex-wrap items-center gap-2 max-sm:w-full [&>a]:max-sm:flex-1 [&>button]:max-sm:flex-1 [&>a>button]:max-sm:w-full">{action}</div>}
-    </div>
+      {more.length > 0 && <PageMenu><RowMenu items={more} onRail /></PageMenu>}
+      {primary && <FloatingAction {...primary} low={Boolean(back)} />}
+    </>
+  );
+}
+
+/** ปุ่มหลักบนมือถือ อยู่ใกล้นิ้วโป้ง · เลื่อนลงแล้วเหลือแต่ไอคอน */
+function FloatingAction({ label, icon, onClick, disabled, low }: PrimaryAction & { low: boolean }) {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const now = window.scrollY;
+      if (Math.abs(now - last) < 8) return;
+      setNarrow(now > last && now > 40);
+      last = now;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return (
+    <button
+      type="button"
+      data-primary
+      aria-label={label}
+      onClick={onClick}
+      disabled={disabled}
+      className={`floating-action fixed right-4 z-30 flex h-14 min-w-14 touch-manipulation items-center justify-center rounded-3xl bg-accent px-4 text-base font-semibold text-on-accent shadow-(--shadow-float) active:scale-[0.97] disabled:opacity-50 lg:hidden ${low ? "bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]" : "bottom-[calc(var(--tabbar)+1rem+env(safe-area-inset-bottom,0px))]"}`}
+    >
+      {icon}
+      <span aria-hidden className={`grid transition-[grid-template-columns,opacity] duration-200 ${narrow ? "grid-cols-[0fr] opacity-0" : "grid-cols-[1fr] opacity-100"}`}>
+        <span className="overflow-hidden whitespace-nowrap"><span className="pl-2">{label}</span></span>
+      </span>
+    </button>
   );
 }
 
@@ -197,12 +229,17 @@ export function QuickActionGrid({ actions }: { actions: QuickAction[] }) {
 export type RowMenuItem = {
   label: string;
   icon?: React.ReactNode;
-  onClick: () => void;
+  onClick?: () => void;
+  /** ใช้แทน onClick เมื่อเป็นลิงก์ */
+  href?: string;
   danger?: boolean;
+  disabled?: boolean;
 };
 
+const outside = (href: string) => (href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {});
+
 /** เมนู ⋯ สำหรับ action รอง — ลดปุ่มรกบนมือถือ */
-export function RowMenu({ items }: { items: RowMenuItem[] }) {
+export function RowMenu({ items, onRail = false }: { items: RowMenuItem[]; onRail?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -211,8 +248,17 @@ export function RowMenu({ items }: { items: RowMenuItem[] }) {
     function close(e: PointerEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      ref.current?.querySelector("button")?.focus();
+    }
     document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   return (
@@ -221,29 +267,20 @@ export function RowMenu({ items }: { items: RowMenuItem[] }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="p-2.5 rounded-xl border border-border hover:bg-card-hover text-muted touch-manipulation min-h-11 min-w-11 flex items-center justify-center"
+        className={`flex size-11 touch-manipulation items-center justify-center rounded-lg transition-colors lg:size-10 ${onRail ? "active:bg-rail-hover" : "text-muted hover:bg-card-hover hover:text-foreground"}`}
         aria-label="เมนู"
       >
-        <MoreHorizontal size={18} />
+        <MoreHorizontal size={20} aria-hidden />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-50 min-w-48 bg-card border border-border rounded-xl shadow-(--shadow-float) py-1 text-sm">
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className={`w-full flex min-h-11 items-center gap-2.5 px-4 py-2.5 hover:bg-card-hover text-left touch-manipulation ${
-                item.danger ? "text-(--status-red-fg) hover:bg-(--status-red-bg)" : ""
-              }`}
-              onClick={() => {
-                setOpen(false);
-                item.onClick();
-              }}
-            >
-              {item.icon}
-              {item.label}
-            </button>
-          ))}
+        <div className="menu-pop off-rail absolute right-0 top-full z-50 mt-1 min-w-52 rounded-2xl border border-border bg-card py-1 text-sm text-foreground shadow-(--shadow-float)">
+          {items.map((item) => {
+            const look = `flex min-h-11 w-full touch-manipulation items-center gap-3 px-4 py-2 text-left lg:min-h-10 ${item.danger ? "text-(--status-red-fg) hover:bg-(--status-red-bg)" : "hover:bg-card-hover"}`;
+            const face = <>{item.icon && <span aria-hidden className={item.danger ? "" : "text-muted"}>{item.icon}</span>}{item.label}</>;
+            return item.href
+              ? <Link key={item.label} href={item.href} {...outside(item.href)} onClick={() => setOpen(false)} className={look}>{face}</Link>
+              : <button key={item.label} type="button" disabled={item.disabled} className={`${look} disabled:opacity-50`} onClick={() => { setOpen(false); item.onClick?.(); }}>{face}</button>;
+          })}
         </div>
       )}
     </div>

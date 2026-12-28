@@ -22,7 +22,32 @@ const KIND_ICON = {
   invoice: Receipt,
 } as const;
 
-export function NotificationBell() {
+/** กระดิ่ง: จอคอมเปิดแผงข้างเมนู · มือถือ (link) ไปหน้าแจ้งเตือนเลย */
+export function NotificationBell({ link = false }: { link?: boolean }) {
+  return link ? <BellLink /> : <BellPanel />;
+}
+
+const BELL = "menu-link relative flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-lg hover:bg-rail-hover hover:text-rail-fg active:bg-rail-hover lg:size-10";
+
+function bellLabel(count: number) {
+  return count ? `แจ้งเตือน ${count} รายการยังไม่อ่าน` : "แจ้งเตือน";
+}
+
+function BellFace({ count }: { count: number }) {
+  return (
+    <>
+      <Bell size={20} aria-hidden />
+      {count > 0 && <span className="absolute left-5 top-1 min-w-5 rounded-full bg-(--badge) px-1 text-center text-xs font-semibold leading-5 text-(--badge-fg)">{count > 99 ? "99+" : count}</span>}
+    </>
+  );
+}
+
+function BellLink() {
+  const { unreadCount } = useNotifications();
+  return <Link href="/notifications" aria-label={bellLabel(unreadCount)} className={BELL}><BellFace count={unreadCount} /></Link>;
+}
+
+function BellPanel() {
   const [open, setOpen] = useState(false);
   const { items, unreadCount: count, loading, error, refresh: load, markRead, markAllRead } = useNotifications();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -76,20 +101,15 @@ export function NotificationBell() {
           setOpen((v) => !v);
           if (!open) load();
         }}
-        className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-card-hover active:bg-card-hover touch-manipulation"
-        aria-label={count ? `แจ้งเตือน ${count} รายการยังไม่อ่าน` : "แจ้งเตือน"}
+        className={BELL}
+        aria-label={bellLabel(count)}
         aria-expanded={open}
       >
-        <Bell size={20} />
-        {count > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-5 h-5 flex items-center justify-center rounded-full bg-accent px-1 text-xs font-semibold text-on-accent">
-            {count > 99 ? "99+" : count}
-          </span>
-        )}
+        <BellFace count={count} />
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-[calc(3.75rem+env(safe-area-inset-top))] z-50 overflow-hidden rounded-xl border border-border bg-card shadow-(--shadow-float) lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:w-96">
+        <div className="menu-pop off-rail fixed left-[calc(var(--rail-width)+0.5rem)] top-3 z-50 flex max-h-[min(40rem,calc(100dvh-1.5rem))] w-96 origin-top-left flex-col overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-(--shadow-float)">
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <div><p className="font-semibold text-sm">การแจ้งเตือน</p><p className="mt-0.5 text-xs text-muted">{loading ? "กำลังเชื่อมต่อ…" : error ? "รอเชื่อมต่อใหม่" : "อัปเดตอัตโนมัติ"}</p></div>
             {count > 0 && (
@@ -106,7 +126,7 @@ export function NotificationBell() {
           {error && <div role="status" className="bg-(--status-amber-bg) px-4 py-3 text-sm text-(--status-amber-fg)">
             <p>{error}</p><button type="button" onClick={() => void load()} className="min-h-11 font-medium underline">ลองเชื่อมต่ออีกครั้ง</button>
           </div>}
-          <div className="max-h-80 overflow-y-auto overscroll-contain scroll-touch">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-touch">
             {loading ? (<p className="py-8 text-center text-sm text-muted">กำลังโหลด…</p>) : items.length === 0 ? (
               <p className="text-sm text-muted text-center py-8">ไม่มีแจ้งเตือน</p>
             ) : (
@@ -151,11 +171,11 @@ function NotificationRow({
       type="button"
       onClick={onOpen}
       className={`w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-card-hover transition-colors touch-manipulation ${
-        item.read || dimmed ? "" : "bg-accent-soft"
+        item.read || dimmed ? "text-muted" : ""
       }`}
     >
-      <div className="p-1.5 rounded-lg bg-accent-soft text-accent shrink-0 mt-0.5">
-        <Icon size={14} />
+      <div className="mt-1 shrink-0 text-muted">
+        <Icon size={16} aria-hidden />
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{item.title}</p>

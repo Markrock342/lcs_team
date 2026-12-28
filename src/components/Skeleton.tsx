@@ -23,12 +23,12 @@ export function ListSkeleton({ rows = 5, label = "กำลังโหลด" }
 
 export function PageSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
-      <div className="flex min-h-11 items-center justify-between gap-4">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-11 w-28" />
+    <div>
+      <div className="flex min-h-14 items-center justify-between gap-4 border-b border-border bg-card px-4 lg:px-6 2xl:px-8">
+        <Skeleton className="h-7 w-40" />
+        <Skeleton className="h-10 w-28 max-lg:hidden" />
       </div>
-      <ListSkeleton rows={6} />
+      <div className="p-4 lg:p-6 2xl:px-8"><ListSkeleton rows={6} /></div>
     </div>
   );
 }

@@ -533,33 +533,27 @@ export function Textarea({
   );
 }
 
+const BUTTON = {
+  primary: "bg-accent hover:bg-accent-dim text-on-accent font-semibold",
+  secondary: "bg-card hover:bg-card-hover border border-control text-foreground font-medium",
+  danger: "bg-(--status-red-bg) text-(--status-red-fg) font-semibold border border-(--status-red-fg)/40 hover:border-(--status-red-fg)",
+  ghost: "font-medium text-accent hover:bg-accent-soft",
+};
+
+/** หน้าตาปุ่ม สำหรับลิงก์ที่ทำหน้าที่เหมือนปุ่ม */
+export function buttonClass(variant: keyof typeof BUTTON = "primary", className = "") {
+  return `inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 lg:min-h-10 ${BUTTON[variant]} ${className}`;
+}
+
 export function Button({
   variant = "primary",
   loading,
   children,
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "danger" | "ghost";
-  loading?: boolean;
-}) {
-  const variants = {
-    primary:
-      "bg-accent hover:bg-accent-dim text-on-accent font-semibold",
-    secondary:
-      "bg-card hover:bg-card-hover border border-control text-foreground font-medium",
-    danger: "bg-(--status-red-bg) text-(--status-red-fg) font-semibold border border-(--status-red-fg)/40 hover:border-(--status-red-fg)",
-    ghost: "font-medium text-accent hover:bg-accent-soft",
-  };
-
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof BUTTON; loading?: boolean }) {
   return (
-    <button
-      {...props}
-      disabled={loading || props.disabled}
-      className={`inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 lg:min-h-10 ${variants[variant]} ${props.className ?? ""}`}
-    >
-      {loading ? (
-        <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-      ) : null}
+    <button {...props} disabled={loading || props.disabled} className={buttonClass(variant, props.className)}>
+      {loading && <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
       {children}
     </button>
   );

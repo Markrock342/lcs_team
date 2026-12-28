@@ -24,18 +24,9 @@ export function Logo({
       width={px}
       height={px}
       unoptimized
-      className={`object-contain ${className}`}
+      // ไฟล์โลโก้เป็นวงกลมบนพื้นทึบ ตัดขอบตามวงแล้วไม่เห็นเป็นกล่อง
+      className={`rounded-full object-cover [clip-path:circle(47%)] ${className}`}
       priority={size === "lg" || size === "xl"}
     />
-  );
-}
-
-export function LogoMark({ className = "" }: { className?: string }) {
-  return (
-    <div
-      className={`relative flex items-center justify-center rounded-full border border-accent/40 bg-brand-glow ${className}`}
-    >
-      <Logo size="sm" />
-    </div>
   );
 }
