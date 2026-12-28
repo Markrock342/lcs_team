@@ -102,7 +102,7 @@ export function LedgerTab({ transactions, unposted, books, today }: { transactio
 
   const side = [["กองกลาง", signed(totals.fund)], ["VAT ขาย", formatBaht(totals.vatIn)], ["VAT ซื้อ", formatBaht(totals.vatOut)]];
   const summary = (
-    <section aria-label={`สรุปบัญชี ${label}`} className="on-rail rounded-2xl bg-rail p-5 text-rail-muted max-lg:-mx-4 max-lg:rounded-none max-lg:px-4 max-lg:py-4">
+    <section aria-label={`สรุปบัญชี ${label}`} data-content className="on-rail rounded-2xl bg-rail p-5 text-rail-muted max-lg:-mx-4 max-lg:rounded-none max-lg:px-4 max-lg:py-4">
       <div className="flex flex-wrap-reverse items-start justify-between gap-3 xl:flex-col-reverse xl:flex-nowrap">
         <div>
           <p className="text-sm">สุทธิ (เงินเข้าหักเงินออก)</p>

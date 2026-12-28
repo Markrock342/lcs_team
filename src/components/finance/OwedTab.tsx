@@ -101,7 +101,7 @@ export function OwedTab({ summary, today, onReceive, onOpen, onCreate }: Props) 
     <div className="space-y-4 lg:space-y-6">
       {summary.owed.length > 0 ? (
         <>
-          <section aria-label="ยอดค้างรับ" className="on-rail flex flex-wrap items-end justify-between gap-x-10 gap-y-2 rounded-2xl bg-rail p-5 text-rail-muted max-lg:-mx-4 max-lg:-mt-4 max-lg:rounded-none max-lg:px-4 max-lg:py-4 lg:px-6">
+          <section aria-label="ยอดค้างรับ" data-content className="on-rail flex flex-wrap items-end justify-between gap-x-10 gap-y-2 rounded-2xl bg-rail p-5 text-rail-muted max-lg:-mx-4 max-lg:-mt-4 max-lg:rounded-none max-lg:px-4 max-lg:py-4 lg:px-6">
             <div>
               <p className="text-sm">ลูกค้าค้างจ่ายทั้งหมด {summary.owed.length} ใบ</p>
               <p className="text-3xl font-semibold tabular-nums text-rail-fg wrap-anywhere">{formatBaht(summary.total)}</p>

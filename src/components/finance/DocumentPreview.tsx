@@ -38,7 +38,7 @@ export function DocumentSheet({ invoice, onEdit, docked = false }: { invoice: In
           <Button variant="secondary" onClick={printDocument}><Printer size={16} aria-hidden /> พิมพ์</Button>
           <Button loading={exporting} onClick={() => void savePdf()}><FileDown size={16} aria-hidden /> บันทึก PDF</Button>
         </div>
-        <div id="document-print-area" className={`overflow-y-auto rounded-lg border border-border bg-surface-soft ${docked ? "max-h-[calc(100dvh-13rem)]" : "max-h-[65vh]"}`}>
+        <div id="document-print-area" role="region" aria-label="หน้าเอกสาร" tabIndex={0} className={`overflow-y-auto rounded-lg border border-border bg-surface-soft ${docked ? "max-h-[calc(100dvh-13rem)]" : "max-h-[65vh]"}`}>
           <DocumentScaler><div id="document-pdf-root" className="mx-auto"><LCSDocumentPreview data={previewOf(form)} client={invoice.client} /></div></DocumentScaler>
         </div>
       </div>
