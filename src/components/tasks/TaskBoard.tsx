@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ListChecks, MoreHorizontal, Paperclip, UserRound } from "lucide-react";
 import { Avatar } from "@/components/ui";
-import { SegmentedTabs } from "@/components/mobile-ui";
 import { StageRing } from "@/components/StageRing";
 import { TASK_COLUMNS } from "@/lib/constants";
 import { columnOf, dueText, type TaskColumnKey } from "@/lib/tasks/rules";
@@ -28,7 +27,7 @@ type CardProps = {
 function BoardCard({ task, parentTitle, today, canEdit, mine, selected, onOpen, onMove, onDragEnd }: CardProps) {
   const [menuAt, setMenuAt] = useState<DOMRect | null>(null);
   const due = dueText(task, today);
-  const place = [task.client?.name, parentTitle !== task.title && parentTitle].filter(Boolean).join(" · ");
+  const place = [parentTitle !== task.title && parentTitle, task.client?.name].filter(Boolean).join(" · ");
   return (
     <>
     <article
@@ -97,9 +96,20 @@ export function TaskBoard({ tasks, titles, today, canEdit, mine, openId, onOpen,
   }
 
   return (
-    <div className="flex h-[calc(100dvh-8.6rem-var(--tabs-space))] max-lg:-mb-24 min-h-80 flex-col gap-3 lg:h-[calc(100dvh-7rem)]">
-      <div className="lg:hidden">
-        <SegmentedTabs<TaskColumnKey> label="เลือกขั้นงาน" active={shownKey} onChange={show} tabs={columns.map((column) => ({ key: column.key, label: column.label, count: column.items.length }))} />
+    <div className="flex h-[calc(100dvh-7.6rem-var(--tabs-space))] max-lg:-mb-24 min-h-80 flex-col gap-3 lg:h-[calc(100dvh-7rem)]">
+      <div role="group" aria-label="เลือกขั้นงาน" className="-mx-4 -mt-4 grid grid-cols-4 border-b border-border bg-card lg:hidden">
+        {columns.map((column) => (
+          <button
+            key={column.key}
+            type="button"
+            aria-pressed={column.key === shownKey}
+            onClick={() => show(column.key)}
+            className="-mb-px flex min-h-13 touch-manipulation flex-col items-center justify-center gap-0.5 border-b-2 border-transparent text-xs text-muted aria-pressed:border-accent aria-pressed:font-semibold aria-pressed:text-foreground"
+          >
+            {column.label}
+            <span className="flex items-center gap-1 tabular-nums"><StageRing status={column.to} size={15} />{column.items.length}</span>
+          </button>
+        ))}
       </div>
       <div
         ref={trackRef}
@@ -127,7 +137,7 @@ export function TaskBoard({ tasks, titles, today, canEdit, mine, openId, onOpen,
               className={`flex w-full shrink-0 snap-center flex-col transition-colors max-lg:px-4 lg:min-h-0 lg:w-auto lg:rounded-xl ${over === column.key ? "bg-accent-soft" : "lg:bg-surface-raised"}`}
             >
               <h2 className="flex shrink-0 items-center gap-2 px-3 pb-1 pt-3 text-sm font-semibold max-lg:sr-only"><StageRing status={column.to} size={18} />{column.label}<span className="font-normal tabular-nums text-muted">{column.items.length}</span></h2>
-              <div tabIndex={0} role="group" aria-label={`งาน${column.label}`} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain max-lg:pb-24 lg:p-2">
+              <div tabIndex={0} role="group" aria-label={`งาน${column.label}`} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain max-lg:pb-4 lg:p-2">
                 {shown.map((task) => (
                   <BoardCard key={task.id} task={task} parentTitle={task.parent_id ? titles.get(task.parent_id) : undefined} today={today} canEdit={canEdit} mine={mine} selected={openId === task.id} onOpen={onOpen} onMove={onMove} onDragEnd={() => setOver(null)} />
                 ))}

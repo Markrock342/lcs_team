@@ -374,13 +374,15 @@ type LayerProps = {
   guard?: boolean;
   /** ปุ่มเพิ่มข้างปุ่มปิด */
   tools?: React.ReactNode;
+  /** หัวเป็นแค่บริบท ชื่อเรื่องจริงอยู่ในเนื้อหา */
+  quietTitle?: boolean;
   children: React.ReactNode;
 };
 
-function LayerHeader({ title, tools, onClose }: { title: string; tools?: React.ReactNode; onClose: () => void }) {
+function LayerHeader({ title, tools, quietTitle, onClose }: { title: string; quietTitle?: boolean; tools?: React.ReactNode; onClose: () => void }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1.5 pl-5 pr-2 max-sm:pt-0">
-      <h2 className="min-w-0 truncate text-base font-semibold sm:text-lg">{title}</h2>
+      <h2 className={`min-w-0 truncate ${quietTitle ? "text-sm text-muted" : "text-base font-semibold sm:text-lg"}`}>{title}</h2>
       <span className="flex shrink-0 items-center">
         {tools}
         <button
@@ -560,7 +562,7 @@ export function Drawer({ open, ...props }: LayerProps & { footer?: React.ReactNo
   return open ? <DrawerLayer {...props} /> : null;
 }
 
-function DrawerLayer({ onClose, title, guard = false, tools, footer, children }: Omit<LayerProps, "open"> & { footer?: React.ReactNode }) {
+function DrawerLayer({ onClose, title, quietTitle, guard = false, tools, footer, children }: Omit<LayerProps, "open"> & { footer?: React.ReactNode }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const { requestClose, bar, onInput } = useGuardedClose(onClose, guard);
@@ -579,7 +581,7 @@ function DrawerLayer({ onClose, title, guard = false, tools, footer, children }:
         onInput={onInput}
         className="layer-panel relative flex h-dvh w-full flex-col bg-card pt-safe shadow-(--shadow-float) sm:max-w-[35rem]"
       >
-        <div className="shrink-0 border-b border-border py-0.5"><LayerHeader title={title} tools={tools} onClose={requestClose} /></div>
+        <div className="shrink-0 border-b border-border py-0.5"><LayerHeader quietTitle={quietTitle} title={title} tools={tools} onClose={requestClose} /></div>
         {bar}
         <div data-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
         {footer ? <div className="shrink-0 border-t border-border bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px)+var(--keyboard,0px))]">{footer}</div> : <div className="pb-safe" />}

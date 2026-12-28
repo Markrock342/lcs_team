@@ -115,13 +115,22 @@ export function PageHeader({ title, description, back, tabs, tools, toolsClosed 
         </div>
       </div>
       {more.length > 0 && <PageMenu><RowMenu items={more} onRail /></PageMenu>}
-      {primary && <FloatingAction {...primary} low={Boolean(back)} />}
+      {primary && (back ? <FloatingAction {...primary} /> : <TabAction {...primary} />)}
     </>
   );
 }
 
-/** ปุ่มหลักบนมือถือ อยู่ใกล้นิ้วโป้ง · เลื่อนลงแล้วหลบ ไม่บังแถวที่กำลังอ่าน */
-function FloatingAction({ label, icon, onClick, disabled, low }: PrimaryAction & { low: boolean }) {
+/** ปุ่มหลักบนมือถือ อยู่ในแถบล่างข้างเมนู จึงไม่บังเนื้อหา */
+function TabAction({ label, icon, onClick, disabled }: PrimaryAction) {
+  return (
+    <button type="button" data-primary aria-label={label} onClick={onClick} disabled={disabled} className="tab-action fixed m-0! bottom-[calc(0.5rem+env(safe-area-inset-bottom,0px))] right-3 z-45 flex size-12 touch-manipulation items-center justify-center rounded-full bg-accent text-on-accent active:scale-[0.97] disabled:opacity-50 lg:hidden">
+      {icon}
+    </button>
+  );
+}
+
+/** ปุ่มหลักของหน้าลึกที่ไม่มีแถบล่าง · เลื่อนลงแล้วหลบ ไม่บังแถวที่กำลังอ่าน */
+function FloatingAction({ label, icon, onClick, disabled }: PrimaryAction) {
   const [away, setAway] = useState(false);
   useEffect(() => {
     let from: Element | null = null;
@@ -146,7 +155,7 @@ function FloatingAction({ label, icon, onClick, disabled, low }: PrimaryAction &
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className={`floating-action fixed right-4 z-30 flex size-14 touch-manipulation items-center justify-center rounded-full bg-accent text-on-accent shadow-(--shadow-float) transition-[translate,opacity] duration-200 active:scale-[0.97] disabled:opacity-50 data-away:pointer-events-none data-away:translate-y-24 data-away:opacity-0 focus-visible:translate-y-0 focus-visible:opacity-100 lg:hidden ${low ? "bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]" : "bottom-[calc(var(--tabbar)+1rem+env(safe-area-inset-bottom,0px))]"}`}
+      className="floating-action fixed right-4 z-30 flex size-14 touch-manipulation items-center justify-center rounded-full bg-accent text-on-accent shadow-(--shadow-float) transition-[translate,opacity] duration-200 active:scale-[0.97] disabled:opacity-50 data-away:pointer-events-none data-away:translate-y-24 data-away:opacity-0 focus-visible:translate-y-0 focus-visible:opacity-100 lg:hidden bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]"
     >
       {icon}
     </button>

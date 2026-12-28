@@ -290,7 +290,7 @@ function DockedPanel({ taskId, title, onClose, footer, children }: { taskId: str
   return (
     <aside ref={panelRef} data-task-panel tabIndex={-1} aria-label={title} className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col overflow-clip rounded-xl border border-border bg-card focus-visible:outline-none">
       <div className="flex shrink-0 items-center justify-between border-b border-border gap-2 pl-5 pr-2">
-        <h2 className="truncate font-semibold">{title}</h2>
+        <h2 className="truncate text-sm text-muted">{title}</h2>
         <button type="button" onClick={onClose} aria-label="ปิด" className="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-card-hover hover:text-foreground"><X size={18} aria-hidden /></button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
@@ -314,7 +314,7 @@ export function TaskPanel({ taskId, api, docked = false, onOpen, onClose }: { ta
     return () => { live = false; };
   }, [missing, checked, reload]);
 
-  const title = task?.client?.name ?? (task?.parent_id ? "งานย่อย" : "งาน");
+  const title = [task?.parent_id ? "งานย่อย" : "งาน", task?.client?.name].filter(Boolean).join(" · ");
   const footer = task && api.canEdit && nextStep(task.status) ? <NextFooter task={task} api={api} /> : undefined;
   const body = task ? (
     <TaskDetails key={task.id} task={task} api={api} onOpen={onOpen} onClose={onClose} />
@@ -327,5 +327,5 @@ export function TaskPanel({ taskId, api, docked = false, onOpen, onClose }: { ta
   );
 
   if (docked) return taskId ? <DockedPanel taskId={taskId} title={title} onClose={onClose} footer={footer}>{body}</DockedPanel> : null;
-  return <Drawer open={Boolean(taskId)} onClose={onClose} title={title} footer={footer}>{body}</Drawer>;
+  return <Drawer quietTitle open={Boolean(taskId)} onClose={onClose} title={title} footer={footer}>{body}</Drawer>;
 }

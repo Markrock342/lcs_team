@@ -22,8 +22,8 @@ export type RowActions = {
 };
 
 /** คอลัมน์ของตารางงาน ใช้เมื่อกรอบกว้างพอ แคบกว่านั้นเป็นแถวสองบรรทัด */
-const COLUMNS = "@4xl:grid @4xl:grid-cols-[7.5rem_minmax(0,1.8fr)_minmax(0,1fr)_8.5rem_7.5rem_4.5rem_6rem] @4xl:gap-x-3";
-const MY_COLUMNS = "@4xl:grid @4xl:grid-cols-[7.5rem_minmax(0,1.8fr)_minmax(0,1fr)_7.5rem_4.5rem_6rem] @4xl:gap-x-3";
+const COLUMNS = "@4xl:grid @4xl:grid-cols-[7.5rem_minmax(0,1.5fr)_minmax(0,1fr)_8.5rem_7.5rem_4.5rem_6rem] @4xl:gap-x-3";
+const MY_COLUMNS = "@4xl:grid @4xl:grid-cols-[7.5rem_minmax(0,1.5fr)_minmax(0,1fr)_7.5rem_4.5rem_6rem] @4xl:gap-x-3";
 
 /** แผ่นขาวของรายการงาน · head = มีหัวคอลัมน์เมื่อกว้างพอ */
 export function TaskSheet({ head = false, mine = false, className = "", children }: { head?: boolean; mine?: boolean; className?: string; children: React.ReactNode }) {
@@ -51,8 +51,8 @@ export function DueLabel({ task, today }: { task: Pick<Task, "due_date" | "statu
   );
 }
 
-/** tone: soft = งานเร่ง ให้ปุ่มเด่นกว่าแถวอื่น · quiet = ข้อความเฉยๆ บนตาราง */
-export function NextStepButton({ task, onNext, tone = "line", className = "" }: { task: Task; onNext: RowActions["onNext"]; tone?: "line" | "soft" | "quiet"; className?: string }) {
+/** tone: soft = งานเร่ง ให้ปุ่มเด่นกว่าแถวอื่น */
+export function NextStepButton({ task, onNext, tone = "line", className = "" }: { task: Task; onNext: RowActions["onNext"]; tone?: "line" | "soft"; className?: string }) {
   const step = nextStep(task.status);
   if (!step) return null;
   return (
@@ -60,7 +60,7 @@ export function NextStepButton({ task, onNext, tone = "line", className = "" }: 
       type="button"
       onClick={() => onNext(task, step.to)}
       aria-label={`${step.label}: ${task.title}`}
-      className={`inline-flex min-h-11 shrink-0 touch-manipulation items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-3 text-sm font-medium text-accent transition-colors hover:border-accent hover:bg-accent-soft active:bg-accent-soft lg:min-h-8 ${{ line: "border-border bg-card", soft: "border-transparent bg-accent-soft", quiet: "border-border bg-card @4xl:border-transparent @4xl:bg-transparent" }[tone]} ${className}`}
+      className={`inline-flex min-h-11 shrink-0 touch-manipulation items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-3 text-sm font-medium text-accent transition-colors hover:border-accent hover:bg-accent-soft active:bg-accent-soft lg:min-h-8 ${{ line: "border-border bg-card", soft: "border-transparent bg-accent-soft" }[tone]} ${className}`}
     >
       {step.to === "done" && <Check size={15} aria-hidden />}
       {step.label}
@@ -156,7 +156,7 @@ export function TaskRow({ task, subtasks = [], allSubtasks = [], parentTitle, op
               <span className="sr-only">{TASK_STATUS_LABELS[task.status]}</span>
               <DueLabel task={task} today={actions.today} />
               {!actions.mine && <Assignee task={task} />}
-              <span className="min-w-0 truncate">{[place, from].filter(Boolean).join(" · ")}</span>
+              <span className="min-w-0 truncate">{[from, place].filter(Boolean).join(" · ")}</span>
               <Counts task={task} />
             </span>
           </button>
@@ -177,7 +177,7 @@ export function TaskRow({ task, subtasks = [], allSubtasks = [], parentTitle, op
         {!actions.mine && <span className="hidden min-w-0 text-sm @4xl:flex"><Assignee task={task} named /></span>}
         <span className="hidden text-sm text-muted @4xl:block"><DueLabel task={task} today={actions.today} /></span>
         <span className="hidden items-center gap-2 text-xs text-muted @4xl:flex"><Counts task={task} /></span>
-        <span className="relative z-10 flex shrink-0 justify-end">{actions.canEdit && <NextStepButton task={task} onNext={actions.onNext} tone={due?.late || due?.soon ? "soft" : "quiet"} className="@4xl:w-24" />}</span>
+        <span className="relative z-10 flex shrink-0 justify-end">{actions.canEdit && <NextStepButton task={task} onNext={actions.onNext} tone={due?.late || due?.soon ? "soft" : "line"} className="@4xl:w-24" />}</span>
       </div>
       </div>
       {subtasks.length > 0 && open && (

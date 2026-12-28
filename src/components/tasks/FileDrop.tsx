@@ -20,7 +20,7 @@ export function FileDrop({ files, onChange, disabled }: { files: PendingFile[]; 
         onDragOver={(event) => { event.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(event) => { event.preventDefault(); setOver(false); if (!disabled) add(event.dataTransfer.files); }}
-        className={`flex min-h-14 w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm transition-colors ${
+        className={`flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-2 text-sm transition-colors ${
           over ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:border-accent/60 hover:text-foreground"
         }`}
       >

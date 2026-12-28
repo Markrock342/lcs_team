@@ -584,7 +584,8 @@ input, select, textarea {
 /* คีย์บอร์ดเปิด: แถบล่างและปุ่มลอยหลบให้ช่องพิมพ์ */
 :root { --tabs-space: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); }
 [data-keyboard] { --tabs-space: 0px; }
-[data-keyboard] :is(.tabbar, .floating-action) { visibility: hidden; }
+body:has(.tab-action) .tabbar { padding-right: 4rem; }
+[data-keyboard] :is(.tabbar, .tab-action, .floating-action) { visibility: hidden; }
 
 .menu-link {
   transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
@@ -593,7 +594,7 @@ input, select, textarea {
 /* มือถือ: หน้าลึกเลื่อนเข้าจากขวา ปุ่มลอยไม่ขยับตาม */
 @keyframes deep-in { from { transform: translateX(1.5rem); opacity: 0; } }
 @media (max-width: 63.99rem) {
-  .page-body:has(> [data-deep]) > :not(.page-bar, .floating-action) { animation: deep-in 220ms var(--ease-out); }
+  .page-body:has(> [data-deep]) > :not(.page-bar, .tab-action, .floating-action) { animation: deep-in 220ms var(--ease-out); }
 }
 
 .segment-thumb { transition: transform var(--duration-base) var(--ease-out); }
