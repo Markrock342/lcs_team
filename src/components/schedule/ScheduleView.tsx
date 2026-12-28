@@ -74,16 +74,17 @@ export function ScheduleView() {
     return (
       <>
         <DayStrip day={day} today={today} monthName={monthName} due={due} onDay={setDay} />
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 2xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="min-w-0 max-lg:hidden"><MonthCalendar month={month} tasks={open} today={today} selected={day} onOpen={panel.open} onDay={setDay} /></div>
-          <div className="min-w-0 space-y-4">
+          {/* ตามลงมาด้วย กดวันในสัปดาห์ท้ายเดือนแล้วจึงเห็นรายการเปลี่ยน */}
+          <div className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
             <TaskSheet className={`${BLEED} max-lg:-mt-4 max-lg:border-t-0`}>
               <h2 className="flex min-h-12 items-center gap-2 border-b border-border px-4 font-semibold"><span className="flex-1 truncate">{day === today ? `วันนี้ ${TODAY_NAME.format(asDate(day))}` : DAY_NAME.format(asDate(day))}</span>{dueToday.length > 0 && <span className="text-sm font-normal tabular-nums text-muted">ต้องส่ง {dueToday.length} งาน</span>}</h2>
               {dueToday.length > 0 && list(dueToday)}
               {!dueToday.length && <p className="px-4 py-3 text-sm text-muted">ไม่มีงานที่ต้องส่ง{day === today ? "วันนี้" : "วันนั้น"}</p>}
             </TaskSheet>
             {day === today && folded("เลยกำหนด", late, { red: true })}
-            {folded("อยู่ระหว่างทำ", running, { opened: !dueToday.length })}
+            {folded("อยู่ระหว่างทำ", running, { opened: day !== today || !dueToday.length })}
             {ahead.length > 0 && (
               <TaskSheet className={`${BLEED} lg:hidden`}>
                 {ahead.map(([date, tasks]) => (
@@ -108,7 +109,7 @@ export function ScheduleView() {
           const profile = api.profiles.find((item) => item.id === row.id);
           const name = profile?.display_name ?? "ยังไม่มีผู้รับผิดชอบ";
           return (
-            <Card key={row.id ?? "none"} className={`overflow-clip ${BLEED}`}>
+            <Card key={row.id ?? "none"} className="overflow-clip max-md:-mx-4 max-md:rounded-none! max-md:border-x-0!">
               <header className="space-y-3 p-4">
                 <div className="flex items-center gap-3">
                   <Avatar name={name} src={profile?.avatar_url} />

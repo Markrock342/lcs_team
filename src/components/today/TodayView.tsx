@@ -175,7 +175,7 @@ export function TodayView() {
   const next = (task: Task, to: TaskStatus) => void api.changeStatus(task, to);
   const rowActions = { today, canEdit: api.canEdit, onOpen: panel.open, onNext: next };
   const failed = api.error && !api.tasks.length ? { message: api.error.message, retry: api.reload } : queue.error && !queue.data ? { message: queue.error.message, retry: queue.reload } : null;
-  const side = messages.length > 0 || others.length > 0 || team.length > 0;
+  const side = follow.length > 0;
   const calm = !loading && !failed && !first && !follow.length;
 
   const titleOf = (id: string | null) => (id ? api.tasks.find((row) => row.id === id)?.title : undefined);
@@ -183,7 +183,7 @@ export function TodayView() {
   const counts: Count[] = [
     { label: "เลยกำหนด", count: dueCounts.late, href: "/tasks", icon: AlertTriangle },
     { label: "ส่งวันนี้", count: dueCounts.now, href: "/tasks", icon: CalendarDays },
-    { label: "รอตรวจ", count: review.length, href: "/tasks?status=review", icon: CheckCircle2 },
+    { label: "รอฉันตรวจ", count: review.length, href: "/tasks?status=review", icon: CheckCircle2 },
     { label: "ไม่ได้อ่าน", count: messages.length, href: "/chat", icon: MessageCircle },
   ];
 
@@ -228,7 +228,7 @@ export function TodayView() {
       )}
 
       {!loading && (
-        <div className={`grid items-start gap-4 lg:gap-6 ${side ? "lg:grid-cols-[minmax(0,1fr)_22.5rem]" : ""} ${team.length ? "min-[110rem]:grid-cols-[minmax(0,1fr)_22.5rem_20rem]" : ""}`}>
+        <div className={`grid items-start gap-4 lg:gap-6 ${side || team.length ? "lg:grid-cols-[minmax(0,1fr)_22.5rem]" : ""} ${side && team.length ? "min-[110rem]:grid-cols-[minmax(0,1fr)_22.5rem_20rem]" : ""}`}>
           <div className="min-w-0 space-y-4 lg:space-y-6">
             {taskSection("งานของฉัน", myRest, { href: "/tasks", label: myRest.length > SHOWN ? `ดูทั้งหมด ${mine.length}` : "ดูงานทั้งหมด" }, true)}
             {taskSection("รอฉันตรวจ", reviewRest, { href: "/tasks?status=review", label: "ดูทั้งหมด" })}
@@ -238,7 +238,7 @@ export function TodayView() {
             <FollowList title="ต้องติดตาม" items={others} />
             {team.length > 0 && <div className="min-[110rem]:hidden"><TeamCard team={team} profiles={api.profiles} /></div>}
           </div>}
-          {team.length > 0 && <div className="min-w-0 max-[109.99rem]:hidden"><TeamCard team={team} profiles={api.profiles} /></div>}
+          {team.length > 0 && <div className={side ? "min-w-0 max-[109.99rem]:hidden" : "min-w-0"}><TeamCard team={team} profiles={api.profiles} /></div>}
         </div>
       )}
 

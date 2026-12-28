@@ -215,7 +215,7 @@ function TaskDetails({ task, api, onOpen, onClose }: { task: Task; api: TasksApi
           <h3 className="text-sm font-semibold">งานย่อย{subtasks.length > 0 && <span className="font-normal text-muted"> เสร็จ {done} จาก {subtasks.length}</span>}</h3>
           {subtasks.length > 0 && <StageBar counts={countStages(subtasks)} />}
           {subtasks.length > 0 && (
-            <TaskSheet><ul className="divide-y divide-border">
+            <TaskSheet className="-mx-5 rounded-none! border-x-0!"><ul className="divide-y divide-border">
               {subtasks.map((child) => (
                 <TaskRow key={child.id} task={child.client_id === task.client_id ? { ...child, client: undefined } : child} today={today} canEdit={api.canEdit} onOpen={onOpen} onNext={(row, to) => void api.changeStatus(row, to)} />
               ))}
