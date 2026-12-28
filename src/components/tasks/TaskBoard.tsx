@@ -27,7 +27,7 @@ type CardProps = {
 function BoardCard({ task, parentTitle, today, canEdit, mine, selected, onOpen, onMove, onDragEnd }: CardProps) {
   const [menuAt, setMenuAt] = useState<DOMRect | null>(null);
   const due = dueText(task, today);
-  const place = [parentTitle !== task.title && parentTitle, task.client?.name].filter(Boolean).join(" · ");
+  const place = [parentTitle !== task.title && parentTitle, task.client?.name].filter(Boolean);
   return (
     <>
     <article
@@ -41,7 +41,7 @@ function BoardCard({ task, parentTitle, today, canEdit, mine, selected, onOpen, 
     >
       <button type="button" onClick={() => onOpen(task.id)} className={`block min-h-11 w-full touch-manipulation text-left hover:text-accent lg:min-h-0 ${canEdit ? "pr-8" : ""}`}>
         <span className="line-clamp-2 font-medium leading-snug wrap-anywhere lg:text-sm">{task.title}</span>
-        {place && <span className="mt-0.5 line-clamp-2 text-sm font-normal text-muted">{place}</span>}
+        {place.map((line, index) => <span key={index} className="mt-0.5 line-clamp-1 text-sm font-normal text-muted">{line}</span>)}
       </button>
       {canEdit && <button type="button" aria-haspopup="dialog" aria-label={`ย้ายขั้น: ${task.title}`} onClick={(event) => setMenuAt(menuAt ? null : event.currentTarget.getBoundingClientRect())} className="absolute right-0 top-0 flex size-11 touch-manipulation items-center justify-center rounded-lg text-muted hover:bg-surface-raised hover:text-foreground lg:right-1 lg:top-1 lg:size-8"><MoreHorizontal size={17} aria-hidden /></button>}
       <div className="mt-1.5 flex min-h-8 items-center gap-2">

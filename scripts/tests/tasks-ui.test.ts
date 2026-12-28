@@ -7,11 +7,11 @@ import { loadSource } from "./helpers-load-source.ts";
 const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8");
 
 test("ปัดขวาส่งขั้นถัดไปเมื่อลากพอ และไม่แย่งการเลื่อนหน้า", () => {
-  const { useSwipeRight } = loadSource("src/components/tasks/use-swipe.ts", { react: { useRef: (current: unknown) => ({ current }) } });
+  const swipeRight = loadSource("src/components/tasks/use-swipe.ts", { react: { useRef: (current: unknown) => ({ current }) } }).useSwipeRight;
   const swipe = (dx: number, dy = 0, pointerType = "touch") => {
     let runs = 0;
     const row = { style: {} as Record<string, string>, setPointerCapture() {} };
-    const on = useSwipeRight({ current: row }, () => { runs += 1; });
+    const on = swipeRight({ current: row }, () => { runs += 1; });
     on.onPointerDown({ pointerType, isPrimary: true, clientX: 0, clientY: 0 });
     for (const part of [0.25, 0.5, 1]) on.onPointerMove({ clientX: dx * part, clientY: dy * part, pointerId: 1 });
     on.onPointerUp();
@@ -23,16 +23,16 @@ test("ปัดขวาส่งขั้นถัดไปเมื่อล�
   assert.equal(swipe(-150), 0, "ปัดซ้าย");
   assert.equal(swipe(150, 200), 0, "เลื่อนหน้าลง");
   assert.equal(swipe(150, 0, "mouse"), 0, "เมาส์ใช้ลากข้อความ");
-  assert.deepEqual(useSwipeRight({ current: null }, undefined), {}, "ไม่มีสิทธิ์แก้หรือไม่มีขั้นถัดไป");
+  assert.deepEqual(swipeRight({ current: null }, undefined), {}, "ไม่มีสิทธิ์แก้หรือไม่มีขั้นถัดไป");
 });
 
 test("ข้อความที่พิมพ์ค้างแยกตามงาน และหายเมื่อส่งแล้ว", () => {
-  const { useKeptText } = loadSource("src/hooks/useKeptText.ts", { react: { useState: (init: () => string) => [init(), () => {}] } });
-  useKeptText("subtask:a")[1]("ค้าง");
-  assert.equal(useKeptText("subtask:a")[0], "ค้าง");
-  assert.equal(useKeptText("subtask:b")[0], "");
-  useKeptText("subtask:a")[1]("");
-  assert.equal(useKeptText("subtask:a")[0], "");
+  const keptText = loadSource("src/hooks/useKeptText.ts", { react: { useState: (init: () => string) => [init(), () => {}] } }).useKeptText;
+  keptText("subtask:a")[1]("ค้าง");
+  assert.equal(keptText("subtask:a")[0], "ค้าง");
+  assert.equal(keptText("subtask:b")[0], "");
+  keptText("subtask:a")[1]("");
+  assert.equal(keptText("subtask:a")[0], "");
 });
 
 test("คนที่แก้งานไม่ได้ไม่มีทางย้ายขั้น", () => {
