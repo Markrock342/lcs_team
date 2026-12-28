@@ -105,12 +105,12 @@ export function ProspectImportWizard({
         <input
           type="file"
           accept=".xlsx,.csv,text/csv"
-          className="block w-full text-sm"
+          className="block w-full text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-control file:bg-card file:px-4 file:text-sm file:font-medium file:text-foreground lg:file:min-h-10"
           onChange={(e) => void onFile(e.target.files?.[0] ?? null)}
         />
         {headers.length > 0 && (
           <>
-            <p className="rounded-xl bg-surface-soft px-3 py-2 text-sm">
+            <p className="rounded-lg bg-surface-soft px-3 py-2 text-sm">
               ชีต {sheetName} · หัวตารางแถวที่ {headerRow} · พบ {mapped.length} สนาม
             </p>
             <Select label="หมวดหมู่" value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -165,8 +165,8 @@ export function ProspectImportWizard({
               ))}
             </div>
             {skippedIndexes.length > 0 && (
-              <details className="rounded-xl bg-surface-soft px-3 py-2">
-                <summary className="min-h-11 cursor-pointer text-sm font-medium">
+              <details className="rounded-lg bg-surface-soft px-3 py-2">
+                <summary className="cursor-pointer py-3 text-sm font-medium lg:py-1">
                   คอลัมน์ที่เก็บเป็นข้อมูลเพิ่ม {skippedIndexes.length} ช่อง
                 </summary>
                 <div className="mt-2 grid gap-2">

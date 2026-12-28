@@ -322,7 +322,7 @@ export function ProspectDrawer({
           onUse={useDraft}
         />
 
-        <section className="space-y-3">
+        <section className="space-y-3 border-t border-border pt-5">
           <h3 className="font-semibold">บันทึกการติดต่อ</h3>
           <div className="grid grid-cols-2 gap-2">
             <Select label="ช่องทาง" value={type} onChange={(e) => setType(e.target.value as InteractionType)}>
@@ -382,12 +382,12 @@ export function ProspectDrawer({
           </div>
         </section>
 
-        <section className="space-y-2">
+        <section className="space-y-2 border-t border-border pt-5">
           <h3 className="font-semibold">ไทม์ไลน์</h3>
           {historyLoading && <p className="text-sm text-muted">กำลังโหลดบันทึก...</p>}
           {!historyLoading && history.length === 0 && <p className="text-sm text-muted">ยังไม่มีบันทึกการติดต่อ</p>}
           {history.map((item) => (
-            <article key={item.id} className="rounded-xl bg-surface-soft p-3 text-sm">
+            <article key={item.id} className="border-b border-border py-3 text-sm last:border-b-0">
               <p className="font-medium">
                 {INTERACTION_TYPE_LABELS[item.type]}
                 {item.outcome ? ` · ${INTERACTION_OUTCOME_LABELS[item.outcome]}` : ""}

@@ -8,9 +8,8 @@ import {
   Phone,
   Mail,
   CalendarClock,
+  ChevronDown,
   Handshake,
-  CircleDollarSign,
-  Trophy,
   Trash2,
   Upload,
   BookOpen,
@@ -18,7 +17,6 @@ import {
 import { neonRequest } from "@/lib/neon/client";
 import {
   Card,
-  CardHeader,
   Button,
   Modal,
   Input,
@@ -26,13 +24,12 @@ import {
   Textarea,
   EmptyState,
   ErrorState,
-  MetricTile,
-  PageLoader,
-  SalesStageBadge,
   Avatar,
   StatusStamp,
 } from "@/components/ui";
-import { FilterTabs, PageHeader, PageShell } from "@/components/mobile-ui";
+import { PageHeader, PageShell, SegmentedTabs } from "@/components/mobile-ui";
+import { ListSkeleton } from "@/components/Skeleton";
+import { shortDay } from "@/lib/thai-date";
 import { useRole } from "@/components/RoleProvider";
 import {
   PROSPECT_STATUS_COLORS,
@@ -118,17 +115,31 @@ function prospectRow(item: SalesProspect) {
   };
 }
 
-const stageSurface: Record<SalesStage, string> = {
-  lead: "bg-[var(--status-blue-bg)]",
-  talking: "bg-[var(--status-amber-bg)]",
-  quoted: "bg-[var(--status-violet-bg)]",
-  won: "bg-[var(--status-green-bg)]",
-  lost: "bg-[var(--status-red-bg)]",
-};
+// มือถือแผ่นชิดขอบจอ
+const SHEET = "max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!";
+const TABLE_HEAD = "border-b border-border bg-surface-soft px-4 py-1.5 text-sm text-muted";
+const PROSPECT_COLUMNS_EDIT = "lg:grid lg:grid-cols-[minmax(0,1.5fr)_7rem_minmax(0,1.2fr)_9rem_8rem] lg:gap-3";
+const PROSPECT_COLUMNS_VIEW = "lg:grid lg:grid-cols-[minmax(0,1.5fr)_7rem_minmax(0,1.2fr)] lg:gap-3";
+const TODAY_COLUMNS = "lg:grid lg:grid-cols-[minmax(0,1fr)_12rem_6rem] lg:gap-4";
+const CONTACT_LINK = "flex size-11 items-center justify-center rounded-lg text-accent hover:underline lg:size-auto lg:min-h-6 lg:max-w-full lg:justify-start";
+const DELETE_BUTTON = "flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-lg text-muted hover:bg-(--status-red-bg) hover:text-(--status-red-fg) lg:size-8";
 
 function toneFromClass(value: string) {
   return value.replace("status-", "") as "slate" | "blue" | "amber" | "violet" | "green" | "red";
 }
+
+function ProspectStamp({ item, priority }: { item: SalesProspect; priority: string }) {
+  return (
+    <StatusStamp
+      label={priority ? priorityLabel(priority) : PROSPECT_STATUS_LABELS[item.status]}
+      tone={priority.toUpperCase() === "HOT" ? "red" : toneFromClass(PROSPECT_STATUS_COLORS[item.status])}
+    />
+  );
+}
+
+type SalesView = "prospects" | "today" | "pipeline";
+const salesView = (value: string | null | undefined): SalesView | null =>
+  value === "prospects" || value === "today" || value === "pipeline" ? value : null;
 
 function SalesPageInner() {
   const { can, profile } = useRole();
@@ -149,19 +160,10 @@ function SalesPageInner() {
   const [saving, setFormSaving] = useState(false);
   const [mobileStage, setMobileStage] = useState<SalesStage | "all">("all");
   const [loadError, setLoadError] = useState("");
-  const [view, setView] = useState<"prospects" | "today" | "pipeline">(() => {
-    if (typeof window === "undefined") return "prospects";
-    const fromUrl = new URLSearchParams(window.location.search).get("view");
-    if (fromUrl === "today" || fromUrl === "pipeline" || fromUrl === "prospects") return fromUrl;
-    const saved = readLastFilters("sales").view;
-    if (saved === "today" || saved === "pipeline" || saved === "prospects") return saved;
-    return "prospects";
-  });
-  const [statusFilter, setStatusFilter] = useState<ProspectStatus | "all">(() => {
-    if (typeof window === "undefined") return "all";
-    const saved = readLastFilters("sales").status;
-    return saved && saved !== "all" ? (saved as ProspectStatus) : "all";
-  });
+  // ค่าเริ่มต้องเท่ากันทั้ง server และเบราว์เซอร์ จึงอ่านตัวกรองที่จำไว้หลังหน้าขึ้นแล้ว
+  const [view, setView] = useState<SalesView>(() => salesView(searchParams.get("view")) ?? "prospects");
+  const [statusFilter, setStatusFilter] = useState<ProspectStatus | "all">("all");
+  const [restored, setRestored] = useState(false);
   const [openProspect, setOpenProspect] = useState<SalesProspect | null>(null);
   const [categoryFilter, setCategoryFilter] = useState(DEFAULT_PROSPECT_CATEGORY);
   const [regionFilter, setRegionFilter] = useState<string | null>(null);
@@ -181,20 +183,41 @@ function SalesPageInner() {
   }, [searchParams, profile?.id]);
 
   useEffect(() => {
-    writeLastFilters("sales", { view, status: statusFilter });
-  }, [view, statusFilter]);
+    const saved = readLastFilters("sales");
+    const savedView = salesView(saved.view);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (savedView && !salesView(new URLSearchParams(window.location.search).get("view"))) setView(savedView);
+    if (saved.status) setStatusFilter(saved.status as ProspectStatus | "all");
+    setRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (restored) writeLastFilters("sales", { view, status: statusFilter });
+  }, [restored, view, statusFilter]);
 
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function load() {
-    const [salesData, clientData, profileData] = await Promise.all([
+  function fetchAll() {
+    return Promise.all([
       neonRequest<{ deals: SalesDeal[]; prospects: SalesProspect[] }>("/api/neon/sales", { cache: "no-store" }),
       neonRequest<{ clients: Client[] }>("/api/neon/clients", { cache: "no-store" }),
       neonRequest<{ profiles: Profile[] }>("/api/neon/profiles", { cache: "no-store" }),
     ]);
+  }
+
+  async function load() {
+    let data: Awaited<ReturnType<typeof fetchAll>>;
+    try {
+      data = await fetchAll();
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "โหลดงานขายไม่สำเร็จ");
+      setLoading(false);
+      return;
+    }
+    const [salesData, clientData, profileData] = data;
     setDeals(salesData.deals ?? []);
     setClients(clientData.clients ?? []);
     setProfiles(profileData.profiles ?? []);
@@ -557,61 +580,140 @@ function SalesPageInner() {
   const openCount = deals.filter((d) => d.stage !== "won" && d.stage !== "lost").length;
   const wonCount = deals.filter((d) => d.stage === "won").length;
 
-  if (loading) return <PageLoader label="กำลังโหลดงานขาย..." />;
+  const statusSelect = (
+    <Select
+      aria-label="กรองสถานะ"
+      value={statusFilter}
+      onChange={(e) => setStatusFilter(e.target.value as ProspectStatus | "all")}
+    >
+      <option value="all">ทุกสถานะ</option>
+      {PROSPECT_STATUSES.map((status) => (
+        <option key={status} value={status}>
+          {PROSPECT_STATUS_LABELS[status]}
+        </option>
+      ))}
+    </Select>
+  );
+
+  // ฟอร์มวาดหลังข้อมูลมาแล้ว ปุ่มที่เปิดฟอร์มจึงต้องรอด้วย
+  const ready = canEdit && !loading && !(loadError && !prospects.length && !deals.length);
+  const header = (
+    <PageHeader
+      title="แผนกขาย"
+      description="รายชื่อเป้าหมาย การติดตาม และท่อขาย"
+      tabs={
+        <SegmentedTabs<typeof view>
+          label="เลือกมุมมองงานขาย"
+          active={view}
+          onChange={setView}
+          tabs={[
+            { key: "prospects", label: "เป้าหมาย", count: loading ? undefined : prospects.length },
+            { key: "today", label: "ตามวันนี้", count: loading ? undefined : followUps.length },
+            { key: "pipeline", label: "ท่อขาย", count: loading ? undefined : deals.length },
+          ]}
+        />
+      }
+      // มือถือย้ายตัวกรองไปไว้ในแถบพับ เนื้อหาจะได้ไม่ถูกดันลง
+      tools={view === "prospects" ? <div className="w-48">{statusSelect}</div> : undefined}
+      toolsClosed
+      more={ready ? [{ label: "คู่มือคุย", icon: <BookOpen size={17} />, onClick: () => setPlaybookOpen(true) }, { label: "นำเข้า Excel", icon: <Upload size={17} />, onClick: () => setImportOpen(true) }] : []}
+      primary={ready && { label: "เพิ่มดีล", icon: <Plus size={20} />, onClick: openCreate }}
+    />
+  );
+
+  if (loading) {
+    return (
+      <PageShell>
+        {header}
+        <ListSkeleton rows={8} label="กำลังโหลดงานขาย" />
+      </PageShell>
+    );
+  }
+
+  if (loadError && !prospects.length && !deals.length) {
+    return (
+      <PageShell>
+        {header}
+        <ErrorState title="โหลดงานขายไม่สำเร็จ" description={loadError} onRetry={() => void load()} />
+      </PageShell>
+    );
+  }
+
+  const columns = canEdit ? PROSPECT_COLUMNS_EDIT : PROSPECT_COLUMNS_VIEW;
+  const groupRows = (heading: string, groups: Map<string, SalesProspect[]>, onPick: (key: string) => void) => (
+    <>
+      <div aria-hidden className={`flex justify-between gap-3 max-lg:hidden ${TABLE_HEAD}`}><span>{heading}</span><span>จำนวน</span></div>
+      <ul className="divide-y divide-border">
+        {[...groups.entries()]
+          .sort((a, b) => a[0].localeCompare(b[0], "th"))
+          .map(([key, items]) => (
+            <li key={key}>
+              <button type="button" onClick={() => onPick(key)} className="flex min-h-14 w-full touch-manipulation items-center justify-between gap-3 px-4 py-2 text-left hover:bg-card-hover active:bg-card-hover lg:min-h-12">
+                <span className="min-w-0 truncate font-medium">{key}</span>
+                <span className="shrink-0 text-sm tabular-nums text-muted">{items.length} สนาม</span>
+              </button>
+            </li>
+          ))}
+      </ul>
+    </>
+  );
 
   return (
     <PageShell>
-      <PageHeader
-        title="แผนกขาย"
-        description="รายชื่อเป้าหมาย ติดตามวันนี้ และท่อขาย — เปิดการ์ดสนามแล้วร่างข้อความได้ ระบบไม่ส่งแทน"
-        more={canEdit ? [{ label: "คู่มือคุย", icon: <BookOpen size={17} />, onClick: () => setPlaybookOpen(true) }, { label: "นำเข้า Excel", icon: <Upload size={17} />, onClick: () => setImportOpen(true) }] : []}
-        primary={canEdit && { label: "เพิ่มดีล", icon: <Plus size={20} />, onClick: openCreate }}
-      />
+      {header}
+
+      <Card className={`overflow-clip max-lg:-mt-4 max-lg:border-t-0! ${SHEET}`}>
+        <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1 px-4 py-3 text-sm">
+          <div className="flex items-baseline gap-2">
+            <dt className="text-muted">มูลค่าในท่อ</dt>
+            <dd className="text-lg font-semibold tabular-nums">{money(pipelineValue)}</dd>
+          </div>
+          {[
+            ["เป้าหมาย", prospects.filter((p) => p.status !== "converted").length],
+            ["ต้องตามวันนี้", followUps.length],
+            ["ดีลที่กำลังคุย", openCount],
+          ].map(([label, value]) => (
+            <div key={label} className="flex items-baseline gap-1.5">
+              <dt className="text-muted">{label}</dt>
+              <dd className="font-medium tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <details className="group border-t border-border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 text-sm font-medium hover:bg-card-hover lg:min-h-9 [&::-webkit-details-marker]:hidden">
+            {view === "prospects" ? "ตัวกรองและมุมมอง" : view === "pipeline" ? "สถานะดีลและมุมมอง" : "มุมมองที่บันทึก"}
+            <ChevronDown size={17} aria-hidden className="text-muted transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="space-y-3 px-4 py-3">
+            {view === "prospects" && <div className="lg:hidden">{statusSelect}</div>}
+            {view === "pipeline" && (
+              <div className="xl:hidden">
+                <Select label="ดูตามสถานะ" value={mobileStage} onChange={(e) => setMobileStage(e.target.value as SalesStage | "all")}>
+                  <option value="all">ทุกสถานะ</option>
+                  {SALES_STAGES.map((stage) => (
+                    <option key={stage} value={stage}>{SALES_STAGE_LABELS[stage]}</option>
+                  ))}
+                </Select>
+              </div>
+            )}
+            <SavedViewsBar
+              page="sales"
+              filters={{ view, status: statusFilter }}
+              onApply={(filters) => {
+                if (filters.view === "today" || filters.view === "pipeline" || filters.view === "prospects") {
+                  setView(filters.view);
+                }
+                if (filters.status) setStatusFilter(filters.status as ProspectStatus | "all");
+              }}
+            />
+          </div>
+        </details>
+      </Card>
 
       {loadError && <ErrorState description={loadError} onRetry={() => void load()} />}
 
-      <FilterTabs
-        active={view}
-        onChange={(key) => setView(key as typeof view)}
-        tabs={[
-          { key: "prospects", label: "รายชื่อเป้าหมาย", count: prospects.length },
-          { key: "today", label: "ติดตามวันนี้", count: followUps.length },
-          { key: "pipeline", label: "ท่อขาย", count: deals.length },
-        ]}
-      />
-
-      <SavedViewsBar
-        page="sales"
-        filters={{ view, status: statusFilter }}
-        onApply={(filters) => {
-          if (filters.view === "today" || filters.view === "pipeline" || filters.view === "prospects") {
-            setView(filters.view);
-          }
-          if (filters.status) setStatusFilter(filters.status as ProspectStatus | "all");
-        }}
-      />
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-        <MetricTile label="เป้าหมาย" value={prospects.filter((p) => p.status !== "converted").length} icon={<Handshake size={18} />} />
-        <MetricTile label="ต้องตามวันนี้" value={followUps.length} icon={<CalendarClock size={18} />} />
-        <MetricTile label="ดีลที่กำลังคุย" value={openCount} icon={<Trophy size={18} />} />
-        <MetricTile label="มูลค่าในท่อ" value={money(pipelineValue)} icon={<CircleDollarSign size={18} />} />
-      </div>
-
       {view === "prospects" && (
         <>
-          <Select
-            label="กรองสถานะ"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as ProspectStatus | "all")}
-          >
-            <option value="all">ทุกสถานะ</option>
-            {PROSPECT_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {PROSPECT_STATUS_LABELS[status]}
-              </option>
-            ))}
-          </Select>
           {brokenCount > 0 && canEdit && (
             <div className="rounded-2xl bg-(--status-amber-bg) p-4 text-(--status-amber-fg)">
               <p className="font-semibold">รายชื่อนำเข้าผิด {brokenCount} รายการ</p>
@@ -619,17 +721,17 @@ function SalesPageInner() {
                 ไฟล์มีแถวหัวเรื่องก่อนตาราง เลยอ่านเลขลำดับเป็นชื่อสนาม นำเข้าใหม่อีกครั้งได้เลย
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button variant="secondary" className="mt-0" onClick={() => setImportOpen(true)}>
+                <Button variant="secondary" onClick={() => setImportOpen(true)}>
                   นำเข้าใหม่
                 </Button>
-                <Button variant="danger" className="mt-0" onClick={() => void deleteBrokenProspects()}>
+                <Button variant="danger" onClick={() => void deleteBrokenProspects()}>
                   ลบรายการผิด
                 </Button>
               </div>
             </div>
           )}
           {visibleProspects.length === 0 ? (
-            <Card>
+            <Card className={SHEET}>
               <EmptyState
                 icon={<Handshake size={28} />}
                 title="ยังไม่มีรายชื่อเป้าหมาย"
@@ -644,21 +746,22 @@ function SalesPageInner() {
               />
             </Card>
           ) : (
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-2">
+            <Card className={`overflow-clip ${SHEET}`}>
+              <div className="flex gap-2 overflow-x-auto border-b border-border px-4 py-2">
                 {[...categoryCounts.keys()].sort((a, b) => a.localeCompare(b, "th")).map((category) => (
                   <button
                     key={category}
                     type="button"
+                    aria-pressed={activeCategory === category}
                     onClick={() => {
                       setCategoryFilter(category);
                       setRegionFilter(null);
                       setProvinceFilter(null);
                     }}
-                    className={`min-h-11 rounded-xl px-3.5 text-sm font-medium ${
+                    className={`min-h-11 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm font-medium lg:min-h-8 ${
                       activeCategory === category
                         ? "bg-accent-soft text-accent"
-                        : "bg-card text-muted hover:bg-card-hover hover:text-foreground"
+                        : "text-muted hover:bg-card-hover hover:text-foreground"
                     }`}
                   >
                     {category} ({categoryCounts.get(category)})
@@ -666,124 +769,85 @@ function SalesPageInner() {
                 ))}
               </div>
 
-              {!regionFilter && regionGroups.size > 1 && (
-                <div className="auto-card-grid">
-                  {[...regionGroups.entries()]
-                    .sort((a, b) => a[0].localeCompare(b[0], "th"))
-                    .map(([region, items]) => (
-                      <button
-                        key={region}
-                        type="button"
-                        onClick={() => {
-                          setRegionFilter(region);
-                          setProvinceFilter(null);
-                        }}
-                        className="job-jacket p-4 text-left"
-                      >
-                        <p className="font-semibold">{region}</p>
-                        <p className="mt-1 text-sm text-muted">{items.length} สนาม</p>
-                      </button>
-                    ))}
-                </div>
-              )}
+              {!regionFilter && regionGroups.size > 1 &&
+                groupRows("ภาค", regionGroups, (region) => {
+                  setRegionFilter(region);
+                  setProvinceFilter(null);
+                })}
 
               {(regionFilter || regionGroups.size <= 1) && !provinceFilter && (
-                <div className="space-y-3">
+                <>
                   {regionFilter && (
-                    <Button
-                      variant="secondary"
-                      type="button"
-                      onClick={() => {
-                        setRegionFilter(null);
-                        setProvinceFilter(null);
-                      }}
-                    >
-                      กลับไปเลือกภาค
-                    </Button>
+                    <div className="border-b border-border px-2 py-1">
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        onClick={() => {
+                          setRegionFilter(null);
+                          setProvinceFilter(null);
+                        }}
+                      >
+                        กลับไปเลือกภาค
+                      </Button>
+                    </div>
                   )}
-                  <div className="auto-card-grid">
-                    {[...provinceGroups.entries()]
-                      .sort((a, b) => a[0].localeCompare(b[0], "th"))
-                      .map(([province, items]) => (
-                        <button
-                          key={province}
-                          type="button"
-                          onClick={() => setProvinceFilter(province)}
-                          className="job-jacket p-4 text-left"
-                        >
-                          <p className="font-semibold">{province}</p>
-                          <p className="mt-1 text-sm text-muted">{items.length} สนาม</p>
-                        </button>
-                      ))}
-                  </div>
-                </div>
+                  {groupRows("จังหวัด", provinceGroups, setProvinceFilter)}
+                </>
               )}
 
               {provinceFilter && (
-                <div className="space-y-3">
-                  <Button variant="secondary" type="button" onClick={() => setProvinceFilter(null)}>
-                    กลับไปเลือกจังหวัด
-                  </Button>
-                  <div className="auto-card-grid">
+                <>
+                  <div className="border-b border-border px-2 py-1">
+                    <Button variant="ghost" type="button" onClick={() => setProvinceFilter(null)}>
+                      กลับไปเลือกจังหวัด
+                    </Button>
+                  </div>
+                  <div aria-hidden className={`max-lg:hidden ${TABLE_HEAD} ${columns}`}>
+                    <span>ชื่อสนาม</span><span>สถานะ</span><span>ติดต่อ</span>
+                    {canEdit && <><span>ผู้รับผิดชอบ</span><span /></>}
+                  </div>
+                  <ul className="divide-y divide-border">
                     {courtProspects.map((item) => {
                       const priority = extraText(item.extra, ["Priority", "priority"]);
                       return (
-                        <article key={item.id} className="job-jacket p-4">
-                          <button
-                            type="button"
-                            onClick={() => setOpenProspect(item)}
-                            className="w-full rounded-xl text-left"
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <div>
-                                <p className="font-semibold">{item.name}</p>
-                                <p className="mt-1 text-sm text-muted">
-                                  {item.owner?.display_name
-                                    ? `มอบหมายแล้ว · ${item.owner.display_name}`
-                                    : item.province || item.contact_name || item.company || "ยังไม่มีผู้ติดต่อ"}
-                                </p>
-                              </div>
-                              <StatusStamp
-                                label={
-                                  priority
-                                    ? priorityLabel(priority)
-                                    : PROSPECT_STATUS_LABELS[item.status]
-                                }
-                                tone={
-                                  priority?.toUpperCase() === "HOT"
-                                    ? "red"
-                                    : toneFromClass(PROSPECT_STATUS_COLORS[item.status])
-                                }
-                              />
-                            </div>
-                            <div className="mt-3 flex flex-wrap gap-3 text-sm text-muted">
-                              {item.contact_phone && (
-                                <a
-                                  href={telHref(item.contact_phone)}
-                                  onClick={(event) => event.stopPropagation()}
-                                  className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-accent hover:underline"
-                                >
-                                  <Phone size={14} /> {item.contact_phone}
-                                </a>
-                              )}
-                              {item.contact_email && (
-                                <a
-                                  href={`mailto:${item.contact_email}`}
-                                  onClick={(event) => event.stopPropagation()}
-                                  className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-accent hover:underline"
-                                >
-                                  <Mail size={14} /> {item.contact_email}
-                                </a>
-                              )}
-                            </div>
+                        <li key={item.id} className={`flex min-h-16 items-center gap-1 px-4 py-2 hover:bg-card-hover lg:min-h-14 ${columns}`}>
+                          <button type="button" onClick={() => setOpenProspect(item)} className="min-h-11 min-w-0 flex-1 rounded-lg text-left">
+                            <span className="block truncate font-medium">{item.name}</span>
+                            <span className="flex items-center gap-2 text-sm text-muted">
+                              <span className="shrink-0 lg:hidden">
+                                <ProspectStamp item={item} priority={priority} />
+                              </span>
+                              <span className="truncate">
+                                {item.owner?.display_name
+                                  ? `มอบหมายแล้ว · ${item.owner.display_name}`
+                                  : item.province || item.contact_name || item.company || "ยังไม่มีผู้ติดต่อ"}
+                              </span>
+                            </span>
                           </button>
+                          <span className="max-lg:hidden">
+                            <ProspectStamp item={item} priority={priority} />
+                          </span>
+                          <div className="flex shrink-0 items-center text-sm lg:min-w-0 lg:shrink lg:flex-col lg:items-start">
+                            {item.contact_phone && (
+                              <a href={telHref(item.contact_phone)} aria-label={`โทร ${item.contact_phone}`} className={CONTACT_LINK}>
+                                <Phone size={16} aria-hidden className="lg:hidden" />
+                                <span className="truncate max-lg:hidden">{item.contact_phone}</span>
+                              </a>
+                            )}
+                            {item.contact_email && (
+                              <a href={`mailto:${item.contact_email}`} aria-label={`ส่งอีเมลถึง ${item.contact_email}`} className={CONTACT_LINK}>
+                                <Mail size={16} aria-hidden className="lg:hidden" />
+                                <span className="truncate max-lg:hidden">{item.contact_email}</span>
+                              </a>
+                            )}
+                          </div>
                           {canEdit && (
-                            <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+                            <>
                               <select
                                 aria-label={`มอบหมาย ${item.name}`}
                                 value={item.owner_id ?? ""}
                                 onChange={(e) => void assignProspect(item, e.target.value)}
-                                className="min-h-11 rounded-xl border border-border bg-card px-3 text-sm"
+                                className="min-h-10 min-w-0 rounded-lg border border-control bg-card px-2 text-sm max-lg:hidden"
                               >
                                 <option value="">ยังไม่กำหนด</option>
                                 {profiles.map((profile) => (
@@ -792,70 +856,65 @@ function SalesPageInner() {
                                   </option>
                                 ))}
                               </select>
-                              <Button
-                                variant="secondary"
-                                type="button"
-                                onClick={() => setOpenProspect(item)}
-                              >
-                                แก้ไข
-                              </Button>
-                              <Button
-                                variant="danger"
-                                type="button"
-                                aria-label={`ลบ ${item.name}`}
-                                onClick={() => void deleteProspect(item)}
-                              >
-                                <Trash2 size={16} />
-                                ลบ
-                              </Button>
-                            </div>
+                              <div className="flex items-center justify-end max-lg:hidden">
+                                <Button variant="ghost" type="button" onClick={() => setOpenProspect(item)}>
+                                  แก้ไข
+                                </Button>
+                                <button type="button" aria-label={`ลบ ${item.name}`} onClick={() => void deleteProspect(item)} className={DELETE_BUTTON}>
+                                  <Trash2 size={16} aria-hidden />
+                                </button>
+                              </div>
+                            </>
                           )}
-                        </article>
+                        </li>
                       );
                     })}
-                  </div>
-                </div>
+                  </ul>
+                </>
               )}
-            </div>
+            </Card>
           )}
         </>
       )}
 
       {view === "today" && (
-        <Card>
-          <CardHeader title="นัดที่ถึงกำหนด" description="รวมเป้าหมายและดีลที่ต้องติดตามวันนี้หรือค้าง" />
+        <Card className={`overflow-clip ${SHEET}`}>
           {followUps.length === 0 ? (
             <EmptyState icon={<CalendarClock size={28} />} title="วันนี้ยังไม่มีนัด" description="เมื่อบันทึกวันติดตาม รายการจะโชว์ที่นี่" />
           ) : (
-            <div className="divide-y divide-border">
-              {followUps.map((item) => {
-                const isDeal = "stage" in item;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left hover:bg-card-hover"
-                    onClick={() => {
-                      if (isDeal) openEdit(item as SalesDeal);
-                      else setOpenProspect(item as SalesProspect);
-                    }}
-                  >
-                    <div>
-                      <p className="font-semibold">{"title" in item ? item.title : item.name}</p>
-                      <p className="text-sm text-muted">นัด {item.next_follow_up}</p>
-                    </div>
-                    <span className="text-sm font-semibold text-accent">ทำต่อ</span>
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              <div aria-hidden className={`max-lg:hidden ${TABLE_HEAD} ${TODAY_COLUMNS}`}><span>นัดที่ถึงกำหนด</span><span>วันนัด</span><span /></div>
+              <ul className="divide-y divide-border">
+                {followUps.map((item) => {
+                  const isDeal = "stage" in item;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className={`flex min-h-16 w-full touch-manipulation items-center gap-3 px-4 py-2 text-left hover:bg-card-hover active:bg-card-hover lg:min-h-12 ${TODAY_COLUMNS}`}
+                        onClick={() => {
+                          if (isDeal) openEdit(item as SalesDeal);
+                          else setOpenProspect(item as SalesProspect);
+                        }}
+                      >
+                        <span className="min-w-0 flex-1 lg:contents">
+                          <span className="block truncate font-medium">{"title" in item ? item.title : item.name}</span>
+                          <span className="block text-sm tabular-nums text-muted">นัด {item.next_follow_up ? shortDay(item.next_follow_up.slice(0, 10)) : ""}</span>
+                        </span>
+                        <span className="shrink-0 text-sm font-semibold text-accent lg:justify-self-end">ทำต่อ</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
         </Card>
       )}
 
       {view === "pipeline" && (
         deals.length === 0 ? (
-          <Card>
+          <Card className={SHEET}>
             <EmptyState
               icon={<Handshake size={28} />}
               title="ยังไม่มีดีล"
@@ -865,63 +924,53 @@ function SalesPageInner() {
           </Card>
         ) : (
           <>
-            <div className="xl:hidden">
-              <Select label="ดูตามสถานะ" value={mobileStage} onChange={(e) => setMobileStage(e.target.value as SalesStage | "all")}>
-                <option value="all">ทุกสถานะ</option>
-                {SALES_STAGES.map((stage) => (
-                  <option key={stage} value={stage}>{SALES_STAGE_LABELS[stage]}</option>
-                ))}
-              </Select>
-            </div>
-            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-5">
+            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-5 xl:gap-3">
               {SALES_STAGES.map((stage) => {
                 const column = deals.filter((d) => d.stage === stage);
                 const total = column.reduce((sum, d) => sum + (d.value ?? 0), 0);
                 return (
                   <Card
                     key={stage}
-                    className={`overflow-hidden ${stageSurface[stage]} ${mobileStage !== "all" && mobileStage !== stage ? "hidden xl:block" : ""}`}
+                    className={`min-w-0 overflow-clip ${SHEET} ${mobileStage !== "all" && mobileStage !== stage || (mobileStage === "all" && !column.length) ? "hidden xl:block" : ""}`}
                     aria-label={`${SALES_STAGE_LABELS[stage]} ${column.length} ดีล`}
                   >
-                    <CardHeader title={SALES_STAGE_LABELS[stage]} description={`${column.length} ดีล${total > 0 ? ` · ${money(total)}` : ""}`} />
-                    <div className="min-h-20 divide-y divide-border/70">
+                    <header className="flex flex-wrap items-baseline justify-between gap-x-2 border-b border-border bg-surface-soft px-4 py-2 xl:px-3">
+                      <h2 className="text-sm font-semibold">{SALES_STAGE_LABELS[stage]}</h2>
+                      <p className="text-xs tabular-nums text-muted">{column.length} ดีล{total > 0 ? ` · ${money(total)}` : ""}</p>
+                    </header>
+                    <ul className="divide-y divide-border">
                       {column.map((deal) => (
-                        <article key={deal.id} className="space-y-3 px-4 py-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <button type="button" onClick={() => openEdit(deal)} className="min-w-0 flex-1 rounded-lg text-left">
-                              <p className="text-sm font-semibold leading-snug">{deal.title}</p>
-                              <p className="mt-1 truncate text-xs text-muted">{deal.client?.name ?? deal.company ?? "ยังไม่ผูกลูกค้า"}</p>
-                            </button>
-                            <SalesStageBadge stage={deal.stage} />
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-base font-semibold tabular-nums">{money(deal.value)}</p>
-                            {deal.owner && <Avatar name={deal.owner.display_name} src={deal.owner.avatar_url} size="sm" />}
-                          </div>
-                          {(deal.contact_phone || deal.next_follow_up) && (
-                            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-                              {deal.contact_phone && <span className="inline-flex items-center gap-1"><Phone size={12} /> {deal.contact_phone}</span>}
-                              {deal.next_follow_up && <span className="inline-flex items-center gap-1"><CalendarClock size={12} /> {deal.next_follow_up}</span>}
-                            </div>
-                          )}
+                        <li key={deal.id} className="flex min-h-16 items-center gap-2 px-4 py-2 xl:block xl:space-y-2 xl:px-3 xl:py-3">
+                          <button type="button" onClick={() => openEdit(deal)} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg text-left xl:w-full">
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium xl:whitespace-normal">{deal.title}</span>
+                              <span className="block truncate text-xs text-muted xl:whitespace-normal">
+                                <span className="font-semibold tabular-nums text-foreground xl:block xl:text-base">{money(deal.value)}</span>
+                                <span className="xl:block"><span className="xl:hidden"> · </span>{deal.client?.name ?? deal.company ?? "ยังไม่ผูกลูกค้า"}</span>
+                                {deal.next_follow_up && <span className="xl:block"><span className="xl:hidden"> · </span>นัด {shortDay(deal.next_follow_up.slice(0, 10))}</span>}
+                                {deal.contact_phone && <span className="xl:block"><span className="xl:hidden"> · </span>{deal.contact_phone}</span>}
+                              </span>
+                            </span>
+                            {deal.owner && <span className="shrink-0 max-sm:hidden"><Avatar name={deal.owner.display_name} src={deal.owner.avatar_url} size="sm" /></span>}
+                          </button>
                           {canEdit && (
-                            <div className="flex items-center gap-2">
+                            <div className="flex shrink-0 items-center gap-1">
                               <select
                                 aria-label={`ย้ายสถานะของดีล ${deal.title}`}
                                 value={deal.stage}
                                 onChange={(e) => void moveDeal(deal, e.target.value as SalesStage)}
-                                className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm"
+                                className="min-h-11 w-28 min-w-0 rounded-lg border border-control bg-card px-2 text-sm lg:min-h-8 xl:w-auto xl:flex-1"
                               >
                                 {SALES_STAGES.map((s) => <option key={s} value={s}>{SALES_STAGE_LABELS[s]}</option>)}
                               </select>
-                              <button type="button" onClick={() => void deleteDeal(deal)} className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted" aria-label={`ลบดีล ${deal.title}`}>
-                                <Trash2 size={16} />
+                              <button type="button" onClick={() => void deleteDeal(deal)} className={DELETE_BUTTON} aria-label={`ลบดีล ${deal.title}`}>
+                                <Trash2 size={16} aria-hidden />
                               </button>
                             </div>
                           )}
-                        </article>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   </Card>
                 );
               })}
@@ -1011,7 +1060,7 @@ function SalesPageInner() {
 
 export default function SalesPage() {
   return (
-    <Suspense fallback={<PageLoader label="กำลังโหลดงานขาย..." />}>
+    <Suspense fallback={<PageShell><ListSkeleton rows={8} label="กำลังโหลดงานขาย" /></PageShell>}>
       <SalesPageInner />
     </Suspense>
   );

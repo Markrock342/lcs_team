@@ -35,7 +35,7 @@ export function SavedViewsBar({
           key={preset.name}
           type="button"
           onClick={() => onApply(preset.filters)}
-          className="min-h-11 rounded-xl bg-surface-soft px-3 text-sm hover:bg-card-hover"
+          className="min-h-11 rounded-lg bg-surface-soft px-3 text-sm hover:bg-card-hover lg:min-h-10"
         >
           {preset.name}
         </button>
@@ -45,14 +45,14 @@ export function SavedViewsBar({
           key={view.id}
           type="button"
           onClick={() => onApply(view.filters)}
-          className="min-h-11 rounded-xl border border-border px-3 text-sm hover:bg-card-hover"
+          className="min-h-11 rounded-lg border border-border px-3 text-sm hover:bg-card-hover lg:min-h-10"
         >
           {view.name}
           <span
             role="button"
             tabIndex={0}
             aria-label={`ลบมุมมอง ${view.name}`}
-            className="ml-2 inline-flex min-h-8 min-w-8 items-center justify-center text-muted"
+            className="ml-2 inline-flex min-h-11 min-w-11 items-center justify-center text-muted lg:min-h-8 lg:min-w-8"
             onClick={(event) => {
               event.stopPropagation();
               void deleteSavedView(view.id).then(() =>
@@ -72,7 +72,7 @@ export function SavedViewsBar({
           </span>
         </button>
       ))}
-      <div className="flex min-w-52 flex-1 items-center gap-2">
+      <div className="flex min-w-52 flex-1 items-end gap-2 [&>button]:shrink-0 [&>div]:min-w-0 [&>div]:flex-1">
         <Input
           label="ชื่อมุมมอง"
           value={name}
