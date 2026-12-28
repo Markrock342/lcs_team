@@ -8,7 +8,8 @@ const project = "22222222-2222-4222-8222-222222222222";
 const pure = pureModules();
 const payload = pure["@/lib/clients/payload"] as Row & { parseNewClient: (body: Row) => Row; parseClientChanges: (body: Row) => Row; webLink: (value: unknown, label: string) => string | null };
 const rules = loadSource("src/lib/tasks/rules.ts", { ...pure, "@/lib/constants": loadSource("src/lib/constants.ts", {}) });
-const summary = loadSource("src/lib/clients/summary.ts", { "@/lib/tasks/rules": rules });
+const constants = loadSource("src/lib/constants.ts", {});
+const summary = loadSource("src/lib/clients/summary.ts", { "@/lib/tasks/rules": rules, "@/lib/constants": constants });
 const tree = loadSource("src/lib/code-tree.ts", {});
 const json = { NextResponse: { json: (body: unknown, init?: ResponseInit) => Response.json(body, init) } };
 
@@ -81,9 +82,24 @@ test("ลบโปรเจกต์: เฉพาะแอดมิน พิ�
 test("สรุปโปรเจกต์นับงานย่อยแทนงานหลัก และเรียงที่ต้องสนใจก่อน", () => {
   const task = (id: string, extra: Row = {}): Row => ({ id, client_id: "a", parent_id: null, status: "pending", assigned_to: null, due_date: null, ...extra });
   const work = summary.projectSummaries([task("p"), task("s1", { parent_id: "p", status: "done", assigned_to: "x" }), task("s2", { parent_id: "p", status: "review", assigned_to: "y", due_date: "2026-12-01" }), task("b1", { client_id: "b", due_date: "2026-12-27" }), task("free", { client_id: null })], "2026-12-27");
-  assert.deepEqual(work.get("a"), { total: 2, done: 1, open: 1, late: 1, review: 1, percent: 50, nextDue: "2026-12-01", people: ["y"] });
+  const { next, ...a } = work.get("a");
+  assert.deepEqual(a, { total: 2, done: 1, open: 1, late: 1, review: 1, percent: 50, nextDue: "2026-12-01", people: ["y"], stages: [0, 0, 1, 1] });
+  assert.deepEqual(next.map((row: Row) => row.id), ["s2"]);
   assert.equal(work.get("b").late, 0);
   assert.deepEqual([{ id: "c", name: "ค" }, { id: "b", name: "ข" }, { id: "a", name: "ก" }].sort(summary.byAttention(work)).map((row) => row.id), ["a", "b", "c"]);
+});
+
+test("โค้ด: รอตรวจเรียงที่รอนานก่อน ฉบับร่างท้ายสุด และการแก้แบ่งวันตามเวลาไทย", () => {
+  const code = loadSource("src/lib/code-activity.ts", { "@/lib/thai-date": pure["@/lib/thai-date"] });
+  const pull = (number: number, at: string, draft = false): Row => ({ number, at, draft });
+  const activity = [
+    { project: { fullName: "a/one" }, commits: [{ sha: "1", at: "2026-12-27T18:30:00Z" }, { sha: "2", at: "2026-12-27T16:00:00Z" }], pulls: [pull(1, "2026-12-27T01:00:00Z"), pull(2, "2026-12-20T00:00:00Z", true)] },
+    { project: { fullName: "a/two" }, commits: [{ sha: "3", at: "2026-12-27T17:30:00Z" }, { sha: "4", at: null }], pulls: [pull(3, "2026-12-25T00:00:00Z")] },
+    { project: { fullName: "a/none" }, commits: [], pulls: [] },
+  ];
+  assert.deepEqual(code.openPulls(activity).map((row: Row) => row.number), [3, 1, 2]);
+  assert.deepEqual(code.commitDays(activity).map((group: { day: string | null; commits: Row[] }) => [group.day, group.commits.map((row) => row.sha)]), [["2026-12-28", ["1", "3"]], ["2026-12-27", ["2"]], [null, ["4"]]]);
+  assert.deepEqual(activity.map((item) => code.lastMove(item)), ["2026-12-27T18:30:00Z", "2026-12-27T17:30:00Z", null]);
 });
 
 test("ไฟล์จัดเป็นโฟลเดอร์ โฟลเดอร์อยู่ก่อนไฟล์", () => {

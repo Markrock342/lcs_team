@@ -16,7 +16,7 @@ import { FileTree } from "./FileTree";
 type Workspace = Awaited<ReturnType<typeof getRepositoryWorkspace>>;
 type SourceFile = Awaited<ReturnType<typeof getRepositoryFile>>;
 const FOUND_MAX = 200;
-const ICON = "flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-card-hover hover:text-foreground";
+const ICON = "flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card-hover hover:text-foreground";
 
 function FileReader({ repo, path, branch, onBack }: { repo: string; path: string; branch: string; onBack: () => void }) {
   const { toast } = useActionFeedback();
@@ -42,7 +42,7 @@ function FileReader({ repo, path, branch, onBack }: { repo: string; path: string
           <>
             <button type="button" onClick={() => void copy(data.file.content)} className={ICON} aria-label={copied ? "คัดลอกแล้ว" : "คัดลอกโค้ด"}>{copied ? <Check size={17} className="text-(--status-green-fg)" /> : <Clipboard size={17} />}</button>
             <a href={data.file.html_url} target="_blank" rel="noopener noreferrer" className={ICON} aria-label="เปิดไฟล์บน GitHub"><ExternalLink size={17} /></a>
-            <Link href={`/assistant?repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}&ref=${encodeURIComponent(branch)}`} className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-accent px-3 text-sm font-semibold text-on-accent hover:bg-accent-dim"><Bot size={17} aria-hidden /> ถาม<span className="max-sm:sr-only">ผู้ช่วย</span></Link>
+            <Link href={`/assistant?repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}&ref=${encodeURIComponent(branch)}`} className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-semibold text-on-accent hover:bg-accent-dim"><Bot size={17} aria-hidden /> <span>ถาม<span className="max-sm:sr-only">ผู้ช่วย</span></span></Link>
           </>
         )}
       </div>
@@ -102,12 +102,12 @@ export function RepoBrowser({ repo }: { repo: string }) {
           { label: "เปิดบน GitHub", icon: <ExternalLink size={17} />, href: data.repository.html_url },
         ]}
       />
-      <section className="code-workspace-grid ticket-card overflow-hidden lg:h-[calc(100dvh-14rem)] lg:min-h-96">
+      <section className="code-workspace-grid ticket-card overflow-clip max-lg:-mx-4 max-lg:-mt-4 max-lg:rounded-none! max-lg:border-x-0! max-lg:border-t-0! lg:h-[calc(100dvh-6.5rem)] lg:min-h-96">
         <div className={`${path ? "max-lg:hidden" : ""} flex min-h-0 flex-col lg:border-r lg:border-border`}>
           <label className="relative m-3">
             <span className="sr-only">ค้นหาชื่อไฟล์</span>
             <Search size={15} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อไฟล์" className="min-h-11 w-full rounded-xl border border-border bg-background pl-9 pr-3 text-base" />
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาชื่อไฟล์" className="min-h-11 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-base" />
           </label>
           <div className="min-h-0 flex-1 overflow-y-auto pb-2">
             {term ? (
@@ -121,7 +121,7 @@ export function RepoBrowser({ repo }: { repo: string }) {
             {data.truncated && <p className="px-4 py-3 text-sm text-muted">Repository นี้ใหญ่มาก GitHub ส่งรายชื่อไฟล์มาไม่ครบ</p>}
           </div>
         </div>
-        <div className={`${path ? "" : "max-lg:hidden"} flex min-h-0 min-w-0 flex-col max-lg:min-h-[60dvh]`}>
+        <div className={`${path ? "" : "max-lg:hidden"} flex min-h-0 min-w-0 flex-col max-lg:min-h-[calc(100dvh-3.25rem)]`}>
           {path
             ? <FileReader key={path} repo={repo} path={path} branch={data.branch} onBack={() => show(null)} />
             : <div className="flex flex-1 items-center justify-center"><EmptyState icon={<Code2 size={28} />} title="เลือกไฟล์เพื่ออ่าน" description="ไฟล์ที่อาจมีรหัสลับและไฟล์ที่ไม่ใช่ข้อความจะไม่แสดง" /></div>}
