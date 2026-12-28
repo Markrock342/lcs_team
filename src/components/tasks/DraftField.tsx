@@ -8,12 +8,17 @@ type Props = {
   value: string;
   /** คืน false เมื่อบันทึกไม่ได้ ข้อความที่พิมพ์จะยังอยู่ */
   onSave: (next: string, seen: string) => Promise<boolean>;
-  kind?: "text" | "long" | "date";
+  kind?: "title" | "text" | "long" | "date";
   readOnly?: boolean;
   required?: boolean;
   placeholder?: string;
+  /** มีป้ายชื่ออยู่ข้างช่องแล้ว */
+  id?: string;
   onPaste?: React.ClipboardEventHandler;
 };
+
+/** ดูเป็นข้อความ แตะแล้วจึงเห็นช่อง */
+const QUIET = "-mx-3 w-[calc(100%+1.5rem)] border-transparent bg-transparent px-3 hover:border-border read-only:hover:border-transparent";
 
 const DATE_WAIT_MS = 700;
 
@@ -23,7 +28,7 @@ const changed = (text: string | null, seen: string, required?: boolean): text is
   text !== null && text.trim() !== seen.trim() && !(required && !text.trim());
 
 /** แก้ในที่: บันทึกเองเมื่อออกจากช่องหรือปิดแผง ไม่ต้องหาปุ่มบันทึก */
-export function DraftField({ label, value, onSave, kind = "text", readOnly, required, placeholder, onPaste }: Props) {
+export function DraftField({ label, value, onSave, kind = "title", readOnly, required, placeholder, onPaste, id }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
   const seen = useRef(value);
@@ -78,12 +83,14 @@ export function DraftField({ label, value, onSave, kind = "text", readOnly, requ
     if (!text || Number(text.slice(0, 4)) >= 2000) timer.current = setTimeout(() => void commit(), DATE_WAIT_MS);
   }
 
-  const props = { label, placeholder, readOnly, onPaste, value: draft ?? value, "aria-busy": state === "saving", onBlur: () => void commit() };
+  const props = { id, "aria-label": id ? undefined : label, placeholder, readOnly, onPaste, value: draft ?? value, "aria-busy": state === "saving", onBlur: () => void commit() };
   return (
     <div>
       {kind === "long"
-        ? <Textarea {...props} rows={4} onChange={(event) => change(event.target.value)} />
-        : <Input {...props} type={kind} disabled={kind === "date" && readOnly} onChange={(event) => change(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />}
+        ? <Textarea {...props} rows={1} className={`${QUIET} field-sizing-content min-h-12! resize-none! leading-relaxed`} onChange={(event) => change(event.target.value)} />
+        : kind === "title"
+          ? <textarea {...props} rows={1} maxLength={500} className={`${QUIET} field-sizing-content block min-h-11 w-full resize-none rounded-lg border py-1.5 text-xl font-semibold leading-snug placeholder:text-muted focus-visible:-outline-offset-1`} onChange={(event) => change(event.target.value.replace(/\s*\n\s*/g, " "))} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.blur(); } }} />
+          : <Input {...props} type={kind} disabled={kind === "date" && readOnly} className={kind === "date" ? "border-transparent bg-transparent hover:border-control disabled:border-transparent disabled:bg-transparent disabled:text-foreground" : undefined} onChange={(event) => change(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />}
       {state === "failed" && (
         <div role="alert" className="mt-1.5 rounded-xl bg-(--status-red-bg) px-3.5 py-2 text-sm text-(--status-red-fg)">
           <p>ยังไม่ได้บันทึก ค่าล่าสุดในระบบ: <span className="line-clamp-3 font-semibold wrap-anywhere">{value || "ว่าง"}</span></p>
