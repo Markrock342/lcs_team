@@ -106,7 +106,7 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
   const dueChoices = [{ label: "วันนี้", day: today }, { label: "พรุ่งนี้", day: shiftDay(today, 1) }, { label: "อีก 7 วัน", day: shiftDay(today, 7) }];
 
   return (
-    <Modal open onClose={close} title="สร้างงาน">
+    <Modal open onClose={close} guard title="สร้างงาน">
       <form
         onSubmit={submit}
         className="space-y-5"
