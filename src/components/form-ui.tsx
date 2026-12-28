@@ -8,36 +8,6 @@ function classes(...values: Array<string | false | null | undefined>) {
   return values.filter(Boolean).join(" ");
 }
 
-/** กลุ่มช่องกรอกที่มีหัวข้อ — ใช้แบ่งฟอร์มยาวให้อ่านเป็นช่วง ๆ บนมือถือ */
-export function FormSection({
-  title,
-  hint,
-  step,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  step?: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <fieldset className="min-w-0 space-y-3">
-      <legend className="flex w-full items-center gap-2.5 pb-1">
-        {step !== undefined && (
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-semibold text-accent tabular-nums">
-            {step}
-          </span>
-        )}
-        <span className="min-w-0">
-          <span className="block text-base font-semibold leading-snug">{title}</span>
-          {hint && <span className="block text-sm leading-snug text-muted">{hint}</span>}
-        </span>
-      </legend>
-      {children}
-    </fieldset>
-  );
-}
-
 /** ส่วนเสริมที่พับเก็บได้ — ซ่อนช่องที่ไม่จำเป็นต้องกรอกทุกครั้ง */
 export function FormDisclosure({
   title,
@@ -104,13 +74,13 @@ export function ChoiceChips<T extends string>({
   columns?: 2 | 3;
 }) {
   const activeTone = {
-    accent: "border-accent bg-accent/12 text-accent",
+    accent: "border-accent bg-accent-soft text-accent",
     green: "border-(--status-green-fg) bg-(--status-green-bg) text-(--status-green-fg)",
     red: "border-(--status-red-fg) bg-(--status-red-bg) text-(--status-red-fg)",
   };
   return (
     <div className="space-y-1.5">
-      <p className="text-sm font-medium text-muted">{label}</p>
+      <p className="text-sm font-medium">{label}</p>
       <div
         role="radiogroup"
         aria-label={label}
@@ -132,10 +102,10 @@ export function ChoiceChips<T extends string>({
               aria-checked={active}
               onClick={() => onChange(option.value)}
               className={classes(
-                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-[0.9375rem] font-medium transition-colors touch-manipulation",
+                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3.5 lg:min-h-10 py-2 text-sm font-medium transition-colors touch-manipulation",
                 active
                   ? activeTone[option.tone ?? "accent"]
-                  : "border-border bg-background text-foreground hover:bg-card-hover"
+                  : "border-control bg-card text-foreground hover:bg-card-hover"
               )}
             >
               {active && <Check size={16} className="shrink-0" />}
@@ -183,10 +153,10 @@ export function AmountField({
   }[tone];
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-sm font-medium text-muted">
+      <label htmlFor={id} className="block text-sm font-medium">
         {label}
       </label>
-      <div className="flex min-h-16 items-center gap-2 rounded-2xl border border-border bg-background px-4 focus-box">
+      <div className="flex min-h-16 items-center gap-2 rounded-2xl border border-control bg-card px-4 focus-box">
         <span className={classes("text-2xl font-semibold", toneClass)} aria-hidden="true">
           ฿
         </span>
@@ -255,7 +225,7 @@ export function PersonPicker({
 }) {
   return (
     <div className="space-y-1.5">
-      <p className="text-sm font-medium text-muted">{label}</p>
+      <p className="text-sm font-medium">{label}</p>
       <div role="radiogroup" aria-label={label} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {people.map((person) => {
           const active = person.id === value;
@@ -268,7 +238,7 @@ export function PersonPicker({
               onClick={() => onChange(person.id)}
               className={classes(
                 "flex min-h-14 items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors touch-manipulation",
-                active ? "border-accent bg-accent/10" : "border-border bg-background hover:bg-card-hover"
+                active ? "border-accent bg-accent-soft" : "border-border bg-card hover:bg-card-hover"
               )}
             >
               <Avatar name={person.name} src={person.avatarUrl} />
@@ -344,7 +314,7 @@ export function SlipField({
 
   return (
     <div className="space-y-1.5">
-      <p className="text-sm font-medium text-muted">{label}</p>
+      <p className="text-sm font-medium">{label}</p>
       {file ? (
         <div className="flex items-center gap-3 rounded-xl border border-border bg-background p-2.5">
           {previewUrl ? (
@@ -356,8 +326,8 @@ export function SlipField({
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[0.9375rem] font-medium">{file.name}</p>
-            <label htmlFor={id} className="inline-flex min-h-8 cursor-pointer items-center text-sm font-medium text-accent">
+            <p className="truncate text-sm font-medium">{file.name}</p>
+            <label htmlFor={id} className="inline-flex min-h-11 cursor-pointer lg:min-h-8 items-center text-sm font-medium text-accent">
               เปลี่ยนไฟล์
             </label>
           </div>
@@ -374,10 +344,10 @@ export function SlipField({
       ) : (
         <label
           htmlFor={id}
-          className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border bg-background px-4 py-3 hover:border-accent/60 touch-manipulation"
+          className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-control bg-card px-4 py-3 hover:border-accent/60 touch-manipulation"
         >
           <Paperclip size={20} className="shrink-0 text-muted" />
-          <span className="min-w-0 flex-1 text-[0.9375rem] text-muted">
+          <span className="min-w-0 flex-1 text-sm text-muted">
             {existingName ? (
               <>
                 <span className="block truncate text-foreground">{existingName}</span>
@@ -414,7 +384,7 @@ export function FormActions({
 export function FormError({ message }: { message: string }) {
   if (!message) return null;
   return (
-    <div role="alert" className="rounded-xl bg-(--status-red-bg) px-4 py-3 text-[0.9375rem] text-(--status-red-fg)">
+    <div role="alert" className="rounded-xl bg-(--status-red-bg) px-4 py-3 text-sm text-(--status-red-fg)">
       {message}
     </div>
   );

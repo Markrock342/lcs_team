@@ -1,26 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import { ChevronDown } from "lucide-react";
+import { CalendarDays, ChevronDown, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type RefObject } from "react";
 import type {
   ClientStatus,
   SalesStage,
-  TaskPriority,
   TaskStatus,
-  TeamRole,
   Profile,
 } from "@/lib/types";
 import { getProfileDisplayRoles } from "@/lib/profile-display";
+import { useBackToClose, useDragToClose, useExitMotion } from "@/lib/overlay";
+import { StageLabel } from "@/components/StageRing";
 import {
   CLIENT_STATUS_COLORS,
   CLIENT_STATUS_LABELS,
   SALES_STAGE_COLORS,
   SALES_STAGE_LABELS,
-  TASK_PRIORITY_COLORS,
-  TASK_PRIORITY_LABELS,
-  TASK_STATUS_LABELS,
-  TASK_STATUS_COLORS,
   ROLE_LABELS,
   ROLE_COLORS,
 } from "@/lib/constants";
@@ -69,7 +65,11 @@ export function useDialogFocus(open: boolean, onClose: () => void, dialogRef: Re
       // ซ้อนกันหลายชั้น: ปุ่ม Esc ปิดเฉพาะชั้นบนสุด
       const layers = document.querySelectorAll('[aria-modal="true"], dialog[open]');
       if (layers[layers.length - 1] !== dialogRef.current) return;
-      if (event.key === "Escape") onCloseRef.current();
+      if (event.key === "Escape") {
+        // กันเบราว์เซอร์สั่งปิดซ้ำอีกรอบผ่าน CloseWatcher
+        event.preventDefault();
+        onCloseRef.current();
+      }
       if (dialogRef.current) trapFocus(dialogRef.current, event);
     }
     document.addEventListener("keydown", onKeyDown);
@@ -106,7 +106,7 @@ export function CardHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <header className="flex items-center justify-between gap-4 px-4 py-3.5 border-b border-border">
+    <header className="flex min-h-13 items-center justify-between gap-4 border-b border-border px-4 py-2">
       <div className="min-w-0">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           {icon}
@@ -142,7 +142,7 @@ function toneFromClass(value: string): StatusTone {
 }
 
 export function StatusBadge({ status }: { status: TaskStatus }) {
-  return <StatusStamp label={TASK_STATUS_LABELS[status]} tone={toneFromClass(TASK_STATUS_COLORS[status])} />;
+  return <StageLabel status={status} className="text-sm font-medium text-foreground" />;
 }
 
 export function ClientStatusBadge({ status }: { status: ClientStatus }) {
@@ -153,20 +153,6 @@ export function SalesStageBadge({ stage }: { stage: SalesStage }) {
   return <StatusStamp label={SALES_STAGE_LABELS[stage]} tone={toneFromClass(SALES_STAGE_COLORS[stage])} />;
 }
 
-export function PriorityBadge({ priority }: { priority: TaskPriority }) {
-  return <StatusStamp label={`ความสำคัญ ${TASK_PRIORITY_LABELS[priority]}`} tone={toneFromClass(TASK_PRIORITY_COLORS[priority])} />;
-}
-
-export function RoleBadge({ role }: { role: TeamRole }) {
-  return (
-    <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${ROLE_COLORS[role]}`}
-    >
-      {ROLE_LABELS[role]}
-    </span>
-  );
-}
-
 export function ProfileRoleBadges({
   profile,
   size = "sm",
@@ -174,9 +160,9 @@ export function ProfileRoleBadges({
   profile: Pick<Profile, "role" | "display_roles" | "custom_tags" | "account_type">;
   size?: "sm" | "xs";
 }) {
-  if (profile.account_type === "BOT") return <span className="inline-flex rounded-md bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">AI Assistant</span>;
+  if (profile.account_type === "BOT") return <span className="inline-flex rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">AI Assistant</span>;
   const roles = getProfileDisplayRoles(profile);
-  const text = size === "xs" ? "text-xs px-1.5 py-0.5" : "text-[0.8125rem] px-2 py-0.5";
+  const text = size === "xs" ? "text-xs px-1.5 py-0.5" : "text-xs px-2 py-0.5";
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
       {roles.map((role) => (
@@ -209,7 +195,8 @@ export function Avatar({
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const initials = name
     .split(" ")
-    .map((n) => n[0])
+    // สระหน้าไม่ใช่ตัวแรกของชื่อที่คนเรียก
+    .map((n) => n.replace(/^[เแโใไ]/, "")[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
@@ -236,17 +223,17 @@ export function Avatar({
   }
 
   const colors = [
-    "bg-accent",
-    "bg-(--status-amber-fg)",
-    "bg-(--status-violet-fg)",
-    "bg-(--status-green-fg)",
-    "bg-(--status-blue-fg)",
+    "bg-(--avatar-1)",
+    "bg-(--avatar-2)",
+    "bg-(--avatar-3)",
+    "bg-(--avatar-4)",
+    "bg-(--avatar-5)",
   ];
   const colorIndex = name.charCodeAt(0) % colors.length;
 
   return (
     <div
-      className={`${sizeClass} ${colors[colorIndex]} rounded-full flex items-center justify-center font-semibold text-on-accent shrink-0`}
+      className={`${sizeClass} ${colors[colorIndex]} rounded-full flex items-center justify-center font-semibold text-white shrink-0`}
     >
       {initials}
     </div>
@@ -265,12 +252,12 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-14 px-4 text-center">
-      <div className="w-14 h-14 rounded-2xl bg-surface-soft flex items-center justify-center text-muted">
+    <div className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center">
+      <div className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent" aria-hidden>
         {icon}
       </div>
       <div className="space-y-1">
-        <h3 className="text-lg font-semibold">{title}</h3>
+        <h3 className="text-base font-semibold">{title}</h3>
         <p className="text-sm text-muted max-w-sm">{description}</p>
       </div>
       {action}
@@ -301,7 +288,7 @@ export function ErrorState({
       <p className="font-semibold">{title}</p>
       {description && <p className="mt-1 text-sm">{description}</p>}
       {onRetry && (
-        <button type="button" onClick={onRetry} className="mt-3 min-h-11 rounded-xl bg-card px-4 text-sm font-semibold text-foreground hover:bg-card-hover active:scale-[0.98]">
+        <button type="button" onClick={onRetry} className="mt-3 min-h-11 rounded-lg bg-card px-4 text-sm font-semibold text-foreground hover:bg-card-hover lg:min-h-10">
           ลองอีกครั้ง
         </button>
       )}
@@ -357,52 +344,99 @@ export function ListRow({
   );
 }
 
-export function Modal({
-  open,
-  onClose,
-  title,
-  children,
-}: {
+/** ปิดแผงที่กรอกค้างไว้ต้องถามก่อน · คืนคำสั่งขอปิดและแถบถาม */
+function useGuardedClose(onClose: () => void, guard: boolean) {
+  const [asking, setAsking] = useState(false);
+  const dirtyRef = useRef(false);
+  const requestClose = () => {
+    if (guard && dirtyRef.current && !asking) setAsking(true);
+    else {
+      dirtyRef.current = false;
+      setAsking(false);
+      onClose();
+    }
+  };
+  const bar = asking && (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-(--status-amber-bg) py-2 pl-5 pr-3 text-sm text-(--status-amber-fg)">
+      <p className="font-semibold">ยังไม่ได้บันทึก ปิดแล้วข้อมูลที่กรอกจะหายไป</p>
+      <span className="ml-auto flex gap-2">
+        <Button type="button" variant="ghost" onClick={requestClose}>ปิดโดยไม่บันทึก</Button>
+        <Button type="button" variant="secondary" onClick={() => setAsking(false)}>กรอกต่อ</Button>
+      </span>
+    </div>
+  );
+  return { requestClose, bar, onInput: () => { dirtyRef.current = true; } };
+}
+
+type LayerProps = {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** ฟอร์ม: ถามก่อนปิดเมื่อมีการกรอกค้างไว้ */
+  guard?: boolean;
+  /** ปุ่มเพิ่มข้างปุ่มปิด */
+  tools?: React.ReactNode;
   children: React.ReactNode;
-}) {
+};
+
+function LayerHeader({ title, tools, onClose }: { title: string; tools?: React.ReactNode; onClose: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-1.5 pl-5 pr-2 max-sm:pt-0">
+      <h2 className="min-w-0 truncate text-base font-semibold sm:text-lg">{title}</h2>
+      <span className="flex shrink-0 items-center">
+        {tools}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="ปิด"
+          className="flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-card-hover hover:text-foreground active:bg-surface-raised"
+        >
+          <X size={20} aria-hidden />
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/** หน้าต่างกลางจอ · มือถือเป็นแผ่นเลื่อนขึ้นจากล่าง มีขีดจับลากปิดได้ */
+export function Modal({ open, onClose, title, guard = false, size = "md", tools, children }: LayerProps & { size?: "md" | "lg" | "xl" }) {
+  const layerRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(open, onClose, dialogRef);
+  const { requestClose, bar, onInput } = useGuardedClose(onClose, guard);
+  useDialogFocus(open, requestClose, dialogRef);
+  useBackToClose(open, requestClose);
+  useExitMotion(open, layerRef);
+  const drag = useDragToClose(dialogRef, requestClose);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <div
-        className="absolute inset-0 bg-background/75"
-        onClick={onClose}
-      />
+    <div ref={layerRef} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
+      <div className="layer-shade absolute inset-0 bg-(--shade)" onClick={requestClose} />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="relative w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto overscroll-contain bg-card rounded-t-2xl sm:rounded-2xl animate-slide-up shadow-(--shadow-float)"
+        onInput={onInput}
+        className={`layer-sheet relative flex max-h-[min(92dvh,calc(100dvh-var(--keyboard,0px)-1rem))] w-full flex-col overflow-clip rounded-t-3xl bg-card shadow-(--shadow-float) max-sm:mb-(--keyboard) sm:max-h-[88dvh] sm:rounded-2xl ${{ md: "sm:max-w-lg", lg: "sm:max-w-3xl", xl: "sm:max-w-5xl" }[size]}`}
       >
-        <div className="sticky top-0 z-10 bg-card border-b border-border pl-5 pr-3 py-2.5 flex items-center justify-between gap-3">
-          <h2 className="min-w-0 text-lg font-semibold leading-snug">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิด"
-            className="w-11 h-11 shrink-0 rounded-xl hover:bg-card-hover active:scale-[0.98] flex items-center justify-center text-muted hover:text-foreground transition-colors"
-          >
-            ✕
-          </button>
+        <div {...drag} className="shrink-0 touch-none border-b border-border bg-card sm:touch-auto">
+          <span aria-hidden className="mx-auto mt-2 block h-1 w-9 rounded-full bg-(--stage-track) sm:hidden" />
+          <LayerHeader title={title} tools={tools} onClose={requestClose} />
         </div>
-        <div className="sheet-body">{children}</div>
+        {bar}
+        <div data-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><div className="sheet-body">{children}</div></div>
       </div>
     </div>
   );
 }
+
+const FIELD = "w-full min-h-11 rounded-lg border border-control bg-card text-base transition-colors placeholder:text-muted hover:border-muted focus-visible:border-accent focus-visible:-outline-offset-1 disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-soft disabled:text-muted lg:min-h-10 lg:text-sm";
+const LABEL = "block text-sm font-medium text-foreground";
+
+const THAI_DATE = new Intl.DateTimeFormat("th-TH", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 export function Input({
   label,
@@ -413,13 +447,35 @@ export function Input({
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={id} className="block text-sm font-medium text-muted">{label}</label>
+        <label htmlFor={id} className={LABEL}>{label}</label>
       )}
+      {props.type === "date" ? (
+        <DateInput {...props} id={id} />
+      ) : (
+        <input {...props} id={id} className={classes(FIELD, "px-3 py-2", props.className)} />
+      )}
+    </div>
+  );
+}
+
+/** วันที่แสดงแบบไทย ตอนพิมพ์หรือเลือกยังใช้ช่องวันที่ของเครื่อง */
+function DateInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  const value = typeof props.value === "string" ? props.value : "";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : null;
+  return (
+    <div className="date-field relative">
       <input
         {...props}
-        id={id}
-        className={`w-full min-h-11 px-3.5 py-2.5 bg-background border border-border rounded-xl text-base placeholder:text-muted focus-visible:border-accent transition-colors ${props.className ?? ""}`}
+        className={classes(FIELD, "px-3 py-2", props.className)}
+        onClick={(event) => {
+          props.onClick?.(event);
+          try { event.currentTarget.showPicker(); } catch { /* เบราว์เซอร์ไม่ให้เปิดปฏิทินเอง ยังพิมพ์ได้ */ }
+        }}
       />
+      <span aria-hidden className={`date-text pointer-events-none absolute inset-y-0 left-3 flex items-center text-base lg:text-sm ${date ? "" : "text-muted"}`}>
+        {date ? THAI_DATE.format(date) : "เลือกวันที่"}
+      </span>
+      <CalendarDays size={18} aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
     </div>
   );
 }
@@ -434,13 +490,13 @@ export function Select({
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={id} className="block text-sm font-medium text-muted">{label}</label>
+        <label htmlFor={id} className={LABEL}>{label}</label>
       )}
       <div className="relative">
         <select
           {...props}
           id={id}
-          className={`w-full min-h-11 pl-3.5 pr-10 py-2.5 bg-background border border-border rounded-xl text-base focus-visible:border-accent transition-colors appearance-none ${props.className ?? ""}`}
+          className={classes(FIELD, "appearance-none py-2 pl-3 pr-10", props.className)}
         >
           {children}
         </select>
@@ -463,12 +519,12 @@ export function Textarea({
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={id} className="block text-sm font-medium text-muted">{label}</label>
+        <label htmlFor={id} className={LABEL}>{label}</label>
       )}
       <textarea
         {...props}
         id={id}
-        className={`w-full min-h-24 px-3.5 py-2.5 bg-background border border-border rounded-xl text-base placeholder:text-muted focus-visible:border-accent transition-colors resize-y ${props.className ?? ""}`}
+        className={classes(FIELD, "min-h-24 resize-y px-3 py-2 lg:min-h-24", props.className)}
       />
     </div>
   );
@@ -485,18 +541,18 @@ export function Button({
 }) {
   const variants = {
     primary:
-      "bg-accent hover:bg-accent-dim text-on-accent font-semibold shadow-sm",
+      "bg-accent hover:bg-accent-dim text-on-accent font-semibold",
     secondary:
-      "bg-card hover:bg-card-hover border border-border text-foreground",
-    danger: "bg-(--status-red-bg) hover:brightness-95 text-(--status-red-fg) border border-(--status-red-fg)/30",
-    ghost: "hover:bg-card-hover text-muted hover:text-foreground",
+      "bg-card hover:bg-card-hover border border-control text-foreground font-medium",
+    danger: "bg-(--status-red-bg) text-(--status-red-fg) font-semibold border border-(--status-red-fg)/40 hover:border-(--status-red-fg)",
+    ghost: "font-medium text-accent hover:bg-accent-soft",
   };
 
   return (
     <button
       {...props}
       disabled={loading || props.disabled}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed ${variants[variant]} ${props.className ?? ""}`}
+      className={`inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 lg:min-h-10 ${variants[variant]} ${props.className ?? ""}`}
     >
       {loading ? (
         <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -506,50 +562,33 @@ export function Button({
   );
 }
 
-export function Drawer({
-  open,
-  onClose,
-  title,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  children: React.ReactNode;
-}) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(open, onClose, dialogRef);
+/** แผงรายละเอียดด้านขวา · มือถือเต็มจอ */
+export function Drawer({ open, onClose, title, guard = false, tools, footer, children }: LayerProps & { footer?: React.ReactNode }) {
+  const layerRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const { requestClose, bar, onInput } = useGuardedClose(onClose, guard);
+  useDialogFocus(open, requestClose, dialogRef);
+  useBackToClose(open, requestClose);
+  useExitMotion(open, layerRef);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <button
-        type="button"
-        className="absolute inset-0 bg-background/70"
-        aria-label="ปิดแผงรายละเอียด"
-        onClick={onClose}
-      />
+    <div ref={layerRef} className="fixed inset-0 z-50 flex justify-end">
+      <div className="layer-shade absolute inset-0 bg-(--shade)" onClick={requestClose} />
       <aside
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="relative flex h-dvh w-full max-w-lg flex-col bg-card pt-safe pb-safe shadow-(--shadow-float) panel-in"
+        onInput={onInput}
+        className="layer-panel relative flex h-dvh w-full flex-col bg-card pt-safe shadow-(--shadow-float) sm:max-w-[35rem]"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-border py-2 pl-5 pr-3">
-          <h2 className="min-w-0 text-lg font-semibold">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="ปิด"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-card-hover"
-          >
-            ✕
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        <div className="shrink-0 border-b border-border py-0.5"><LayerHeader title={title} tools={tools} onClose={requestClose} /></div>
+        {bar}
+        <div data-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
+        {footer ? <div className="shrink-0 border-t border-border bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px)+var(--keyboard,0px))]">{footer}</div> : <div className="pb-safe" />}
       </aside>
     </div>
   );

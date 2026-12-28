@@ -52,8 +52,8 @@ export function FilterTabs({ tabs, active, onChange }: FilterTabsProps) {
             aria-pressed={active === tab.key}
             className={`px-3.5 py-2 rounded-xl text-sm font-medium transition-colors min-h-11 touch-manipulation ${
               active === tab.key
-                ? "border border-accent bg-accent text-on-accent shadow-sm"
-                : "border border-border bg-card text-foreground hover:border-accent/60 hover:bg-card-hover active:bg-card-hover"
+                ? "border border-accent bg-accent text-on-accent"
+                : "border border-control bg-card text-foreground hover:bg-card-hover active:bg-card-hover"
             }`}
           >
             {label}
@@ -107,11 +107,6 @@ export function PageHeader({ title, description, action }: PageHeaderProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className={`flex min-w-0 items-center gap-3 ${repeated ? "max-sm:sr-only" : ""}`}>
-        {item && (
-          <span data-tone={item.tone} className="menu-chip max-sm:hidden" aria-hidden>
-            <item.icon size={20} />
-          </span>
-        )}
         <div className="min-w-0">
           <h1 className="text-xl font-semibold leading-snug wrap-anywhere sm:text-2xl">{title}</h1>
           {description && <p className="max-w-2xl text-sm text-muted max-sm:hidden">{description}</p>}
@@ -136,12 +131,12 @@ export function SegmentedTabs<T extends string>({ label, tabs, active, onChange 
     <div
       role="group"
       aria-label={label}
-      className="relative grid rounded-2xl border border-border bg-surface-soft p-1 max-sm:w-full sm:inline-grid"
+      className="relative grid rounded-lg bg-surface-raised p-1 max-sm:w-full sm:inline-grid"
       style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
     >
       <span
         aria-hidden
-        className="segment-thumb absolute inset-y-1 left-1 rounded-xl bg-card shadow-(--shadow-card)"
+        className="segment-thumb absolute inset-y-1 left-1 rounded-md bg-card"
         style={{ width: `calc((100% - 0.5rem) / ${tabs.length})`, transform: `translateX(${index * 100}%)` }}
       />
       {tabs.map((tab) => (
@@ -150,7 +145,7 @@ export function SegmentedTabs<T extends string>({ label, tabs, active, onChange 
           type="button"
           aria-pressed={tab.key === active}
           onClick={() => onChange(tab.key)}
-          className={`relative flex min-h-10 touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition-colors sm:px-5 ${
+          className={`relative flex min-h-11 touch-manipulation lg:min-h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition-colors sm:px-5 ${
             tab.key === active ? "text-foreground" : "text-muted hover:text-foreground"
           }`}
         >
@@ -232,7 +227,7 @@ export function RowMenu({ items }: { items: RowMenuItem[] }) {
         <MoreHorizontal size={18} />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-50 min-w-48 bg-card border border-border rounded-xl shadow-xl py-1 text-[0.9375rem]">
+        <div className="absolute right-0 top-full mt-1 z-50 min-w-48 bg-card border border-border rounded-xl shadow-(--shadow-float) py-1 text-sm">
           {items.map((item) => (
             <button
               key={item.label}

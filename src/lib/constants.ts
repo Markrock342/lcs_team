@@ -23,14 +23,14 @@ export const TEAM = {
 };
 
 export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
-  mobile_app: "📱 แอพมือถือ",
-  web_app: "🌐 Web Application",
-  website: "🏠 เว็บไซต์",
-  system: "⚙️ ระบบภายใน",
-  design: "🎨 UI/UX Design",
-  maintenance: "🔧 ดูแล/บำรุงรักษา",
-  consulting: "💡 ที่ปรึกษา/วางระบบ",
-  other: "📋 อื่นๆ",
+  mobile_app: "แอปมือถือ",
+  web_app: "Web Application",
+  website: "เว็บไซต์",
+  system: "ระบบภายใน",
+  design: "UI/UX Design",
+  maintenance: "ดูแล/บำรุงรักษา",
+  consulting: "ที่ปรึกษา/วางระบบ",
+  other: "อื่นๆ",
 };
 
 export const CLIENT_STATUS_LABELS: Record<ClientStatus, string> = {
@@ -41,8 +41,8 @@ export const CLIENT_STATUS_LABELS: Record<ClientStatus, string> = {
 };
 
 export const CLIENT_STATUS_COLORS: Record<ClientStatus, string> = {
-  lead: "status-blue",
-  active: "status-amber",
+  lead: "status-violet",
+  active: "status-blue",
   completed: "status-green",
   paused: "status-slate",
 };
@@ -59,7 +59,7 @@ export const TASK_STATUS_COLORS: Record<TaskStatus, string> = {
   pending: "status-slate",
   waiting: "status-slate",
   in_progress: "status-blue",
-  review: "status-violet",
+  review: "status-amber",
   done: "status-green",
 };
 
@@ -80,7 +80,7 @@ export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
 
 export const TASK_PRIORITY_COLORS: Record<TaskPriority, string> = {
   low: "status-slate",
-  medium: "status-blue",
+  medium: "status-slate",
   high: "status-amber",
   urgent: "status-red",
 };
@@ -107,15 +107,17 @@ export const ROLE_ASSIGN_LABELS: Record<TeamRole, string> = {
   guest: "Guest",
 };
 
+/** ป้ายหน้าที่ใช้สีเดียวกันทุกบทบาท คำบอกความหมายอยู่แล้ว · แอดมินเข้มกว่าเพราะมีสิทธิ์ทั้งระบบ */
+const ROLE_TAG = "bg-(--status-slate-bg) text-(--status-slate-fg)";
 export const ROLE_COLORS: Record<TeamRole, string> = {
-  admin: "bg-(--status-red-bg) text-(--status-red-fg)",
-  pm: "bg-(--status-amber-bg) text-(--status-amber-fg)",
-  accounting: "bg-(--status-green-bg) text-(--status-green-fg)",
-  backend: "bg-(--status-blue-bg) text-(--status-blue-fg)",
-  frontend: "bg-(--status-violet-bg) text-(--status-violet-fg)",
-  design: "bg-(--timeline-pink-bg) text-(--timeline-pink-fg)",
-  sale: "bg-(--timeline-green-bg) text-(--timeline-green-fg)",
-  guest: "bg-(--status-slate-bg) text-(--status-slate-fg)",
+  admin: "bg-(--status-violet-bg) text-(--status-violet-fg)",
+  pm: ROLE_TAG,
+  accounting: ROLE_TAG,
+  backend: ROLE_TAG,
+  frontend: ROLE_TAG,
+  design: ROLE_TAG,
+  sale: ROLE_TAG,
+  guest: ROLE_TAG,
 };
 
 export const SALES_STAGE_LABELS: Record<SalesStage, string> = {
