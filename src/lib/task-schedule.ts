@@ -1,34 +1,9 @@
 import {
-  addDays,
   differenceInCalendarDays,
   format,
   parseISO,
-  startOfDay,
 } from "date-fns";
 import { th } from "date-fns/locale";
-
-export type CountdownTone =
-  | "muted"
-  | "waiting"
-  | "active"
-  | "urgent"
-  | "overdue"
-  | "done";
-
-export type TaskCountdownInfo = {
-  label: string;
-  detail?: string;
-  tone: CountdownTone;
-};
-
-export const COUNTDOWN_TONE_CLASS: Record<CountdownTone, string> = {
-  muted: "status-slate",
-  waiting: "status-blue",
-  active: "status-green",
-  urgent: "status-amber",
-  overdue: "status-red",
-  done: "status-slate",
-};
 
 export function formatTaskDate(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -39,74 +14,6 @@ export function formatTaskDate(iso: string | null | undefined): string {
   }
 }
 
-export function addDaysISO(iso: string, days: number): string {
-  return format(addDays(parseISO(iso), days), "yyyy-MM-dd");
-}
-
 export function daysBetweenInclusive(start: string, end: string): number {
   return differenceInCalendarDays(parseISO(end), parseISO(start)) + 1;
-}
-
-export function dueDateFromStart(start: string, durationDays: number): string {
-  return addDaysISO(start, Math.max(durationDays, 1) - 1);
-}
-
-export function getTaskCountdown(task: {
-  start_date?: string | null;
-  due_date?: string | null;
-  status?: string;
-}): TaskCountdownInfo {
-  if (task.status === "done") {
-    return { label: "เสร็จแล้ว", tone: "done" };
-  }
-
-  if (!task.start_date && !task.due_date) {
-    return { label: "ยังไม่กำหนดวัน", tone: "muted" };
-  }
-
-  const today = startOfDay(new Date());
-  const start = task.start_date ? startOfDay(parseISO(task.start_date)) : null;
-  const due = task.due_date ? startOfDay(parseISO(task.due_date)) : null;
-
-  if (start && today < start) {
-    const days = differenceInCalendarDays(start, today);
-    return {
-      label: `เริ่มใน ${days} วัน`,
-      detail: formatTaskDate(task.start_date),
-      tone: "waiting",
-    };
-  }
-
-  if (due) {
-    const daysLeft = differenceInCalendarDays(due, today);
-    if (daysLeft < 0) {
-      return {
-        label: `เลยกำหนด ${Math.abs(daysLeft)} วัน`,
-        detail: `ครบ ${formatTaskDate(task.due_date)}`,
-        tone: "overdue",
-      };
-    }
-    if (daysLeft === 0) {
-      return {
-        label: "ครบกำหนดวันนี้",
-        detail: formatTaskDate(task.due_date),
-        tone: "urgent",
-      };
-    }
-    return {
-      label: `เหลือ ${daysLeft} วัน`,
-      detail: `ครบ ${formatTaskDate(task.due_date)}`,
-      tone: daysLeft <= 3 ? "urgent" : "active",
-    };
-  }
-
-  if (start) {
-    return {
-      label: "เริ่มงานแล้ว",
-      detail: formatTaskDate(task.start_date),
-      tone: "active",
-    };
-  }
-
-  return { label: "ยังไม่กำหนดวัน", tone: "muted" };
 }

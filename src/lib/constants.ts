@@ -55,14 +55,6 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   done: "เสร็จแล้ว",
 };
 
-export const TASK_STATUS_COLORS: Record<TaskStatus, string> = {
-  pending: "status-slate",
-  waiting: "status-slate",
-  in_progress: "status-blue",
-  review: "status-amber",
-  done: "status-green",
-};
-
 /** ขั้นของงานที่ทีมเห็น 4 ช่อง — pending กับ waiting ในฐานข้อมูลรวมเป็น "ต้องทำ" */
 export const TASK_COLUMNS: { key: "todo" | "in_progress" | "review" | "done"; statuses: TaskStatus[]; to: TaskStatus; label: string }[] = [
   { key: "todo", statuses: ["pending", "waiting"], to: "pending", label: TASK_STATUS_LABELS.pending },
@@ -76,13 +68,6 @@ export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
   medium: "ปานกลาง",
   high: "สูง",
   urgent: "ด่วน",
-};
-
-export const TASK_PRIORITY_COLORS: Record<TaskPriority, string> = {
-  low: "status-slate",
-  medium: "status-slate",
-  high: "status-amber",
-  urgent: "status-red",
 };
 
 export const ROLE_LABELS: Record<TeamRole, string> = {
@@ -126,14 +111,6 @@ export const SALES_STAGE_LABELS: Record<SalesStage, string> = {
   quoted: "เสนอราคา",
   won: "ปิดได้",
   lost: "หลุด",
-};
-
-export const SALES_STAGE_COLORS: Record<SalesStage, string> = {
-  lead: "status-blue",
-  talking: "status-amber",
-  quoted: "status-violet",
-  won: "status-green",
-  lost: "status-red",
 };
 
 export const SALES_STAGES: SalesStage[] = [

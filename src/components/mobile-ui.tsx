@@ -10,7 +10,7 @@ import { navItemFor } from "@/lib/nav";
 /** กรอบของทุกหน้า: เต็มความกว้าง ขอบเท่ากัน · compact ใช้กับฟอร์มที่ยาวแล้วอ่านยาก */
 export function PageShell({ children, width = "full", className = "" }: { children: React.ReactNode; width?: "compact" | "full"; className?: string }) {
   return (
-    <div className={`page-body animate-fade-in space-y-4 px-4 pt-4 lg:space-y-6 lg:px-6 lg:pt-6 2xl:px-8 ${width === "compact" ? "[&>*:not(.page-bar)]:max-w-3xl" : ""} ${className}`}>
+    <div className={`page-body space-y-4 px-4 pt-4 lg:space-y-6 lg:px-6 lg:pt-6 2xl:px-8 ${width === "compact" ? "[&>*:not(.page-bar)]:max-w-3xl" : ""} ${className}`}>
       {children}
     </div>
   );
@@ -215,43 +215,6 @@ export function SegmentedTabs<T extends string>({ label, tabs, active, onChange 
           {tab.count !== undefined && <span className="text-xs tabular-nums text-muted max-[22rem]:hidden">{tab.count}</span>}
         </button>
       ))}
-    </div>
-  );
-}
-
-export type QuickAction = {
-  href?: string;
-  onClick?: () => void;
-  label: string;
-  icon: React.ReactNode;
-  className?: string;
-};
-
-/** ปุ่มใหญ่ 2x2 สำหรับ action หลัก */
-export function QuickActionGrid({ actions }: { actions: QuickAction[] }) {
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      {actions.map((a) => {
-        const cls = `flex flex-col items-center gap-2 p-4 rounded-2xl border-2 active:scale-[0.98] transition-all touch-manipulation ${a.className ?? "border-border bg-card hover:bg-card-hover"}`;
-        const inner = (
-          <>
-            {a.icon}
-            <span className="font-semibold text-sm text-center">{a.label}</span>
-          </>
-        );
-        if (a.href) {
-          return (
-            <Link key={a.label} href={a.href} className={cls}>
-              {inner}
-            </Link>
-          );
-        }
-        return (
-          <button key={a.label} type="button" onClick={a.onClick} className={cls}>
-            {inner}
-          </button>
-        );
-      })}
     </div>
   );
 }

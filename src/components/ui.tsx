@@ -5,18 +5,13 @@ import { CalendarDays, ChevronDown, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type RefObject } from "react";
 import type {
   ClientStatus,
-  SalesStage,
-  TaskStatus,
   Profile,
 } from "@/lib/types";
 import { getProfileDisplayRoles } from "@/lib/profile-display";
 import { useBackToClose, useDragToClose, useExitMotion } from "@/lib/overlay";
-import { StageLabel } from "@/components/StageRing";
 import {
   CLIENT_STATUS_COLORS,
   CLIENT_STATUS_LABELS,
-  SALES_STAGE_COLORS,
-  SALES_STAGE_LABELS,
   ROLE_LABELS,
   ROLE_COLORS,
 } from "@/lib/constants";
@@ -142,16 +137,8 @@ function toneFromClass(value: string): StatusTone {
   return value.replace("status-", "") as StatusTone;
 }
 
-export function StatusBadge({ status }: { status: TaskStatus }) {
-  return <StageLabel status={status} className="text-sm font-medium text-foreground" />;
-}
-
 export function ClientStatusBadge({ status }: { status: ClientStatus }) {
   return <StatusStamp label={CLIENT_STATUS_LABELS[status]} tone={toneFromClass(CLIENT_STATUS_COLORS[status])} />;
-}
-
-export function SalesStageBadge({ stage }: { stage: SalesStage }) {
-  return <StatusStamp label={SALES_STAGE_LABELS[stage]} tone={toneFromClass(SALES_STAGE_COLORS[stage])} />;
 }
 
 export function ProfileRoleBadges({
@@ -262,15 +249,6 @@ export function EmptyState({
   );
 }
 
-export function PageLoader({ label = "กำลังโหลด..." }: { label?: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 py-24 text-muted" role="status" aria-live="polite">
-      <span className="w-7 h-7 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-      <span className="text-sm">{label}</span>
-    </div>
-  );
-}
-
 export function ErrorState({
   title = "ไม่สามารถโหลดข้อมูลได้",
   description,
@@ -289,26 +267,6 @@ export function ErrorState({
           ลองอีกครั้ง
         </button>
       )}
-    </div>
-  );
-}
-
-export function MetricTile({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: React.ReactNode;
-  icon?: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-2xl bg-surface-soft p-4">
-      <div className="flex items-center justify-between gap-3 text-muted">
-        <p className="text-sm">{label}</p>
-        {icon}
-      </div>
-      <p className="mt-2 text-xl sm:text-2xl font-semibold leading-tight tabular-nums wrap-anywhere">{value}</p>
     </div>
   );
 }

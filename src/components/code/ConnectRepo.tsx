@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Button, Input, Modal, PageLoader, Select } from "@/components/ui";
+import { ListSkeleton } from "@/components/Skeleton";
+import { Button, Input, Modal, Select } from "@/components/ui";
 import { FormActions, FormError } from "@/components/form-ui";
 import { useActionFeedback } from "@/components/workspace/ActionFeedback";
 import { useData } from "@/lib/data/use-data";
@@ -38,7 +39,7 @@ export function ConnectRepo({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal open onClose={() => { if (!saving) onClose(); }} guard title="เชื่อม repository">
-      {!data ? (loadError ? <FormError message={loadError.message} /> : <PageLoader label="กำลังโหลดโปรเจกต์" />) : !data.clients.length ? (
+      {!data ? (loadError ? <FormError message={loadError.message} /> : <ListSkeleton rows={3} label="กำลังโหลดโปรเจกต์" />) : !data.clients.length ? (
         <p>ต้องมีโปรเจกต์ก่อน <Link href="/clients?create=1" className="font-semibold text-accent hover:underline">สร้างโปรเจกต์</Link></p>
       ) : (
         <form onSubmit={submit} className="space-y-5">

@@ -16,7 +16,6 @@
   --muted: #9FB0C9;
   --border: #263A58;
   --control-border: #6E86AA;
-  --ink-soft: #E6ECF60F;
   --shade: #040A14B3;
 
   /* การกระทำและสิ่งที่เลือกอยู่ */
@@ -74,13 +73,11 @@
   --radius-card: 0.625rem;
   --radius-section: 0.625rem;
   --radius-sheet: 1rem;
-  --shadow-card: none;
   --shadow-float: 0 1px 2px #00000040, 0 16px 40px #00000073;
   --duration-fast: 140ms;
   --duration-base: 220ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --rail-width: 14.5rem;
-  --topbar: 3.25rem;
   --tabbar: 4rem;
   --keyboard: 0px;
 }
@@ -249,12 +246,6 @@ main:focus {
 .status-violet { background: var(--status-violet-bg); color: var(--status-violet-fg); }
 .status-green { background: var(--status-green-bg); color: var(--status-green-fg); }
 .status-red { background: var(--status-red-bg); color: var(--status-red-fg); }
-
-.auto-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
-  gap: 1rem;
-}
 
 .code-workspace-grid {
   display: grid;
@@ -514,7 +505,6 @@ input, select, textarea {
   --muted: #52617A;
   --border: #D5DEEA;
   --control-border: #7889A5;
-  --ink-soft: #14233B0A;
   --shade: #0B1A3473;
 
   --accent: #1D5FD1;
