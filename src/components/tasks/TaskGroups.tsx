@@ -13,7 +13,7 @@ export function TaskGroups({ rows, subtasks, titles, openSubtasks, className, ..
   className?: string;
 }) {
   return (
-    <TaskSheet head mine={actions.mine} className={className}>
+    <TaskSheet head mine={actions.mine} inProject={actions.inProject} className={className}>
       {groupByDue(rows, actions.today).map((group) => (
         <section key={group.key} aria-labelledby={`due-${group.key}`} className="border-border not-last:border-b">
           <h2 id={`due-${group.key}`} className={`flex h-9 items-center gap-2 border-b border-border px-4 font-semibold ${group.key === "overdue" ? "bg-(--status-red-bg) text-(--status-red-fg)" : "bg-surface-soft"}`}>

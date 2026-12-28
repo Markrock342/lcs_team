@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FileText, History, Mail, Phone, Trash2, UsersRound } from "lucide-react";
+import { Mail, Phone, Trash2 } from "lucide-react";
 import { Button, Card, CardHeader, Input, Modal, Select } from "@/components/ui";
 import { FormActions, FormDisclosure, FormError } from "@/components/form-ui";
+import { SplitView } from "@/components/SplitView";
 import { DraftField } from "@/components/tasks/DraftField";
 import { buildClientTimeline } from "@/lib/client-timeline";
 import { PROJECT_TYPE_LABELS } from "@/lib/constants";
@@ -14,7 +15,7 @@ import type { ProjectType } from "@/lib/types";
 import type { ProjectApi, ProjectPart } from "./use-project";
 
 const WHEN = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit" });
-const CONTACT = "inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface-soft px-3.5 text-sm font-semibold text-accent wrap-anywhere hover:bg-card-hover";
+const CONTACT = "inline-flex min-h-11 items-center gap-2 rounded-lg bg-surface-soft px-3.5 text-sm font-semibold text-accent wrap-anywhere hover:bg-card-hover";
 
 function DeleteProject({ data, api, onClose }: { data: ProjectPart["data"]; api: ProjectApi; onClose: () => void }) {
   const router = useRouter();
@@ -73,26 +74,13 @@ export function ProjectInfo({ data, api }: ProjectPart) {
   const timeline = buildClientTimeline({ activities: data.activities, tasks: [], invoices: data.invoices, files: data.files, portalComments: data.portalComments });
   type TextField = "name" | "company" | "contact_name" | "contact_phone" | "contact_email" | "description" | "notes";
   const text = (field: TextField, label: string, extra: { kind?: "text" | "long"; required?: boolean; placeholder?: string } = {}) => (
-    <DraftField label={label} readOnly={readOnly} value={client[field] ?? ""} onSave={(next, seen) => api.save({ [field]: next.trim() || null }, { [field]: seen || null })} {...extra} />
+    <DraftField framed label={label} readOnly={readOnly} value={client[field] ?? ""} onSave={(next, seen) => api.save({ [field]: next.trim() || null }, { [field]: seen || null })} {...extra} />
   );
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <Card>
-        <CardHeader title="ข้อมูลโปรเจกต์" description={readOnly ? undefined : "แก้ในช่องแล้วระบบบันทึกให้เอง"} icon={<FileText size={18} aria-hidden className="text-accent" />} />
-        <div className="grid gap-4 p-4 sm:grid-cols-2">
-          {text("name", "ชื่อโปรเจกต์", { required: true })}
-          {text("company", "ลูกค้า")}
-          <Select label="ประเภทงาน" disabled={readOnly} value={client.project_type} onChange={(event) => void api.save({ project_type: event.target.value as ProjectType })}>
-            {Object.entries(PROJECT_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </Select>
-          {api.canEdit && <DraftField label="งบประมาณ (บาท)" value={client.budget?.toString() ?? ""} onSave={(next, seen) => api.save({ budget: next.trim() || null }, { budget: seen || null })} />}
-          <div className="sm:col-span-2">{text("description", "รายละเอียด", { kind: "long" })}</div>
-        </div>
-      </Card>
-
-      <Card>
-        <CardHeader title="ผู้ติดต่อ" icon={<UsersRound size={18} aria-hidden className="text-accent" />} />
+    <SplitView sideLabel="ผู้ติดต่อและประวัติ" from="lg" width="lg" className="max-lg:-mt-4" side={<>
+      <Card className="overflow-clip max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!">
+        <CardHeader title="ผู้ติดต่อ" />
         <div className="space-y-4 p-4">
           {(client.contact_phone || client.contact_email) && (
             <div className="flex flex-wrap gap-2">
@@ -100,14 +88,14 @@ export function ProjectInfo({ data, api }: ProjectPart) {
               {client.contact_email && <a href={`mailto:${client.contact_email}`} className={CONTACT}><Mail size={16} aria-hidden /> {client.contact_email}</a>}
             </div>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">{text("contact_name", "ชื่อผู้ติดต่อ")}</div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="sm:col-span-2 lg:col-span-1">{text("contact_name", "ชื่อผู้ติดต่อ")}</div>
             {!readOnly && <>{text("contact_phone", "เบอร์โทร")}{text("contact_email", "อีเมล")}</>}
           </div>
         </div>
       </Card>
 
-      <FormDisclosure title="หมายเหตุและประวัติ" icon={<History size={18} aria-hidden />}>
+      <FormDisclosure title="หมายเหตุและประวัติ" >
         {text("notes", "หมายเหตุ", { kind: "long" })}
         {timeline.length > 0 ? (
           <ol className="divide-y divide-border">
@@ -119,8 +107,21 @@ export function ProjectInfo({ data, api }: ProjectPart) {
         ) : <p className="text-sm text-muted">ยังไม่มีประวัติ</p>}
       </FormDisclosure>
 
-      {api.isAdmin && <Button variant="ghost" onClick={() => setDeleting(true)}><Trash2 size={17} aria-hidden /> ลบโปรเจกต์นี้</Button>}
+      {api.isAdmin && <Button variant="ghost" className="text-(--status-red-fg)!" onClick={() => setDeleting(true)}><Trash2 size={17} aria-hidden /> ลบโปรเจกต์นี้</Button>}
       {deleting && <DeleteProject data={data} api={api} onClose={() => setDeleting(false)} />}
-    </div>
+    </>}>
+      <Card className="overflow-clip max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!">
+        <CardHeader title="ข้อมูลโปรเจกต์" description={readOnly ? undefined : "แก้ในช่องแล้วระบบบันทึกให้เอง"} />
+        <div className="grid gap-4 p-4 sm:grid-cols-2">
+          {text("name", "ชื่อโปรเจกต์", { required: true })}
+          {text("company", "ลูกค้า")}
+          <Select label="ประเภทงาน" disabled={readOnly} value={client.project_type} onChange={(event) => void api.save({ project_type: event.target.value as ProjectType })}>
+            {Object.entries(PROJECT_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </Select>
+          {api.canEdit && <DraftField framed label="งบประมาณ (บาท)" value={client.budget?.toString() ?? ""} onSave={(next, seen) => api.save({ budget: next.trim() || null }, { budget: seen || null })} />}
+          <div className="sm:col-span-2">{text("description", "รายละเอียด", { kind: "long" })}</div>
+        </div>
+      </Card>
+    </SplitView>
   );
 }

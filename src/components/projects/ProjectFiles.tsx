@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Code2, Download, ExternalLink, FileText, FolderOpen, Link2, X } from "lucide-react";
+import { Code2, Download, ExternalLink, FileText, X } from "lucide-react";
 import { Button, Card, CardHeader } from "@/components/ui";
 import { DraftField } from "@/components/tasks/DraftField";
 import { FileDrop } from "@/components/tasks/FileDrop";
@@ -14,10 +14,11 @@ import type { PendingFile } from "@/lib/tasks/files";
 import { shortDay, thaiDay } from "@/lib/thai-date";
 import { downloadFile, uploadFile } from "@/lib/upload";
 import { parseGitHubRepository } from "@/lib/github-url";
+import { SplitView } from "@/components/SplitView";
+import { isWebLink as safe } from "./ProjectRail";
 import type { ProjectPart } from "./use-project";
 
-const LINK = "inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface-soft px-3.5 text-sm font-semibold text-accent hover:bg-card-hover";
-const safe = (url: string) => /^https?:\/\//i.test(url);
+const LINK = "inline-flex min-h-11 items-center gap-2 rounded-lg bg-surface-soft px-3.5 text-sm font-semibold text-accent hover:bg-card-hover";
 
 export function ProjectFiles({ data, api }: ProjectPart) {
   const { client, files } = data;
@@ -64,28 +65,28 @@ export function ProjectFiles({ data, api }: ProjectPart) {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <Card>
-        <CardHeader title="ลิงก์" icon={<Link2 size={18} aria-hidden className="text-accent" />} action={api.canEdit && <Button variant="ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? "เสร็จ" : "แก้ลิงก์"}</Button>} />
+    <SplitView sideLabel="ลิงก์ของโปรเจกต์" from="lg" width="md" className="max-lg:-mt-4 max-lg:[&>aside]:order-first" side={<>
+      <Card className="overflow-clip max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!">
+        <CardHeader title="ลิงก์" action={api.canEdit && <Button variant="ghost" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? "เสร็จ" : "แก้ลิงก์"}</Button>} />
         {editing ? (
-          <div className="grid gap-4 p-4 sm:grid-cols-2">
+          <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-1">
             {CLIENT_LINK_FIELDS.map((field) => (
               <div key={field.key}>
-                <DraftField label={field.label} placeholder={field.placeholder} readOnly={field.key === "repo_url" && !api.isAdmin} value={client[field.key] ?? ""} onSave={(next, seen) => api.save({ [field.key]: next.trim() || null }, { [field.key]: seen || null })} />
+                <DraftField framed label={field.label} placeholder={field.placeholder} readOnly={field.key === "repo_url" && !api.isAdmin} value={client[field.key] ?? ""} onSave={(next, seen) => api.save({ [field.key]: next.trim() || null }, { [field.key]: seen || null })} />
                 {field.key === "repo_url" && !api.isAdmin && <p className="mt-1 text-sm text-muted">เฉพาะแอดมินที่เปลี่ยนได้</p>}
               </div>
             ))}
           </div>
         ) : links.length || repository ? (
-          <div className="flex flex-wrap gap-2 p-4">
+          <div className="flex flex-wrap gap-2 p-4 lg:flex-col">
             {repository && <Link href={`/code?repo=${encodeURIComponent(repository)}`} className={LINK}><Code2 size={16} aria-hidden /> ดูโค้ด</Link>}
             {links.map((field) => <a key={field.key} href={client[field.key]!} target="_blank" rel="noopener noreferrer" className={LINK}>{field.label} <ExternalLink size={14} aria-hidden /></a>)}
           </div>
         ) : <p className="p-4 text-sm text-muted">ยังไม่มีลิงก์ เพิ่ม Figma เว็บทดสอบ หรือโฟลเดอร์งานไว้ที่เดียวกันได้</p>}
       </Card>
-
-      <Card>
-        <CardHeader title="ไฟล์" description="ลูกค้าเห็นไฟล์เหล่านี้เมื่อเปิดพอร์ทัล" icon={<FolderOpen size={18} aria-hidden className="text-accent" />} />
+    </>}>
+      <Card className="overflow-clip max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!">
+        <CardHeader title="ไฟล์" description="ลูกค้าเห็นไฟล์เหล่านี้เมื่อเปิดพอร์ทัล" />
         {api.canEdit && (
           <div className="space-y-2 p-4">
             <FileDrop files={pending} disabled={uploading} onChange={(list) => void upload(list)} />
@@ -102,13 +103,13 @@ export function ProjectFiles({ data, api }: ProjectPart) {
                   <span className="block truncate font-medium">{file.name}</span>
                   <span className="block text-sm text-muted">{shortDay(thaiDay(new Date(file.created_at)))}{file.file_size ? ` · ${(file.file_size / 1024 / 1024).toFixed(1)} MB` : ""}</span>
                 </a>
-                <button type="button" aria-label={`ดาวน์โหลด ${file.name}`} onClick={() => void downloadFile(file.file_url, file.name).catch(() => toast("ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง"))} className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-card-hover hover:text-foreground"><Download size={17} /></button>
-                {api.canEdit && <button type="button" aria-label={`ลบ ${file.name}`} onClick={() => void remove(file.id, file.name)} className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-card-hover hover:text-(--status-red-fg)"><X size={17} /></button>}
+                <button type="button" aria-label={`ดาวน์โหลด ${file.name}`} onClick={() => void downloadFile(file.file_url, file.name).catch(() => toast("ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง"))} className="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-card-hover hover:text-foreground"><Download size={17} /></button>
+                {api.canEdit && <button type="button" aria-label={`ลบ ${file.name}`} onClick={() => void remove(file.id, file.name)} className="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-card-hover hover:text-(--status-red-fg)"><X size={17} /></button>}
               </li>
             ))}
           </ul>
         ) : <p className={`px-4 pb-4 text-sm text-muted ${api.canEdit ? "" : "pt-4"}`}>ยังไม่มีไฟล์</p>}
       </Card>
-    </div>
+    </SplitView>
   );
 }

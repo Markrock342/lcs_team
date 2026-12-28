@@ -25,7 +25,7 @@ export function FormDisclosure({
   const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
   return (
-    <div className="rounded-2xl border border-border">
+    <div className="rounded-2xl border border-border bg-card">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}

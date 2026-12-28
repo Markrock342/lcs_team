@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, ExternalLink, MessageCircle, Share2, ThumbsUp, Wrench } from "lucide-react";
+import { Check, Copy, ExternalLink, MessageCircle, ThumbsUp, Wrench } from "lucide-react";
 import { Button, Card, CardHeader } from "@/components/ui";
 import { useActionFeedback } from "@/components/workspace/ActionFeedback";
 import { neonRequest } from "@/lib/neon/client";
+import { SplitView } from "@/components/SplitView";
+import { projectMessages } from "./project-messages";
 import type { ProjectPart } from "./use-project";
 
 const WHEN = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -22,10 +24,7 @@ export function ProjectPortal({ data, api, onOpenTask }: ProjectPart & { onOpenT
   const enabled = Boolean(client.portal_enabled);
   const path = client.portal_token ? `/portal/${client.portal_token}` : null;
 
-  const messages = [
-    ...data.portalComments.map((item, index) => ({ key: `c${index}`, at: item.created_at, author: item.author_name, text: item.content as string | null, kind: "comment" as const, task: null as { id: string; title: string } | null })),
-    ...data.portalFeedback.map((item, index) => ({ key: `f${index}`, at: item.created_at, author: item.author_name, text: item.comment, kind: item.status, task: { id: item.task_id, title: item.task_title ?? "งาน" } })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
+  const messages = projectMessages(data);
 
   async function toggle() {
     if (enabled && !(await confirm({ title: "ปิดพอร์ทัลลูกค้า", message: "ลูกค้าจะเปิดลิงก์เดิมไม่ได้จนกว่าจะเปิดใหม่ ความคิดเห็นที่มีอยู่ไม่หาย", confirmLabel: "ปิดพอร์ทัล" }))) return;
@@ -50,9 +49,9 @@ export function ProjectPortal({ data, api, onOpenTask }: ProjectPart & { onOpenT
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <Card>
-        <CardHeader title="พอร์ทัลลูกค้า" icon={<Share2 size={18} aria-hidden className="text-accent" />} />
+    <SplitView sideLabel="พอร์ทัลลูกค้า" from="lg" width="md" className="max-lg:-mt-4 max-lg:[&>aside]:order-first" side={<>
+      <Card className="overflow-clip max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!">
+        <CardHeader title="พอร์ทัลลูกค้า" />
         <div className="space-y-4 p-4">
           <p className="text-sm text-muted">
             {enabled
@@ -64,7 +63,7 @@ export function ProjectPortal({ data, api, onOpenTask }: ProjectPart & { onOpenT
               {enabled && path && (
                 <>
                   <Button onClick={() => void copy()}>{copied ? <Check size={17} /> : <Copy size={17} />}{copied ? "คัดลอกแล้ว" : "คัดลอกลิงก์"}</Button>
-                  <a href={path} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm hover:bg-card-hover">ดูแบบที่ลูกค้าเห็น <ExternalLink size={15} aria-hidden /></a>
+                  <a href={path} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm hover:bg-card-hover">ดูแบบที่ลูกค้าเห็น <ExternalLink size={15} aria-hidden /></a>
                 </>
               )}
               <Button variant={enabled ? "ghost" : "primary"} loading={saving} onClick={() => void toggle()}>{enabled ? "ปิดพอร์ทัล" : "เปิดพอร์ทัล"}</Button>
@@ -72,9 +71,9 @@ export function ProjectPortal({ data, api, onOpenTask }: ProjectPart & { onOpenT
           ) : <p className="text-sm font-medium">{enabled ? "เปิดใช้งานอยู่" : "ยังไม่ได้เปิด"}</p>}
         </div>
       </Card>
-
-      <Card>
-        <CardHeader title="ความคิดเห็นจากลูกค้า" icon={<MessageCircle size={18} aria-hidden className="text-accent" />} />
+    </>}>
+      <Card className="overflow-clip max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!">
+        <CardHeader title="ความคิดเห็นจากลูกค้า" />
         {messages.length ? (
           <ul className="divide-y divide-border">
             {messages.map((item) => {
@@ -93,6 +92,6 @@ export function ProjectPortal({ data, api, onOpenTask }: ProjectPart & { onOpenT
           </ul>
         ) : <p className="p-4 text-sm text-muted">ยังไม่มีความคิดเห็น เมื่อลูกค้าตอบในพอร์ทัลจะขึ้นที่นี่</p>}
       </Card>
-    </div>
+    </SplitView>
   );
 }

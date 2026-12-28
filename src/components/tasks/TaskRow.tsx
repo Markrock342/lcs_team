@@ -15,6 +15,8 @@ export type RowActions = {
   today: string;
   /** งานของตัวเองล้วน ไม่ต้องบอกซ้ำว่าใครทำ */
   mine?: boolean;
+  /** อยู่ในหน้าโปรเจกต์แล้ว ไม่ต้องบอกชื่อโปรเจกต์ซ้ำ ช่องนั้นใช้บอกงานหลักแทน */
+  inProject?: boolean;
   /** งานที่เปิดค้างอยู่ในแผงข้าง */
   openId?: string | null;
   onOpen: (id: string) => void;
@@ -26,12 +28,12 @@ const COLUMNS = "@4xl:grid @4xl:grid-cols-[7.5rem_minmax(0,1.5fr)_minmax(0,1fr)_
 const MY_COLUMNS = "@4xl:grid @4xl:grid-cols-[7.5rem_minmax(0,1.5fr)_minmax(0,1fr)_7.5rem_4.5rem_6rem] @4xl:gap-x-3";
 
 /** แผ่นขาวของรายการงาน · head = มีหัวคอลัมน์เมื่อกว้างพอ */
-export function TaskSheet({ head = false, mine = false, className = "", children }: { head?: boolean; mine?: boolean; className?: string; children: React.ReactNode }) {
+export function TaskSheet({ head = false, mine = false, inProject = false, className = "", children }: { head?: boolean; mine?: boolean; inProject?: boolean; className?: string; children: React.ReactNode }) {
   return (
     <div className={`@container overflow-clip rounded-2xl border border-border bg-card ${className}`}>
       {head && (
         <div aria-hidden className={`hidden h-9 items-center border-b border-border px-4 text-xs text-muted ${mine ? MY_COLUMNS : COLUMNS}`}>
-          <span>ขั้น</span><span>งาน</span><span>โปรเจกต์</span>{!mine && <span>ผู้รับผิดชอบ</span>}<span>กำหนดส่ง</span><span /><span />
+          <span>ขั้น</span><span>งาน</span><span>{inProject ? "งานหลัก" : "โปรเจกต์"}</span>{!mine && <span>ผู้รับผิดชอบ</span>}<span>กำหนดส่ง</span><span /><span />
         </div>
       )}
       {children}
@@ -110,7 +112,7 @@ export function TaskRow({ task, subtasks = [], allSubtasks = [], parentTitle, op
   const swipe = useSwipeRight(rowRef, step ? () => actions.onNext(task, step.to) : undefined);
   const done = allSubtasks.filter((child) => child.status === "done").length;
   const from = parentTitle && parentTitle !== task.title ? parentTitle : undefined;
-  const place = task.client?.name;
+  const place = actions.inProject ? undefined : task.client?.name;
   const due = dueText(task, actions.today);
   const stage = (
     <>
@@ -150,7 +152,7 @@ export function TaskRow({ task, subtasks = [], allSubtasks = [], parentTitle, op
             <span className="flex items-baseline gap-2">
               <span className={`truncate font-medium @4xl:text-sm ${task.status === "done" ? "text-muted" : ""}`}>{task.title}</span>
               {task.priority === "urgent" && task.status !== "done" && <span className="shrink-0 text-sm font-semibold text-(--status-red-fg)">ด่วน</span>}
-              {from && <span className="hidden min-w-0 shrink-[3] truncate text-sm font-normal text-muted @4xl:inline">{from}</span>}
+              {from && !actions.inProject && <span className="hidden min-w-0 shrink-[3] truncate text-sm font-normal text-muted @4xl:inline">{from}</span>}
             </span>
             <span className="mt-0.5 flex min-w-0 items-center gap-x-2.5 overflow-hidden whitespace-nowrap text-sm text-muted @4xl:hidden">
               <span className="sr-only">{TASK_STATUS_LABELS[task.status]}</span>
@@ -173,7 +175,7 @@ export function TaskRow({ task, subtasks = [], allSubtasks = [], parentTitle, op
           )}
         </span>
 
-        <span className="hidden truncate text-sm text-muted @4xl:block">{place}</span>
+        <span className="hidden truncate text-sm text-muted @4xl:block">{actions.inProject ? from : place}</span>
         {!actions.mine && <span className="hidden min-w-0 text-sm @4xl:flex"><Assignee task={task} named /></span>}
         <span className="hidden text-sm text-muted @4xl:block"><DueLabel task={task} today={actions.today} /></span>
         <span className="hidden items-center gap-2 text-xs text-muted @4xl:flex"><Counts task={task} /></span>

@@ -1,7 +1,8 @@
+import { TASK_COLUMNS } from "@/lib/constants";
 import { subtasksByParent } from "@/lib/tasks/rules";
 import type { Client, ClientStatus, Task } from "@/lib/types";
 
-export type ProjectSummary = { total: number; done: number; open: number; late: number; review: number; percent: number; nextDue: string | null; people: string[] };
+export type ProjectSummary = { total: number; done: number; open: number; late: number; review: number; percent: number; nextDue: string | null; people: string[]; /** ต้องทำ กำลังทำ รอตรวจ เสร็จ */ stages: [number, number, number, number]; /** งานค้างที่ต้องส่งก่อน 3 ชิ้น */ next: Task[] };
 
 /** สรุปงานของแต่ละโปรเจกต์ งานที่แบ่งแล้วนับที่งานย่อย */
 export function projectSummaries(tasks: Task[], today: string): Map<string, ProjectSummary> {
@@ -14,6 +15,7 @@ export function projectSummaries(tasks: Task[], today: string): Map<string, Proj
   return new Map([...byProject].map(([id, rows]) => {
     const open = rows.filter((task) => task.status !== "done");
     const done = rows.length - open.length;
+    const next = open.filter((task) => task.due_date).sort((a, b) => a.due_date!.localeCompare(b.due_date!));
     return [id, {
       total: rows.length,
       done,
@@ -21,13 +23,15 @@ export function projectSummaries(tasks: Task[], today: string): Map<string, Proj
       late: open.filter((task) => task.due_date && task.due_date < today).length,
       review: open.filter((task) => task.status === "review").length,
       percent: Math.round((done / rows.length) * 100),
-      nextDue: open.map((task) => task.due_date).filter((day): day is string => Boolean(day)).sort()[0] ?? null,
+      nextDue: next[0]?.due_date ?? null,
+      next: next.slice(0, 3),
+      stages: TASK_COLUMNS.map((column) => rows.filter((task) => column.statuses.includes(task.status)).length) as ProjectSummary["stages"],
       people: [...new Set(open.map((task) => task.assigned_to).filter((person): person is string => Boolean(person)))],
     }];
   }));
 }
 
-export const NO_WORK: ProjectSummary = { total: 0, done: 0, open: 0, late: 0, review: 0, percent: 0, nextDue: null, people: [] };
+export const NO_WORK: ProjectSummary = { total: 0, done: 0, open: 0, late: 0, review: 0, percent: 0, nextDue: null, people: [], stages: [0, 0, 0, 0], next: [] };
 
 export type ProjectTab = "current" | "paused" | "completed";
 export const projectTab = (status: ClientStatus): ProjectTab => (status === "paused" || status === "completed" ? status : "current");
