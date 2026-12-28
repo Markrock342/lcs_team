@@ -82,9 +82,9 @@ function ConversationList({ loading, conversations, id, onOpen, onNew }: { loadi
 }
 
 function Examples({ disabled, onPick }: { disabled: boolean; onPick: (text: string) => void }) {
-  const row = "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left font-medium hover:bg-card-hover disabled:opacity-50";
+  const row = "flex min-h-12 w-full items-center gap-3 rounded-lg border border-border bg-card px-3 text-left font-medium hover:border-control hover:bg-card-hover disabled:opacity-50";
   return (
-    <ul aria-label="ตัวอย่างคำถาม" className="mx-auto w-full max-w-3xl shrink-0 px-2 pb-2 sm:grid sm:grid-cols-2 sm:gap-x-4 lg:px-3 lg:pt-2">
+    <ul aria-label="ตัวอย่างคำถาม" className="mx-auto w-full max-w-3xl grid shrink-0 gap-2 px-2.5 pb-2.5 sm:grid-cols-2 sm:px-3 lg:pt-1">
       {EXAMPLES.map(({ icon: Icon, label, text }) => (
         <li key={label}><button type="button" disabled={disabled} onClick={() => onPick(text)} className={row}><Icon size={18} aria-hidden className="shrink-0 text-accent" /> {label}</button></li>
       ))}
@@ -150,7 +150,7 @@ export function AssistantView() {
   const count = messages.length;
   const wide = useWide("(min-width: 64rem)");
   useBarTitle(current?.title);
-  const empty = !loading && !thread.loading && !thread.error && !count;
+  const empty = !thread.loading && !thread.error && !count;
   const menu = current ? [{ label: "เปลี่ยนชื่อ", icon: <Pencil size={16} />, onClick: () => setRenaming(true) }, { label: "ลบบทสนทนา", icon: <Trash2 size={16} />, onClick: () => void remove(), danger: true }] : [];
 
   useEffect(() => {
@@ -215,9 +215,12 @@ export function AssistantView() {
 
   if (error && !list) return <div className="flex-1 p-4"><ErrorState title="เปิดผู้ช่วยไม่สำเร็จ" description={error.message} onRetry={() => void reload()} /></div>;
 
+  // ยังไม่รู้ว่ามีบทสนทนาเดิมไหม จึงยังไม่วางโครง ไม่อย่างนั้นช่องพิมพ์จะกระโดดตอนข้อมูลมาถึง
+  if (loading) return <div key="wait" className="mx-auto w-full max-w-3xl flex-1 p-4"><ListSkeleton rows={4} label="กำลังเปิดผู้ช่วย" /></div>;
+
   return (
-    <div className="flex h-full min-h-0 flex-1 overflow-hidden">
-      {(loading || conversations.length > 0) && (
+    <div key="ready" className="flex h-full min-h-0 flex-1 overflow-hidden">
+      {conversations.length > 0 && (
         <aside aria-label="บทสนทนาของฉัน" className="flex min-h-0 w-72 shrink-0 flex-col border-r border-border bg-background max-lg:hidden">
           <ConversationList loading={loading} conversations={conversations} id={id} onOpen={go} onNew={startNew} />
         </aside>
@@ -239,7 +242,7 @@ export function AssistantView() {
         {!configured && <p role="status" className="shrink-0 bg-(--status-amber-bg) px-4 py-3 text-sm text-(--status-amber-fg)">ผู้ช่วยยังไม่พร้อมใช้ {isAdmin ? "ใส่ค่า OPENAI_API_KEY ที่เซิร์ฟเวอร์แล้ว deploy ใหม่" : "แจ้งแอดมินให้ตั้งค่า AI ก่อน"} บทสนทนาเก่ายังเปิดอ่านได้</p>}
 
         <div ref={box} role="log" aria-label="ข้อความ" tabIndex={0} className={`min-h-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 ${empty ? "flex-1 lg:flex-none" : "flex-1"}`}>
-          {loading || (thread.loading && !count) ? <div className="mx-auto max-w-3xl"><ListSkeleton rows={4} label="กำลังเปิดบทสนทนา" /></div>
+          {thread.loading && !count ? <div className="mx-auto max-w-3xl"><ListSkeleton rows={4} label="กำลังเปิดบทสนทนา" /></div>
             : thread.error && !count ? <div className="mx-auto max-w-3xl"><ErrorState title="เปิดบทสนทนานี้ไม่สำเร็จ" description={thread.error.message} onRetry={() => void thread.reload()} /></div>
               : !count ? (
                 <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-end lg:px-3">
