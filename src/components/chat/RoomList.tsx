@@ -13,11 +13,11 @@ import type { Profile } from "@/lib/types";
 function Row({ active, unread, muted, failed, icon, title, line, time, onClick }: { active: boolean; unread: number; muted: boolean; failed: boolean; icon: React.ReactNode; title: string; line: string; time?: string; onClick: () => void }) {
   return (
     <li>
-      <button type="button" onClick={onClick} aria-current={active || undefined} className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors ${active ? "bg-accent/14" : "hover:bg-card-hover"}`}>
+      <button type="button" onClick={onClick} aria-current={active || undefined} className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors ${active ? "bg-accent-soft" : "hover:bg-card-hover"}`}>
         {icon}
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
-            <span className={`truncate text-[0.9375rem] ${unread ? "font-bold" : "font-medium"}`}>{title}</span>
+            <span className={`truncate text-sm ${unread ? "font-semibold" : "font-medium"}`}>{title}</span>
             {muted && <BellOff size={13} aria-label="ปิดแจ้งเตือน" className="shrink-0 text-muted" />}
           </span>
           <span className={`block truncate text-sm ${failed ? "font-medium text-(--status-red-fg)" : unread ? "text-foreground" : "text-muted"}`}>{failed ? "มีข้อความส่งไม่สำเร็จ" : line}</span>

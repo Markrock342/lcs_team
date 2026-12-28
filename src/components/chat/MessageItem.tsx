@@ -140,18 +140,18 @@ export function MessageItem({ message, me, profiles, followUp, highlighted, show
   const image = Boolean(message.file_url) && (isImageFile(message.file_type) || isChatGif(message.file_type, message.file_name));
 
   return (
-    <article data-message={message.id} aria-label={`${name} ${clock(message.created_at)}`} className={`group flex gap-2 rounded-xl px-1 ${followUp ? "pt-0.5" : "pt-3"} ${own ? "justify-end" : ""} ${highlighted ? "bg-accent/10" : ""}`}>
+    <article data-message={message.id} aria-label={`${name} ${clock(message.created_at)}`} className={`group flex gap-2 rounded-xl px-1 ${followUp ? "pt-0.5" : "pt-3"} ${own ? "justify-end" : ""} ${highlighted ? "bg-accent-soft" : ""}`}>
       {!own && <div className="w-7 shrink-0">{!followUp && <Avatar name={name} src={message.sender?.avatar_url} size="sm" />}</div>}
       <div className={`flex min-w-0 max-w-[min(90%,44rem)] flex-col ${own ? "items-end" : "items-start"}`}>
         {!followUp && (
           <p className="mb-1 flex max-w-full items-baseline gap-2 px-1 text-xs text-muted">
             {!own && <span className="truncate text-sm font-semibold text-foreground">{name}</span>}
-            {message.sender?.account_type === "BOT" && <span className="shrink-0 rounded-md bg-accent/15 px-1.5 font-semibold text-accent">ผู้ช่วย</span>}
+            {message.sender?.account_type === "BOT" && <span className="shrink-0 rounded-md bg-accent-soft px-1.5 font-semibold text-accent">ผู้ช่วย</span>}
             <time dateTime={message.created_at} className="shrink-0">{clock(message.created_at)}</time>
           </p>
         )}
         <div className={`flex max-w-full items-center gap-0.5 ${own ? "flex-row-reverse" : ""}`}>
-          <div title={clock(message.created_at)} className={`min-w-0 rounded-2xl px-3.5 py-2 wrap-anywhere ${own ? "bg-accent/18" : "bg-surface-raised"} ${followUp ? "" : own ? "rounded-tr-sm" : "rounded-tl-sm"}`}>
+          <div title={clock(message.created_at)} className={`min-w-0 rounded-2xl px-3.5 py-2 wrap-anywhere ${own ? "bg-accent-soft" : "bg-surface-raised"} ${followUp ? "" : own ? "rounded-tr-sm" : "rounded-tl-sm"}`}>
             {reply && (
               <div className="mb-1.5 flex items-start gap-1.5 border-l-2 border-accent/60 pl-2 text-xs text-muted">
                 <CornerDownRight size={12} aria-hidden className="mt-0.5 shrink-0" />
@@ -163,7 +163,7 @@ export function MessageItem({ message, me, profiles, followUp, highlighted, show
             )}
             {deleted ? <p className="text-sm italic text-muted">ข้อความถูกลบ</p> : editing ? <EditBox message={message} onSave={actions.edit} onClose={() => setEditing(false)} /> : (
               <>
-                {message.content && <p className="whitespace-pre-wrap text-[0.9375rem] leading-6 sm:text-base"><MessageText content={message.content} /></p>}
+                {message.content && <p className="whitespace-pre-wrap text-base"><MessageText content={message.content} /></p>}
                 <Attachment message={message} />
                 {message.linked_task && (
                   <Link href={`/tasks?open=${message.linked_task.id}`} className="mt-1.5 flex min-h-9 items-center gap-2 rounded-lg bg-background/60 px-2.5 py-1 text-sm font-medium text-accent hover:underline">
@@ -216,7 +216,7 @@ export function MessageItem({ message, me, profiles, followUp, highlighted, show
               const who = reactions.filter((reaction) => reaction.emoji === emoji);
               const mine = who.some((reaction) => reaction.user_id === me.id);
               return (
-                <button key={emoji} type="button" aria-pressed={mine} aria-label={`${emoji} ${who.length} คน`} title={who.map((reaction) => reaction.user?.display_name).filter(Boolean).join(", ")} onClick={() => actions.react(message, emoji)} className={`flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-sm ${mine ? "border-accent/50 bg-accent/15" : "border-border bg-background hover:bg-card-hover"}`}>
+                <button key={emoji} type="button" aria-pressed={mine} aria-label={`${emoji} ${who.length} คน`} title={who.map((reaction) => reaction.user?.display_name).filter(Boolean).join(", ")} onClick={() => actions.react(message, emoji)} className={`flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-sm ${mine ? "border-accent/50 bg-accent-soft" : "border-border bg-background hover:bg-card-hover"}`}>
                   {emoji} <span className="text-xs tabular-nums">{who.length}</span>
                 </button>
               );

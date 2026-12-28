@@ -85,7 +85,7 @@ export function TasksView() {
     if (tab === "done") {
       return (
         <div className="space-y-3">
-          <ul className="stagger space-y-2.5">
+          <ul className="space-y-2.5">
             {done.slice(0, doneLimit).map((task) => <TaskRow key={task.id} task={task} parentTitle={task.parent_id ? titles.get(task.parent_id) : undefined} {...actions} />)}
           </ul>
           {done.length > doneLimit && <Button variant="secondary" className="w-full" onClick={() => setDoneLimit((limit) => limit + DONE_PAGE)}>ดูเพิ่ม (เหลือ {done.length - doneLimit} งาน)</Button>}
@@ -97,7 +97,7 @@ export function TasksView() {
         <h2 id={`due-${group.key}`} className={`flex items-center gap-2 text-sm font-semibold ${group.key === "overdue" ? "text-(--status-red-fg)" : "text-muted"}`}>
           {DUE_GROUP_LABELS[group.key]} <span className="font-normal tabular-nums">{group.rows.length}</span>
         </h2>
-        <ul className="stagger space-y-2.5">
+        <ul className="space-y-2.5">
           {group.rows.map((row) => (
             <TaskRow
               key={row.task.id}
@@ -143,7 +143,7 @@ export function TasksView() {
       {chips.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {chips.map((chip) => (
-            <button key={chip.key} type="button" aria-label={`เอาตัวกรอง ${chip.label} ออก`} onClick={() => setFilters({ ...filters, [chip.key]: "" })} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-accent/12 px-3.5 text-sm font-medium text-accent hover:bg-accent/20">
+            <button key={chip.key} type="button" aria-label={`เอาตัวกรอง ${chip.label} ออก`} onClick={() => setFilters({ ...filters, [chip.key]: "" })} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-sm font-medium text-accent hover:bg-accent-soft">
               <span className="truncate">{chip.label}</span><X size={14} aria-hidden className="shrink-0" />
             </button>
           ))}

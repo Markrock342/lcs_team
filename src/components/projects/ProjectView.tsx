@@ -44,7 +44,7 @@ function ProjectWork({ id, api, onOpen, onCreate }: { id: string; api: TasksApi;
       {groups.map((group) => (
         <section key={group.key} aria-labelledby={`project-due-${group.key}`} className="space-y-2.5">
           <h2 id={`project-due-${group.key}`} className={`text-sm font-semibold ${group.key === "overdue" ? "text-(--status-red-fg)" : "text-muted"}`}>{DUE_GROUP_LABELS[group.key]} <span className="font-normal tabular-nums">{group.rows.length}</span></h2>
-          <ul className="stagger space-y-2.5">
+          <ul className="space-y-2.5">
             {group.rows.map((row) => <TaskRow key={row.task.id} task={row.task} subtasks={row.subtasks} allSubtasks={children.get(row.task.id)} parentTitle={row.task.parent_id ? titles.get(row.task.parent_id) : undefined} {...actions} />)}
           </ul>
         </section>

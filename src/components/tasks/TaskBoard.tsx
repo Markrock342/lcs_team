@@ -38,7 +38,7 @@ export function TaskBoard({ tasks, titles, today, canEdit, onOpen, onMove, onSho
               const task = tasks.find((row) => row.id === event.dataTransfer.getData("taskId"));
               if (canEdit && task) onMove(task, column.to);
             }}
-            className={`flex w-[82vw] max-w-sm shrink-0 snap-start flex-col gap-2.5 rounded-2xl border p-2.5 transition-colors lg:w-auto lg:max-w-none ${over === column.key ? "border-accent bg-accent/8" : "border-transparent bg-surface-soft/60"}`}
+            className={`flex w-[82vw] max-w-sm shrink-0 snap-start flex-col gap-2.5 rounded-2xl border p-2.5 transition-colors lg:w-auto lg:max-w-none ${over === column.key ? "border-accent bg-accent-soft" : "border-transparent bg-surface-soft/60"}`}
           >
             <h2 className="flex items-center justify-between px-1.5 pt-1 text-sm font-semibold">{column.label}<span className="tabular-nums text-muted">{items.length}</span></h2>
             {shown.map((task) => {
@@ -52,7 +52,7 @@ export function TaskBoard({ tasks, titles, today, canEdit, onOpen, onMove, onSho
                   className={`rounded-xl border border-border bg-card p-3 shadow-(--shadow-card) ${canEdit ? "lg:cursor-grab lg:active:cursor-grabbing" : ""}`}
                 >
                   <button type="button" onClick={() => onOpen(task.id)} className="block min-h-11 w-full text-left hover:text-accent">
-                    <span className="line-clamp-3 text-[0.9375rem] font-medium leading-snug wrap-anywhere">{task.title}</span>
+                    <span className="line-clamp-3 text-sm font-medium leading-snug wrap-anywhere">{task.title}</span>
                     {(parentTitle || task.client?.name) && <span className="mt-0.5 block truncate text-sm text-muted">{parentTitle && parentTitle !== task.title ? parentTitle : task.client?.name}</span>}
                   </button>
                   <div className="mt-2 flex items-center gap-2 text-sm text-muted">

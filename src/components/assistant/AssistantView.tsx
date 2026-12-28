@@ -49,7 +49,7 @@ function Bubble({ message, faded }: { message: Message; faded?: boolean }) {
   return (
     <article aria-label={own ? "คำถามของคุณ" : "คำตอบ"} className={`flex gap-3 ${own ? "justify-end" : ""}`}>
       {!own && <span className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-xl bg-(--tone)/14 text-(--tone)"><Bot size={16} aria-hidden /></span>}
-      <div className={`min-w-0 ${own ? `max-w-[88%] rounded-2xl rounded-tr-sm bg-accent/18 px-4 py-2.5 ${faded ? "opacity-70" : ""}` : "flex-1 py-1"}`}>
+      <div className={`min-w-0 ${own ? `max-w-[88%] rounded-2xl rounded-tr-sm bg-accent-soft px-4 py-2.5 ${faded ? "opacity-70" : ""}` : "flex-1 py-1"}`}>
         {message.context_files?.length > 0 && <p className="mb-1.5 flex flex-wrap gap-1.5 text-xs text-muted">{message.context_files.map((file) => <span key={file.path} className="inline-flex items-center gap-1 rounded-lg bg-background/60 px-2 py-1"><FileCode2 size={12} aria-hidden /> {file.path}</span>)}</p>}
         <Content text={message.content} />
       </div>
@@ -175,7 +175,7 @@ export function AssistantView() {
   if (error && !list) return <ErrorState title="เปิดผู้ช่วยไม่สำเร็จ" description={error.message} onRetry={() => void reload()} />;
 
   return (
-    <div data-tone="assistant" className="assistant-grid ticket-card h-full min-h-0 flex-1 overflow-hidden">
+    <div className="assistant-grid ticket-card h-full min-h-0 flex-1 overflow-hidden">
       <aside aria-label="บทสนทนาของฉัน" className={`${listOpen ? "fixed inset-0 z-50 flex bg-card pt-safe pb-safe" : "hidden"} min-h-0 flex-col lg:static lg:flex lg:border-r lg:border-border`}>
         <div className="flex gap-2 border-b border-border p-3">
           <Button onClick={startNew} className="flex-1"><Plus size={17} /> เริ่มบทสนทนาใหม่</Button>
@@ -186,7 +186,7 @@ export function AssistantView() {
             <ul className="space-y-0.5">
               {conversations.map((item) => (
                 <li key={item.id}>
-                  <button type="button" onClick={() => go(item.id)} aria-current={item.id === id || undefined} className={`flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-2 text-left ${item.id === id ? "bg-accent/14" : "hover:bg-card-hover"}`}>
+                  <button type="button" onClick={() => go(item.id)} aria-current={item.id === id || undefined} className={`flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-2 text-left ${item.id === id ? "bg-accent-soft" : "hover:bg-card-hover"}`}>
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.title}</span>
                     <span className="shrink-0 text-xs text-muted">{shortTime(item.updated_at)}</span>
                   </button>
@@ -217,7 +217,7 @@ export function AssistantView() {
                 <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center">
                   <h2 className="text-xl font-semibold sm:text-2xl">ให้ช่วยเรื่องอะไร</h2>
                   <p className="mt-1.5 text-muted">พิมพ์คำถาม หรือเลือกตัวอย่างแล้วเติมรายละเอียดก่อนส่ง</p>
-                  <ul className="stagger mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {EXAMPLES.map(({ icon: Icon, label, text }) => (
                       <li key={label}><button type="button" disabled={!configured} onClick={() => { setInput(text); field.current?.focus(); }} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-border px-4 text-left font-medium hover:bg-card-hover disabled:opacity-50"><Icon size={18} aria-hidden className="shrink-0 text-(--tone)" /> {label}</button></li>
                     ))}

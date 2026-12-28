@@ -213,7 +213,7 @@ export const ChatMentionInput = forwardRef<ChatMentionInputHandle, ChatMentionIn
       {slashOpen && (
         <ul
           role="listbox"
-          className="absolute bottom-full left-0 right-0 mb-1 max-h-48 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-lg z-20 py-1"
+          className="absolute bottom-full left-0 right-0 mb-1 max-h-48 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-(--shadow-float) z-20 py-1"
         >
           {slashItems.map((item, index) => (
             <li key={item.cmd} role="option" aria-selected={index === highlightIndex}>
@@ -223,7 +223,7 @@ export const ChatMentionInput = forwardRef<ChatMentionInputHandle, ChatMentionIn
                 onClick={() => pickSlashCommand(item.cmd)}
                 className={`w-full px-3 py-2 text-left text-sm transition-colors ${
                   index === highlightIndex
-                    ? "bg-accent/15 text-accent"
+                    ? "bg-accent-soft text-accent"
                     : "hover:bg-card-hover"
                 }`}
               >
@@ -238,7 +238,7 @@ export const ChatMentionInput = forwardRef<ChatMentionInputHandle, ChatMentionIn
       {showMenu && !slashOpen && (
         <ul
           role="listbox"
-          className="absolute bottom-full left-0 right-0 mb-1 max-h-48 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-lg z-20 py-1"
+          className="absolute bottom-full left-0 right-0 mb-1 max-h-48 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-(--shadow-float) z-20 py-1"
         >
           {suggestions.map((profile, index) => (
             <li key={profile.id} role="option" aria-selected={index === highlightIndex}>
@@ -248,7 +248,7 @@ export const ChatMentionInput = forwardRef<ChatMentionInputHandle, ChatMentionIn
                 onClick={() => pickSuggestion(profile)}
                 className={`w-full flex items-center gap-2 px-3 py-2 text-left text-sm transition-colors ${
                   index === highlightIndex
-                    ? "bg-accent/15 text-accent"
+                    ? "bg-accent-soft text-accent"
                     : "hover:bg-card-hover"
                 }`}
               >

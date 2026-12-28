@@ -69,7 +69,7 @@ export function InAppNotificationToasts() {
         onFocus={() => pause(item.id)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) resume(item.id); }}
         className="pointer-events-auto flex rounded-xl border border-border bg-card shadow-(--shadow-float) animate-toast-in">
         <button type="button" onClick={() => open(item)} className="flex min-w-0 flex-1 items-start gap-3 rounded-xl p-4 text-left hover:bg-card-hover">
-          <span className="shrink-0 rounded-lg bg-accent/10 p-2 text-accent"><Icon size={18} /></span>
+          <span className="shrink-0 rounded-lg bg-accent-soft p-2 text-accent"><Icon size={18} /></span>
           <span className="min-w-0 flex-1">
             <span className="mb-1 block text-xs text-muted">การแจ้งเตือนใหม่</span>
             <span className="block truncate text-sm font-semibold">{item.title}</span>

@@ -162,7 +162,7 @@ function TaskDetails({ task, api, onOpen, onClose }: { task: Task; api: TasksApi
       {parent?.description && (
         <div className="rounded-xl bg-surface-soft p-3.5">
           <p className="text-sm font-medium text-muted">รายละเอียดงานหลัก</p>
-          <p className="mt-1 whitespace-pre-wrap text-[0.9375rem] wrap-anywhere">{parent.description}</p>
+          <p className="mt-1 whitespace-pre-wrap text-sm wrap-anywhere">{parent.description}</p>
           <Links text={parent.description} />
         </div>
       )}

@@ -48,7 +48,7 @@ function UnreadBadge({ count, className = "" }: { count: number; className?: str
 }
 
 function SideLinks({ items, active, small, chatUnread }: { items: NavItem[]; active?: string; small: boolean; chatUnread: number }) {
-  return items.map(({ href, label, icon: Icon, tone }) => {
+  return items.map(({ href, label, icon: Icon }) => {
     const current = active === href;
     const unread = href === "/chat" ? chatUnread : 0;
     return (
@@ -58,12 +58,11 @@ function SideLinks({ items, active, small, chatUnread }: { items: NavItem[]; act
         title={small ? label : undefined}
         aria-label={unread > 0 ? `${label} ${unread} ข้อความยังไม่อ่าน` : label}
         aria-current={current ? "page" : undefined}
-        data-tone={tone}
-        className={`menu-link relative flex min-h-11 items-center gap-3 rounded-xl text-[0.9375rem] font-medium ${small ? "justify-center px-0" : "px-2.5"} ${
-          current ? "menu-link-active" : "text-muted hover:bg-card-hover hover:text-foreground"
+        className={`menu-link relative flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium ${small ? "justify-center px-0" : "px-2.5"} ${
+          current ? "bg-accent-soft text-accent" : "text-muted hover:bg-card-hover hover:text-foreground"
         }`}
       >
-        <span className="menu-icon"><Icon size={18} /></span>
+        <Icon size={18} aria-hidden />
         {!small && <span className="flex-1 truncate">{label}</span>}
         <UnreadBadge count={unread} className={small ? "absolute right-0.5 top-0" : ""} />
       </MenuLink>
@@ -218,7 +217,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
       <nav aria-label="เมนูหลัก" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-sidebar pb-safe lg:hidden">
         <div className="grid min-h-16 grid-cols-5 px-1">
-          {MOBILE_NAV.map(({ href, label, icon: Icon, tone }) => {
+          {MOBILE_NAV.map(({ href, label, icon: Icon }) => {
             const current = mobileActive === href;
             const unread = href === "/chat" ? chatUnread : 0;
             const text = href === "/chat" ? "แชท" : label;
@@ -226,14 +225,13 @@ function Shell({ children }: { children: React.ReactNode }) {
               <MenuLink
                 key={href}
                 href={href}
-                data-tone={tone}
                 aria-current={current ? "page" : undefined}
                 aria-label={unread > 0 ? `${text} ${unread} ข้อความยังไม่อ่าน` : text}
-                className={`menu-tab relative flex min-h-11 touch-manipulation flex-col items-center justify-center gap-1 py-1.5 ${
-                  current ? "menu-tab-active font-semibold" : "text-muted"
+                className={`relative flex min-h-11 touch-manipulation flex-col items-center justify-center gap-1 py-1.5 ${
+                  current ? "text-accent font-semibold" : "text-muted"
                 }`}
               >
-                <span className="menu-tab-icon relative">
+                <span className="relative">
                   <Icon size={20} />
                   <UnreadBadge count={unread} className="absolute -right-3 -top-2" />
                 </span>

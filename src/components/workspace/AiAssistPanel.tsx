@@ -81,7 +81,7 @@ export function AiAssistPanel({
             loading={loading === action.mode}
             disabled={loading !== null && loading !== action.mode}
             aria-pressed={mode === action.mode}
-            className={mode === action.mode ? "border-accent/50 bg-accent/15 text-accent" : undefined}
+            className={mode === action.mode ? "border-accent/50 bg-accent-soft text-accent" : undefined}
             onClick={() => void run(action.mode)}
           >
             {action.label}

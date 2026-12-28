@@ -191,27 +191,27 @@ export default function DashboardPage() {
             href: "/today",
             label: "วันนี้",
             icon: <Calendar size={26} className="text-accent" />,
-            className: "border-accent/35 bg-card hover:bg-card-hover",
+            className: "border-border bg-card hover:bg-card-hover",
           },
           {
             href: "/tasks",
             label: "ดูงาน",
             icon: <CheckSquare size={26} className="text-accent" />,
-            className: "border-accent/35 bg-card hover:bg-card-hover",
+            className: "border-border bg-card hover:bg-card-hover",
           },
           {
             href: "/sales",
             label: "แผนกขาย",
-            icon: <Handshake size={26} className="text-emerald-300" />,
-            className: "border-emerald-500/35 bg-card hover:bg-card-hover",
+            icon: <Handshake size={26} className="text-accent" />,
+            className: "border-border bg-card hover:bg-card-hover",
           },
           ...(canViewFinance
             ? [
                 {
                   href: "/finance?income=1",
                   label: "รับเงิน",
-                  icon: <ArrowDownLeft size={26} className="text-sky-300" />,
-                  className: "border-sky-500/35 bg-card hover:bg-card-hover",
+                  icon: <ArrowDownLeft size={26} className="text-accent" />,
+                  className: "border-border bg-card hover:bg-card-hover",
                 },
               ]
             : []),
@@ -304,7 +304,7 @@ export default function DashboardPage() {
           <CardHeader
             title="งานขายที่ต้องตาม"
             description={`${openDeals.length} ดีลที่ยังเปิดอยู่`}
-            icon={<Handshake size={18} className="text-emerald-300" />}
+            icon={<Handshake size={18} className="text-accent" />}
             action={
               <Link href="/sales" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
                 ดูท่อขาย <ArrowRight size={14} />
@@ -345,7 +345,7 @@ export default function DashboardPage() {
           <CardHeader
             title={`บัญชี ${monthLabel}`}
             description="สรุปกระแสเงินสดและยอดค้างรับของเดือนนี้"
-            icon={<Wallet size={18} className="text-amber-300" />}
+            icon={<Wallet size={18} className="text-accent" />}
             action={
               <Link href="/finance" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
                 ดูทั้งหมด <ArrowRight size={14} />
@@ -371,7 +371,7 @@ export default function DashboardPage() {
                           className="px-0"
                           title={<span className="block truncate text-base">{entry.title}</span>}
                           description={entry.subtitle}
-                          trailing={<span className="font-semibold tabular-nums text-rose-300">-{money(entry.amount)}</span>}
+                          trailing={<span className="font-semibold tabular-nums text-(--status-red-fg)">-{money(entry.amount)}</span>}
                         />
                       </Link>
                     );
@@ -389,7 +389,7 @@ export default function DashboardPage() {
         <Card>
           <CardHeader
             title="ทีมงาน"
-            icon={<Users size={18} className="text-violet-400" />}
+            icon={<Users size={18} className="text-accent" />}
             action={
               <Link href="/team" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
                 ดูทั้งหมด <ArrowRight size={14} />

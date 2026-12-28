@@ -54,7 +54,7 @@ export function ScheduleView() {
     if (api.error && !api.tasks.length) return <ErrorState title="โหลดตารางงานไม่สำเร็จ" description={api.error.message} onRetry={() => void api.reload()} />;
     if (view === "people") {
       return (
-        <div className="stagger grid items-start gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid items-start gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
           {people.map((row) => {
             const profile = api.profiles.find((item) => item.id === row.id);
             const name = profile?.display_name ?? "ยังไม่มีผู้รับผิดชอบ";

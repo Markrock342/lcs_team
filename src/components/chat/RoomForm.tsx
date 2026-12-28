@@ -38,7 +38,7 @@ export function RoomForm({ room, taken, onClose, onSaved }: { room?: Room; taken
   }
 
   return (
-    <Modal open onClose={() => { if (!saving) onClose(); }} title={room ? "แก้ไขห้อง" : "สร้างห้อง"}>
+    <Modal open onClose={() => { if (!saving) onClose(); }} guard title={room ? "แก้ไขห้อง" : "สร้างห้อง"}>
       <form onSubmit={submit} className="space-y-5">
         <FormError message={error} />
         <Input data-autofocus label="ชื่อห้อง" value={name} required maxLength={60} placeholder="เช่น งานดีไซน์" onChange={(event) => setName(event.target.value)} />

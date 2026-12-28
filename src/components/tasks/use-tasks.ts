@@ -73,7 +73,7 @@ export function useTasks(enabled = true) {
     if (columnOf(task.status).key === columnOf(to).key) return;
     if (!(await save(task, { status: to }))) return;
     if (to === "done") void notifyTaskCompleted(task).catch(() => undefined);
-    toast(`${task.title} → ${columnOf(to).label}`, async () => {
+    toast(`ย้าย ${task.title} ไป${columnOf(to).label}แล้ว`, async () => {
       await save({ ...task, status: to }, { status: task.status });
     }, task.id);
   }

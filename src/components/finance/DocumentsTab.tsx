@@ -118,7 +118,7 @@ export function DocumentsTab({ invoices, today, onCreate, onStart, onOpen, onEdi
           action={text ? <Button variant="secondary" onClick={() => setQuery("")}>ล้างคำค้น</Button> : <Button onClick={onCreate}><Plus size={17} /> สร้างเอกสาร</Button>}
         />
       ) : (
-        <ul className="stagger space-y-2.5" aria-label="เอกสารการเงิน">
+        <ul className="space-y-2.5" aria-label="เอกสารการเงิน">
           {shown.map((invoice) => {
             const stamp = stampOf(invoice, today);
             const left = leftOf(invoice);

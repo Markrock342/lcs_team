@@ -122,7 +122,7 @@ export function TaskChecklist({ taskId }: { taskId: string }) {
           <button
             type="submit"
             disabled={!newTitle.trim() || adding}
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-accent/15 text-accent disabled:opacity-40"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-accent-soft text-accent disabled:opacity-40"
             aria-label="เพิ่มรายการ"
           >
             <Plus size={16} />

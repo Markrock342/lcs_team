@@ -18,7 +18,7 @@ function Rows({ nodes, depth, opened, current, onToggle, onOpen }: { nodes: Tree
               aria-expanded={node.children ? open : undefined}
               aria-current={active || undefined}
               onClick={() => (node.children ? onToggle(node.path) : onOpen(node.path))}
-              className={`flex min-h-11 w-full items-center gap-2 pr-3 text-left text-sm lg:min-h-9 ${active ? "bg-accent/12 font-semibold text-accent" : "text-muted hover:bg-card-hover hover:text-foreground"}`}
+              className={`flex min-h-11 w-full items-center gap-2 pr-3 text-left text-sm lg:min-h-9 ${active ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-card-hover hover:text-foreground"}`}
               style={{ paddingLeft: 12 + depth * 14 }}
             >
               {node.children ? <ChevronRight size={14} aria-hidden className={`shrink-0 transition-transform ${open ? "rotate-90" : ""}`} /> : <span className="w-3.5 shrink-0" />}

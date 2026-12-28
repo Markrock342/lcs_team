@@ -25,7 +25,7 @@ export function PeopleChips({ label, hint, people, value, onChange }: {
               aria-pressed={active}
               onClick={() => onChange(active ? value.filter((id) => id !== person.id) : [...value, person.id])}
               className={`inline-flex min-h-11 max-w-full touch-manipulation items-center gap-2 rounded-full border py-1 pl-1.5 pr-3.5 text-sm font-medium transition-colors ${
-                active ? "border-accent bg-accent/12 text-accent" : "border-border bg-background hover:bg-card-hover"
+                active ? "border-accent bg-accent-soft text-accent" : "border-border bg-background hover:bg-card-hover"
               }`}
             >
               {active

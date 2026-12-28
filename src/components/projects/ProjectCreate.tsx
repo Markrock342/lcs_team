@@ -31,7 +31,7 @@ export function ProjectCreate({ onClose, onCreated }: { onClose: () => void; onC
   }
 
   return (
-    <Modal open onClose={() => { if (!saving) onClose(); }} title="สร้างโปรเจกต์">
+    <Modal open onClose={() => { if (!saving) onClose(); }} guard title="สร้างโปรเจกต์">
       <form onSubmit={submit} className="space-y-5">
         <FormError message={error} />
         <Input data-autofocus label="ชื่อโปรเจกต์" value={name} maxLength={200} required placeholder="เช่น แอปสั่งอาหาร" enterKeyHint="next" onChange={(event) => setName(event.target.value)} />

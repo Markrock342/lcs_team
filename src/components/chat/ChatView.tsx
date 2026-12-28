@@ -150,7 +150,7 @@ export function ChatView() {
   );
 
   return (
-    <div data-tone="chat" className="ticket-card flex h-full min-h-0 flex-1 overflow-hidden">
+    <div className="ticket-card flex h-full min-h-0 flex-1 overflow-hidden">
       <aside aria-label="รายชื่อการสนทนา" className={`${active ? "max-lg:hidden" : ""} flex min-h-0 w-full flex-col lg:w-80 lg:shrink-0 lg:border-r lg:border-border`}>
         <RoomList sidebar={sidebar} profiles={profiles} me={me.id} active={active} failed={new Set(unsent.filter((item) => item.status === "failed").map((item) => item.roomId))} onRoom={(room) => show(room.id)} onPerson={(id) => void openPerson(id)} onCreate={() => setForm("create")} />
       </aside>

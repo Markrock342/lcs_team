@@ -73,7 +73,7 @@ export function TextFilePreviewModal({
       onClick={onClose}
     >
       <div
-        className="mx-auto w-full max-w-3xl flex flex-col max-h-full bg-card border border-border rounded-2xl overflow-hidden shadow-2xl"
+        className="mx-auto w-full max-w-3xl flex flex-col max-h-full bg-card border border-border rounded-2xl overflow-hidden shadow-(--shadow-float)"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 px-4 py-3 border-b border-border shrink-0">

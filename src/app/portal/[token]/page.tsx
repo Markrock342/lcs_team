@@ -128,14 +128,14 @@ export default function PortalPage({ params }: { params: Promise<{ token: string
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card px-4 py-6 text-center">
         <Logo size="md" />
-        <h1 className="text-xl font-bold mt-4">{client.name}</h1>
+        <h1 className="text-xl font-semibold mt-4">{client.name}</h1>
         {client.company && <p className="text-muted text-sm">{client.company}</p>}
         <p className="text-accent text-sm mt-1">{PROJECT_TYPE_LABELS[client.project_type]}</p>
       </header>
 
       <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
         <div className="bg-card border border-border rounded-2xl p-5 text-center">
-          <p className="text-3xl font-bold text-accent">{avgProgress}%</p>
+          <p className="text-3xl font-semibold text-accent">{avgProgress}%</p>
           <p className="text-sm text-muted">ความคืบหน้าโปรเจกต์</p>
           <div className="h-2 bg-background rounded-full mt-3 overflow-hidden">
             <div className="h-full bg-accent rounded-full transition-all" style={{ width: `${avgProgress}%` }} />
@@ -158,7 +158,7 @@ export default function PortalPage({ params }: { params: Promise<{ token: string
                 <div key={t.id} className="bg-card border border-border rounded-xl p-3">
                   <div className="flex justify-between items-start gap-2">
                     <p className="font-medium text-sm">{t.title}</p>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/10 text-accent shrink-0">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-accent-soft text-accent shrink-0">
                       {TASK_STATUS_LABELS[t.status as keyof typeof TASK_STATUS_LABELS] ?? t.status}
                     </span>
                   </div>
@@ -211,7 +211,7 @@ export default function PortalPage({ params }: { params: Promise<{ token: string
                   )}
                   {taskFeedback.length > 0 && (
                     <div className="mt-2 text-sm font-medium text-muted">
-                      {taskFeedback[0].status === "approved" ? "✓ อนุมัติแล้ว" : "↻ ขอแก้ไข"}
+                      {taskFeedback[0].status === "approved" ? "อนุมัติแล้ว" : "ขอแก้ไข"}
                     </div>
                   )}
                 </div>
@@ -303,7 +303,7 @@ export default function PortalPage({ params }: { params: Promise<{ token: string
           )}
         </section>
 
-        <p className="text-center text-[10px] text-muted pb-8">Powered by Limit Code Studio</p>
+        <p className="text-center text-xs text-muted pb-8">Powered by Limit Code Studio</p>
       </main>
     </div>
   );

@@ -67,7 +67,7 @@ export function OwedTab({ summary, today, onReceive, onOpen, onCreate }: Props) 
         <dl className="flex flex-wrap items-end gap-x-10 gap-y-3">
           <div>
             <dt className="text-sm text-muted">ลูกค้าค้างจ่ายทั้งหมด {summary.owed.length} ใบ</dt>
-            <dd className="text-[2rem] font-semibold leading-tight tabular-nums wrap-anywhere">{formatBaht(summary.total)}</dd>
+            <dd className="text-3xl font-semibold tabular-nums wrap-anywhere">{formatBaht(summary.total)}</dd>
           </div>
           {summary.lateCount > 0 && (
             <div>
@@ -79,7 +79,7 @@ export function OwedTab({ summary, today, onReceive, onOpen, onCreate }: Props) 
       )}
 
       {summary.owed.length > 0 ? (
-        <ul className="stagger space-y-2.5" aria-label="ลูกค้าที่ค้างจ่าย">
+        <ul className="space-y-2.5" aria-label="ลูกค้าที่ค้างจ่าย">
           {summary.owed.map((row) => (
             <Row key={row.invoice.id} row={row} today={today} onOpen={onOpen}>
               <Button variant="secondary" onClick={() => onReceive(row.invoice)} aria-label={`รับเงินจาก ${row.invoice.client?.name ?? row.invoice.title}`}><HandCoins size={17} aria-hidden /> รับเงิน</Button>

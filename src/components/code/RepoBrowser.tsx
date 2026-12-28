@@ -50,7 +50,7 @@ function FileReader({ repo, path, branch, onBack }: { repo: string; path: string
         <div className="p-4"><ErrorState title="เปิดไฟล์ไม่สำเร็จ" description={error?.message} onRetry={() => void reload()} /></div>
       ) : (
         <div className="code-reader flex-1 overflow-auto bg-(--code-surface)" tabIndex={0} role="region" aria-label={`เนื้อหาไฟล์ ${path}`}>
-          <pre className="min-w-max py-4 text-[0.8125rem] leading-6 sm:text-sm">
+          <pre className="min-w-max py-4 text-xs leading-6 sm:text-sm">
             {data.file.content.split("\n").map((line, index) => (
               <span key={index} className="code-line flex min-h-6">
                 <span className="sticky left-0 w-14 shrink-0 select-none bg-(--code-gutter) pr-3 text-right text-(--code-line-number)">{index + 1}</span>
@@ -116,7 +116,7 @@ export function RepoBrowser({ repo }: { repo: string }) {
             {term ? (
               found.length ? (
                 <ul>
-                  {found.slice(0, FOUND_MAX).map((file) => <li key={file}><button type="button" onClick={() => show(file)} aria-current={file === path || undefined} className={`flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm ${file === path ? "bg-accent/12 font-semibold text-accent" : "text-muted hover:bg-card-hover hover:text-foreground"}`}><FileCode2 size={15} aria-hidden className="shrink-0" /><span className="min-w-0 wrap-anywhere">{file}</span></button></li>)}
+                  {found.slice(0, FOUND_MAX).map((file) => <li key={file}><button type="button" onClick={() => show(file)} aria-current={file === path || undefined} className={`flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm ${file === path ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-card-hover hover:text-foreground"}`}><FileCode2 size={15} aria-hidden className="shrink-0" /><span className="min-w-0 wrap-anywhere">{file}</span></button></li>)}
                   {found.length > FOUND_MAX && <li className="px-4 py-3 text-sm text-muted">พบ {found.length} ไฟล์ พิมพ์เพิ่มเพื่อให้แคบลง</li>}
                 </ul>
               ) : <p className="px-4 py-8 text-center text-sm text-muted">ไม่พบไฟล์ที่ตรงกับคำค้น</p>

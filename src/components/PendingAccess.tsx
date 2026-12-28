@@ -15,7 +15,7 @@ export function PendingAccess({ name }: { name: string }) {
           <Hourglass size={26} aria-hidden />
         </div>
         <h1 className="mt-4 text-xl font-semibold">รอผู้ดูแลให้สิทธิ์</h1>
-        <p className="mt-2 text-[0.9375rem] text-muted">
+        <p className="mt-2 text-sm text-muted">
           สวัสดี {name} บัญชีของคุณพร้อมแล้ว เหลือให้ผู้ดูแลกำหนดบทบาทก่อนเริ่มใช้งาน
         </p>
         <div className="mt-6 grid gap-2">

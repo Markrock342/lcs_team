@@ -24,14 +24,10 @@ import {
 } from "lucide-react";
 import type { Permission } from "@/lib/permissions";
 
-/** สีประจำเมนู — ค่าจริงอยู่ที่ --menu-* ใน globals.css */
-export type MenuTone = "today" | "tasks" | "projects" | "code" | "chat" | "assistant" | "finance" | "schedule";
-
 export type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
-  tone?: MenuTone;
   /** คำอธิบายสั้นๆ ในหน้าเพิ่มเติม */
   desc?: string;
   /** เห็นเมนูเมื่อมีสิทธิ์อย่างน้อยหนึ่งข้อ · ไม่ระบุ = ทุกคนในทีม */
@@ -40,18 +36,18 @@ export type NavItem = {
 
 /** เมนูหลัก */
 export const MAIN_NAV: NavItem[] = [
-  { href: "/today", label: "วันนี้", icon: Sun, tone: "today" },
-  { href: "/tasks", label: "งาน", icon: CheckSquare, tone: "tasks" },
-  { href: "/clients", label: "โปรเจกต์", icon: FolderKanban, tone: "projects" },
-  { href: "/code", label: "โค้ด", icon: Code2, tone: "code", desc: "ความเคลื่อนไหวและไฟล์ของแต่ละโปรเจกต์" },
-  { href: "/chat", label: "แชททีม", icon: MessageCircle, tone: "chat" },
-  { href: "/assistant", label: "LCS Assistant", icon: Bot, tone: "assistant", desc: "ถามเรื่องงานและโค้ด" },
+  { href: "/today", label: "วันนี้", icon: Sun },
+  { href: "/tasks", label: "งาน", icon: CheckSquare },
+  { href: "/clients", label: "โปรเจกต์", icon: FolderKanban },
+  { href: "/code", label: "โค้ด", icon: Code2, desc: "ความเคลื่อนไหวและไฟล์ของแต่ละโปรเจกต์" },
+  { href: "/chat", label: "แชททีม", icon: MessageCircle },
+  { href: "/assistant", label: "LCS Assistant", icon: Bot, desc: "ถามเรื่องงานและโค้ด" },
 ];
 
 /** เมนูเพิ่มเติม */
 export const EXTRA_NAV: NavItem[] = [
-  { href: "/finance", label: "การเงิน", icon: CircleDollarSign, tone: "finance", desc: "ใครค้างจ่าย รับเงิน และจ่ายเงิน", anyOf: ["view_finance", "manage_invoices"] },
-  { href: "/schedule", label: "ตารางงาน", icon: Calendar, tone: "schedule", desc: "ปฏิทินงานของทีม" },
+  { href: "/finance", label: "การเงิน", icon: CircleDollarSign, desc: "ใครค้างจ่าย รับเงิน และจ่ายเงิน", anyOf: ["view_finance", "manage_invoices"] },
+  { href: "/schedule", label: "ตารางงาน", icon: Calendar, desc: "ปฏิทินงานของทีม" },
 ];
 
 /** หน้าที่ซ่อนจากเมนู ยังเปิดด้วยลิงก์เดิมได้ และต้องมีชื่อให้หัวหน้าเพจ */
@@ -59,8 +55,8 @@ export const HIDDEN_NAV: NavItem[] = [
   { href: "/settings", label: "ตั้งค่า", icon: Settings },
   { href: "/team", label: "สมาชิกทีม", icon: UserRound },
   { href: "/notifications", label: "การแจ้งเตือน", icon: Bell },
-  { href: "/invoices", label: "เอกสารการเงิน", icon: Receipt, tone: "finance" },
-  { href: "/payouts", label: "บัญชีรับโอน", icon: Wallet, tone: "finance" },
+  { href: "/invoices", label: "เอกสารการเงิน", icon: Receipt },
+  { href: "/payouts", label: "บัญชีรับโอน", icon: Wallet },
   { href: "/dashboard", label: "ภาพรวมธุรกิจ", icon: LayoutDashboard },
   { href: "/sales", label: "แผนกขาย", icon: Handshake },
   { href: "/time-reports", label: "รายงานเวลา", icon: Clock },
@@ -95,7 +91,7 @@ function isUnder(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** หน้าปัจจุบันเป็นของเมนูไหน — ใช้หาชื่อ ไอคอน และสี */
+/** หน้าปัจจุบันเป็นของเมนูไหน — ใช้หาชื่อและไอคอน */
 export function navItemFor(pathname: string): NavItem | undefined {
   return ALL_APP_PATHS.find((item) => isUnder(pathname, item.href));
 }

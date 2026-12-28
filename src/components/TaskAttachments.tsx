@@ -163,7 +163,7 @@ export function TaskAttachments({ taskId, title = "ไฟล์แนบ", readO
                     onClick={() =>
                       setTextPreview({ url: att.file_url, name: att.file_name })
                     }
-                    className="w-9 h-9 rounded bg-accent/10 flex items-center justify-center shrink-0 hover:bg-accent/20"
+                    className="w-9 h-9 rounded bg-accent-soft flex items-center justify-center shrink-0 hover:bg-accent-soft"
                   >
                     <FileText size={16} className="text-accent" />
                   </button>
@@ -172,7 +172,7 @@ export function TaskAttachments({ taskId, title = "ไฟล์แนบ", readO
                     href={att.file_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-9 h-9 rounded bg-accent/10 flex items-center justify-center shrink-0"
+                    className="w-9 h-9 rounded bg-accent-soft flex items-center justify-center shrink-0"
                   >
                     <FileText size={16} className="text-accent" />
                   </a>

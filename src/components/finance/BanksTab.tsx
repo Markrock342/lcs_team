@@ -26,7 +26,7 @@ export function BanksTab({ members, payouts, today, onPay }: { members: Profile[
   if (!members.length) return <EmptyState icon={<Users size={26} />} title="ยังไม่มีสมาชิก" description="เชิญสมาชิกเข้าทีมก่อน แล้วให้แต่ละคนใส่บัญชีรับโอนในหน้าตั้งค่า" />;
   return (
     <div className="space-y-6">
-      <ul className="stagger space-y-2.5" aria-label="บัญชีรับโอนของทีม">
+      <ul className="space-y-2.5" aria-label="บัญชีรับโอนของทีม">
         {sorted.map((member) => (
           <li key={member.id} className="ticket-card flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
             <span className="flex min-w-0 flex-1 basis-52 items-center gap-3">

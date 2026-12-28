@@ -136,7 +136,7 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
                   type="button"
                   aria-pressed={draft.due === choice.day}
                   onClick={() => set({ due: draft.due === choice.day ? "" : choice.day })}
-                  className={`min-h-11 touch-manipulation rounded-xl border px-3.5 text-sm font-medium transition-colors ${draft.due === choice.day ? "border-accent bg-accent/12 text-accent" : "border-border bg-background hover:bg-card-hover"}`}
+                  className={`min-h-11 touch-manipulation rounded-xl border px-3.5 text-sm font-medium transition-colors ${draft.due === choice.day ? "border-accent bg-accent-soft text-accent" : "border-border bg-background hover:bg-card-hover"}`}
                 >
                   {choice.label}
                 </button>

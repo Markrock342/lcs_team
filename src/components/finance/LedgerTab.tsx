@@ -99,7 +99,7 @@ export function LedgerTab({ transactions, unposted, books, today }: { transactio
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-sm text-muted">สุทธิช่วงนี้ (เงินเข้าหักเงินออก)</p>
-            <p className={`text-[2rem] font-semibold leading-tight tabular-nums wrap-anywhere ${totals.net < 0 ? "text-(--status-red-fg)" : ""}`}>{signed(totals.net)}</p>
+            <p className={`text-3xl font-semibold tabular-nums wrap-anywhere ${totals.net < 0 ? "text-(--status-red-fg)" : ""}`}>{signed(totals.net)}</p>
           </div>
           <Select aria-label="ช่วงเวลา" value={period} onChange={(event) => setPeriod(event.target.value)}>
             <optgroup label="เดือน">{options.months.map((month) => <option key={month} value={month}>{periodLabel(month)}</option>)}</optgroup>

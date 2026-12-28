@@ -62,8 +62,8 @@ export function ChatGifPicker({ gifs, onPick, onPickRemote, onClose }: {
         <Upload size={18} /> เลือก GIF จากเครื่อง
       </button>
       <div className="flex gap-2 border-b border-border pb-2" role="group" aria-label="แหล่ง GIF">
-        <button type="button" aria-pressed={tab === "online"} onClick={() => setTab("online")} className={`min-h-11 rounded-xl px-3 text-sm ${tab === "online" ? "bg-accent/15 font-semibold text-accent" : "text-muted hover:bg-card-hover"}`}>ค้นหาออนไลน์</button>
-        <button type="button" aria-pressed={tab === "room"} onClick={() => setTab("room")} className={`min-h-11 rounded-xl px-3 text-sm ${tab === "room" ? "bg-accent/15 font-semibold text-accent" : "text-muted hover:bg-card-hover"}`}>GIF ในห้อง</button>
+        <button type="button" aria-pressed={tab === "online"} onClick={() => setTab("online")} className={`min-h-11 rounded-xl px-3 text-sm ${tab === "online" ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-card-hover"}`}>ค้นหาออนไลน์</button>
+        <button type="button" aria-pressed={tab === "room"} onClick={() => setTab("room")} className={`min-h-11 rounded-xl px-3 text-sm ${tab === "room" ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-card-hover"}`}>GIF ในห้อง</button>
       </div>
       {tab === "online" && error && <p role="alert" className="text-sm text-(--status-red-fg)">{error}</p>}
       {tab === "online" && <ChatOnlineGifSearch onPick={(gif) => { onPickRemote?.(gif); onClose(); }} />}

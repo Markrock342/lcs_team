@@ -353,6 +353,7 @@ export default function TemplatesPage() {
       <Modal
         open={!!editModal}
         onClose={() => setEditModal(null)}
+        guard
         title={editModal?.id ? "แก้ไขเทมเพลต" : "สร้างเทมเพลต"}
       >
         <form onSubmit={saveTemplate} className="space-y-4">

@@ -609,7 +609,7 @@ export default function SettingsPage() {
                           onClick={() => updateMemberDisplayRole(member.id, role)}
                           className={`min-h-11 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
                             on
-                              ? "bg-accent/20 text-accent ring-1 ring-accent/40"
+                              ? "bg-accent-soft text-accent"
                               : "bg-surface-soft border border-border text-muted hover:text-foreground"
                           }`}
                         >
@@ -764,12 +764,12 @@ export default function SettingsPage() {
             </div>
             {!installable && isIos && (
               <p className="text-sm text-muted pl-8">
-                iPhone/iPad: Safari → ปุ่ม <strong>แชร์</strong> → <strong>Add to Home Screen</strong>
+                iPhone/iPad: เปิดด้วย Safari กดปุ่ม <strong>แชร์</strong> แล้วเลือก <strong>Add to Home Screen</strong>
               </p>
             )}
             {!installable && !isIos && (
               <p className="text-sm text-muted pl-8">
-                Chrome/Edge: เมนู ⋮ → <strong>Install app</strong> / <strong>ติดตั้งแอป</strong>
+                Chrome/Edge: กดเมนูจุดสามจุด แล้วเลือก <strong>Install app</strong> หรือ <strong>ติดตั้งแอป</strong>
               </p>
             )}
           </div>

@@ -82,7 +82,7 @@ export function NotificationBell() {
       >
         <Bell size={20} />
         {count > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent">
+          <span className="absolute -top-0.5 -right-0.5 min-w-5 h-5 flex items-center justify-center rounded-full bg-accent px-1 text-xs font-semibold text-on-accent">
             {count > 99 ? "99+" : count}
           </span>
         )}
@@ -151,10 +151,10 @@ function NotificationRow({
       type="button"
       onClick={onOpen}
       className={`w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-card-hover transition-colors touch-manipulation ${
-        item.read || dimmed ? "" : "bg-accent/5"
+        item.read || dimmed ? "" : "bg-accent-soft"
       }`}
     >
-      <div className="p-1.5 rounded-lg bg-accent/10 text-accent shrink-0 mt-0.5">
+      <div className="p-1.5 rounded-lg bg-accent-soft text-accent shrink-0 mt-0.5">
         <Icon size={14} />
       </div>
       <div className="flex-1 min-w-0">

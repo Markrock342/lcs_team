@@ -27,7 +27,7 @@ const LONG_DAY = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", we
 function FirstCard({ thing, today, canEdit, onOpen, onNext }: { thing: NonNullable<ReturnType<typeof firstThing>>; today: string; canEdit: boolean; onOpen: (id: string) => void; onNext: (task: Task, to: TaskStatus) => void }) {
   const title = thing.type === "task" ? thing.task.title : thing.item.title;
   return (
-    <section aria-label="ทำสิ่งนี้ก่อน" data-tone="today" className="first-card p-4 sm:p-6">
+    <section aria-label="ทำสิ่งนี้ก่อน" className="ticket-card p-4 sm:p-6">
       <p className="text-sm font-semibold text-(--tone)">ทำสิ่งนี้ก่อน · {thing.why}</p>
       <h2 className="mt-1 text-xl font-semibold leading-snug wrap-anywhere sm:text-2xl">{title}</h2>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
@@ -46,7 +46,7 @@ function FirstCard({ thing, today, canEdit, onOpen, onNext }: { thing: NonNullab
             {canEdit && <NextStepButton task={thing.task} onNext={onNext} />}
           </>
         ) : (
-          <Link href={thing.item.href} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent shadow-sm hover:bg-accent-dim">{thing.item.action} <ArrowRight size={16} aria-hidden /></Link>
+          <Link href={thing.item.href} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-dim">{thing.item.action} <ArrowRight size={16} aria-hidden /></Link>
         )}
       </div>
     </section>
@@ -107,7 +107,7 @@ export function TodayView() {
   const taskSection = (title: string, icon: React.ReactNode, tasks: Task[], more: { href: string; label: string }) => tasks.length > 0 && (
     <Card>
       <CardHeader title={title} icon={icon} action={<Link href={more.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:underline">{more.label}</Link>} />
-      <ul className="stagger divide-y divide-border">
+      <ul className="divide-y divide-border">
         {tasks.slice(0, SHOWN).map((task) => <TaskRow key={task.id} task={task} nested parentTitle={task.parent_id ? api.tasks.find((row) => row.id === task.parent_id)?.title : undefined} {...rowActions} />)}
       </ul>
     </Card>
@@ -126,7 +126,7 @@ export function TodayView() {
 
       {first && <FirstCard thing={first} today={today} canEdit={api.canEdit} onOpen={panel.open} onNext={next} />}
       {calm && (
-        <section data-tone="today" className="first-card flex flex-wrap items-center gap-4 p-5 sm:p-6">
+        <section className="ticket-card flex flex-wrap items-center gap-4 p-5 sm:p-6">
           <CheckCircle2 size={30} aria-hidden className="shrink-0 text-(--status-green-fg)" />
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-semibold">วันนี้ไม่มีอะไรค้าง</h2>

@@ -79,7 +79,7 @@ export function ProjectsView() {
     if (error && !clients.length) return <ErrorState title="โหลดโปรเจกต์ไม่สำเร็จ" description={error.message} onRetry={() => void reload()} />;
     if (!shown.length && searching) return <EmptyState icon={<Search size={26} />} title="ไม่พบโปรเจกต์ที่ค้นหา" description="ลองค้นด้วยชื่อโปรเจกต์ ชื่อลูกค้า หรือผู้ติดต่อ" action={<Button variant="secondary" onClick={() => setQuery("")}>ล้างคำค้น</Button>} />;
     if (!shown.length) return <EmptyState icon={<FolderKanban size={26} />} title={EMPTY[tab]} description={tab === "current" ? "สร้างโปรเจกต์แล้วเพิ่มงานให้ทีมได้ทันที" : "เปลี่ยนสถานะได้ในหน้าโปรเจกต์"} action={tab === "current" && canEdit ? <Button onClick={() => setCreating(true)}><Plus size={17} /> สร้างโปรเจกต์</Button> : undefined} />;
-    return <ul className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">{shown.map((project) => <ProjectCard key={project.id} project={project} work={work.get(project.id) ?? NO_WORK} profiles={profiles} today={today} />)}</ul>;
+    return <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">{shown.map((project) => <ProjectCard key={project.id} project={project} work={work.get(project.id) ?? NO_WORK} profiles={profiles} today={today} />)}</ul>;
   }
 
   return (

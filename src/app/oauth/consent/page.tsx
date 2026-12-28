@@ -77,12 +77,11 @@ export default function OAuthConsentPage() {
   }
 
   return (
-    <main className="min-h-dvh bg-brand-mesh px-4 py-10 text-foreground">
+    <main className="min-h-dvh bg-background px-4 py-10 text-foreground">
       <div className="mx-auto w-full max-w-[34rem] animate-fade-in">
         <div className="mb-8 flex items-center justify-center gap-3">
           <Logo size="sm" />
           <div>
-            <p className="ticket-kicker">LCS CONNECT</p>
             <h1 className="text-lg font-semibold">เชื่อมพื้นที่ทำงานกับ ChatGPT</h1>
           </div>
         </div>
@@ -90,7 +89,7 @@ export default function OAuthConsentPage() {
         <section className="ticket-card overflow-hidden">
           <div className="border-b border-border px-6 py-6">
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent/12 text-accent">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
                 <Bot size={24} />
               </div>
               <div className="min-w-0">

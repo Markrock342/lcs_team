@@ -13,8 +13,8 @@ function OutgoingItem({ item }: { item: Outgoing }) {
   const failed = item.status === "failed";
   return (
     <div className="flex flex-col items-end px-1 pt-1.5">
-      <div className={`max-w-[min(90%,44rem)] rounded-2xl px-3.5 py-2 wrap-anywhere ${failed ? "bg-(--status-red-bg)" : "bg-accent/18 opacity-70"}`}>
-        {item.content && <p className="whitespace-pre-wrap text-[0.9375rem] leading-6 sm:text-base"><MessageText content={item.content} /></p>}
+      <div className={`max-w-[min(90%,44rem)] rounded-2xl px-3.5 py-2 wrap-anywhere ${failed ? "bg-(--status-red-bg)" : "bg-accent-soft opacity-70"}`}>
+        {item.content && <p className="whitespace-pre-wrap text-base"><MessageText content={item.content} /></p>}
         {(item.file || item.gif) && <p className="flex items-center gap-2 text-sm"><FileText size={15} aria-hidden /> {item.file?.name ?? item.gif?.name}</p>}
         {item.task && <p className="flex items-center gap-2 text-sm"><ClipboardList size={15} aria-hidden /> {item.task.title}</p>}
       </div>

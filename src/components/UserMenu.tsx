@@ -8,7 +8,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { useRole } from "@/components/RoleProvider";
 import { signOutAndLeave } from "@/lib/sign-out";
 
-const ITEM = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-[0.9375rem] hover:bg-card-hover";
+const ITEM = "flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm hover:bg-card-hover";
 
 /** เมนูที่รูปโปรไฟล์: ตั้งค่า ธีม จัดการทีม ออกจากระบบ */
 export function UserMenu() {

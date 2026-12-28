@@ -67,11 +67,11 @@ export function ChatEmojiPicker({
       ref={panelRef}
       role="listbox"
       aria-label="เลือกอิโมจิ"
-      className={`fixed z-70 max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain ${compact ? "w-60" : "w-[min(20rem,calc(100vw-2rem))]"} rounded-xl border border-border bg-card p-2 shadow-lg`}
+      className={`fixed z-70 max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain ${compact ? "w-60" : "w-[min(20rem,calc(100vw-2rem))]"} rounded-xl border border-border bg-card p-2 shadow-(--shadow-float)`}
     >
       {CHAT_EMOJI_GROUPS.map((group) => (
         <div key={group.label} className="mb-1 last:mb-0">
-          <p className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
+          <p className="px-1 pb-1 text-xs font-medium text-muted">
             {group.label}
           </p>
           <div className={`grid gap-0.5 ${compact ? "grid-cols-4" : "grid-cols-5 sm:grid-cols-6"}`}>

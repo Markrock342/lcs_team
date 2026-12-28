@@ -670,7 +670,7 @@ function SalesPageInner() {
                     }}
                     className={`min-h-11 rounded-xl px-3.5 text-sm font-medium ${
                       activeCategory === category
-                        ? "bg-accent/20 text-accent"
+                        ? "bg-accent-soft text-accent"
                         : "bg-card text-muted hover:bg-card-hover hover:text-foreground"
                     }`}
                   >
@@ -969,7 +969,7 @@ function SalesPageInner() {
           <p>{PLAYBOOK.offer}</p>
         </div>
       </Modal>
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? "แก้ดีล" : "เพิ่มดีล"}>
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} guard title={editing ? "แก้ดีล" : "เพิ่มดีล"}>
         <div className="space-y-3">
           <Input label="ชื่องาน / ดีล" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
           <Select

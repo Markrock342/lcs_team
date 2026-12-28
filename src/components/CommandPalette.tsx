@@ -114,7 +114,7 @@ export function CommandPalette({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ชื่องาน โปรเจกต์ หรือข้อความในแชท"
-            className="w-full min-h-11 rounded-xl border border-border bg-background py-3 pl-9 pr-9 text-base"
+            className="w-full min-h-11 rounded-xl border border-control bg-card py-3 pl-9 pr-9 text-base"
           />
           {query && (
             <button
@@ -131,20 +131,19 @@ export function CommandPalette({
         {query.length < 2 && (
           <div className="grid grid-cols-2 gap-2">
             {[
-              ...QUICK_CREATE.filter((action) => can(action.permission)).map((action) => ({ ...action, tone: undefined })),
+              ...QUICK_CREATE.filter((action) => can(action.permission)).map((action) => ({ ...action })),
               ...filterNavByAccess([...MAIN_NAV, ...EXTRA_NAV], can),
             ].map((action) => (
               <button
                 key={action.href}
                 type="button"
-                data-tone={action.tone}
                 onClick={() => {
                   onClose();
                   router.push(action.href);
                 }}
                 className="flex min-h-12 items-center gap-2 rounded-xl bg-surface-soft px-2.5 text-left hover:bg-card-hover"
               >
-                <span className="menu-icon"><action.icon size={18} /></span>
+                <action.icon size={18} className="shrink-0 text-accent" aria-hidden />
                 <span className="min-w-0 truncate">{action.label}</span>
               </button>
             ))}
@@ -175,7 +174,7 @@ export function CommandPalette({
                 onMouseEnter={() => setActive(index)}
                 className="flex min-h-11 items-center gap-3 rounded-xl p-3 aria-selected:bg-card-hover"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft">
                   <Icon size={16} className="text-accent" />
                 </div>
                 <div className="min-w-0">

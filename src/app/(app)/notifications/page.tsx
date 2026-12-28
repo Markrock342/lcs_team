@@ -30,7 +30,7 @@ const KIND_ICON = {
 } as const;
 
 const KIND_ICON_BG = {
-  chat: "bg-accent/15 text-accent",
+  chat: "bg-accent-soft text-accent",
   mention: "bg-(--status-violet-bg) text-(--status-violet-fg)",
   task: "bg-(--status-amber-bg) text-(--status-amber-fg)",
   system: "bg-(--status-slate-bg) text-(--status-slate-fg)",
@@ -102,7 +102,7 @@ export default function NotificationsPage() {
       <div className="flex flex-wrap items-center gap-2" aria-label="กรองการแจ้งเตือน">
         {[["all", "ทั้งหมด"], ["unread", "ยังไม่อ่าน"], ["chat", "ข้อความ"], ["mention", "กล่าวถึงคุณ"]].map(([value, label]) => (
           <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}
-            className={`min-h-11 rounded-lg px-3 text-sm font-medium ${filter === value ? "bg-accent/10 text-accent" : "text-muted hover:bg-card-hover"}`}>{label}</button>
+            className={`min-h-11 rounded-lg px-3 text-sm font-medium ${filter === value ? "bg-accent-soft text-accent" : "text-muted hover:bg-card-hover"}`}>{label}</button>
         ))}
         <Link href="/settings" className="ml-auto flex min-h-11 items-center px-2 text-sm text-accent hover:underline">ตั้งค่าการแจ้งเตือน</Link>
       </div>

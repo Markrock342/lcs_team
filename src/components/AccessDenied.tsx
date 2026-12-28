@@ -19,7 +19,7 @@ export function AccessDenied({
       <p className="text-sm text-muted max-w-sm">{message}</p>
       <Link
         href="/today"
-        className="mt-6 px-4 py-2 rounded-xl bg-accent/15 text-accent text-sm font-medium hover:bg-accent/25 transition-colors"
+        className="mt-6 px-4 py-2 rounded-xl bg-accent-soft text-accent text-sm font-medium hover:bg-accent-soft transition-colors"
       >
         กลับไปหน้าวันนี้
       </Link>

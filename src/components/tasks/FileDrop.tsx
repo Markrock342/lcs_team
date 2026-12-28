@@ -21,7 +21,7 @@ export function FileDrop({ files, onChange, disabled }: { files: PendingFile[]; 
         onDragLeave={() => setOver(false)}
         onDrop={(event) => { event.preventDefault(); setOver(false); if (!disabled) add(event.dataTransfer.files); }}
         className={`flex min-h-14 w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm transition-colors ${
-          over ? "border-accent bg-accent/12 text-accent" : "border-border text-muted hover:border-accent/60 hover:text-foreground"
+          over ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:border-accent/60 hover:text-foreground"
         }`}
       >
         <Paperclip size={17} className="shrink-0" />

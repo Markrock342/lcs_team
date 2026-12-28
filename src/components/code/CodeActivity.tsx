@@ -100,7 +100,7 @@ export function CodeActivity() {
     }
     return (
       <>
-        <ul className="stagger grid grid-cols-1 gap-4 lg:grid-cols-2">{data.activity.map((item) => <Project key={item.project.fullName} item={item} />)}</ul>
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">{data.activity.map((item) => <Project key={item.project.fullName} item={item} />)}</ul>
         {data.more > 0 && <p className="text-center text-sm text-muted">แสดง {data.activity.length} โปรเจกต์แรก ที่เหลืออีก {data.more} เปิดได้จากหน้าโปรเจกต์</p>}
       </>
     );

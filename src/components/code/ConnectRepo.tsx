@@ -37,7 +37,7 @@ export function ConnectRepo({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal open onClose={() => { if (!saving) onClose(); }} title="เชื่อม repository">
+    <Modal open onClose={() => { if (!saving) onClose(); }} guard title="เชื่อม repository">
       {!data ? (loadError ? <FormError message={loadError.message} /> : <PageLoader label="กำลังโหลดโปรเจกต์" />) : !data.clients.length ? (
         <p>ต้องมีโปรเจกต์ก่อน <Link href="/clients?create=1" className="font-semibold text-accent hover:underline">สร้างโปรเจกต์</Link></p>
       ) : (

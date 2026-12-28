@@ -113,7 +113,7 @@ export function TimeTracker({
         <button
           type="button"
           onClick={start}
-          className="flex items-center min-h-11 gap-1.5 px-3.5 rounded-xl bg-accent/12 text-accent text-sm font-medium hover:bg-accent/20"
+          className="flex items-center min-h-11 gap-1.5 px-3.5 rounded-xl bg-accent-soft text-accent text-sm font-medium hover:bg-accent-soft"
         >
           <Play size={12} /> จับเวลา
         </button>
