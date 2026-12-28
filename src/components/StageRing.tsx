@@ -10,14 +10,14 @@ export function stageIndex(status: TaskStatus) {
 }
 
 /** วงขั้นงาน: วงว่าง → ครึ่ง → สามในสี่ → เต็มและติ๊ก รูปทรงบอกขั้นได้แม้แยกสีไม่ออก */
-export function StageRing({ status, size = 20, className = "" }: { status: TaskStatus; size?: number; className?: string }) {
+export function StageRing({ status, size = 20, onNavy = false, className = "" }: { status: TaskStatus; size?: number; onNavy?: boolean; className?: string }) {
   const at = stageIndex(status);
-  const color = COLORS[at];
+  const color = onNavy ? "var(--badge)" : COLORS[at];
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden className={`stage-ring shrink-0 ${className}`}>
       <circle cx="10" cy="10" r="8" strokeWidth="2" style={{ stroke: color, fill: at === 3 ? color : "transparent" }} />
       {at < 3 && <circle cx="10" cy="10" r="2.6" pathLength="100" strokeWidth="5.2" transform="rotate(-90 10 10)" className="stage-fill" style={{ stroke: color, strokeDasharray: `${FILL[at]} 100` }} />}
-      {at === 3 && <path d="M6.5 10.3l2.4 2.4 4.6-5" stroke="var(--card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="check-pop origin-center" />}
+      {at === 3 && <path d="M6.5 10.3l2.4 2.4 4.6-5" stroke={onNavy ? "var(--rail)" : "var(--card)"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="check-pop origin-center" />}
     </svg>
   );
 }

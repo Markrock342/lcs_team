@@ -85,11 +85,13 @@ interface PageHeaderProps {
 /** แถบควบคุมแถวเดียวของทุกหน้า: ชื่อ แท็บ เครื่องมือ ปุ่มหลัก */
 export function PageHeader({ title, description, back, tabs, tools, toolsClosed = false, more = [], primary }: PageHeaderProps) {
   useDeepPage(title, back);
+  // มือถือ: ไม่มีอะไรให้โชว์ในแถบนี้ ก็ไม่ต้องเหลือแถบว่าง
+  const phoneBar = Boolean(tabs || (tools && !toolsClosed));
   return (
     <>
       {/* มือถือมีชื่อบนแถบกรมแล้ว ชื่อซ้ำเก็บไว้ให้โปรแกรมอ่านหน้าจอ */}
-      <div data-deep={back ? "" : undefined} className={`page-bar -mx-4 -mt-4 bg-card lg:sticky lg:top-0 lg:z-30 lg:-mx-6 lg:-mt-6 lg:border-b lg:border-border 2xl:-mx-8 ${tabs || tools ? "border-b border-border" : ""}`}>
-        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 lg:min-h-14 lg:px-6 lg:py-1 2xl:px-8 ${tabs || tools ? "py-2" : ""}`}>
+      <div data-deep={back ? "" : undefined} className={`page-bar -mx-4 -mt-4 bg-card lg:sticky lg:top-0 lg:z-30 lg:-mx-6 lg:-mt-6 lg:border-b lg:border-border 2xl:-mx-8 ${phoneBar ? "border-b border-border" : ""}`}>
+        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 lg:min-h-14 lg:px-6 lg:py-1 2xl:px-8 ${phoneBar ? "py-2" : ""}`}>
           {back && (
             <Link href={back} aria-label="กลับ" className="-mr-2 flex size-10 items-center justify-center rounded-lg text-muted hover:bg-card-hover hover:text-foreground max-lg:hidden">
               <ArrowLeft size={20} aria-hidden />
