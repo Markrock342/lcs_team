@@ -2,39 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Users,
-  CheckSquare,
-  ArrowRight,
-  Plus,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Calendar,
-  PiggyBank,
-  Wallet,
-  Handshake,
-} from "lucide-react";
+import { ArrowDownLeft, Check, FolderKanban, Handshake } from "lucide-react";
 import { neonRequest } from "@/lib/neon/client";
 import { useRole } from "@/components/RoleProvider";
 import { formatBaht } from "@/lib/money";
-import {
-  Avatar,
-  Card,
-  CardHeader,
-  EmptyState,
-  ErrorState,
-  ListRow,
-  MetricTile,
-  PageLoader,
-  ProfileRoleBadges,
-  StatusBadge,
-  StatusStamp,
-} from "@/components/ui";
-import { TaskCountdown } from "@/components/TaskCountdown";
-import { PageHeader, PageShell, QuickActionGrid } from "@/components/mobile-ui";
+import { Avatar, Card, CardHeader, EmptyState, ErrorState, StatusStamp } from "@/components/ui";
+import { PageHeader, PageShell } from "@/components/mobile-ui";
+import { ListSkeleton } from "@/components/Skeleton";
+import { StageBar, StageLabel, countStages } from "@/components/StageRing";
 import { WorkspaceBrief } from "@/components/workspace/WorkspaceBrief";
 import { PressFeatureCard } from "@/components/PressFeatureCard";
-import { SALES_STAGE_LABELS, TEAM } from "@/lib/constants";
+import { SALES_STAGE_LABELS } from "@/lib/constants";
 import { CLIENT_STATUS_LABELS } from "@/lib/constants";
 import {
   accountingTransactionToEntry,
@@ -46,6 +24,24 @@ import type { AccountingTransaction } from "@/lib/extras-types";
 import type { Task, Client, Profile, SalesStage } from "@/lib/types";
 import { format } from "date-fns";
 import { th } from "date-fns/locale";
+import { shortDay } from "@/lib/thai-date";
+
+const SHEET = "max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!";
+
+function More({ href, children }: { href: string; children: React.ReactNode }) {
+  return <Link href={href} className="-mr-2 inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-sm font-medium text-accent hover:underline lg:min-h-8">{children}</Link>;
+}
+
+function Row({ href, title, note, children }: { href: string; title: string; note: string; children: React.ReactNode }) {
+  return (
+    <li>
+      <Link href={href} className="group flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-card-hover">
+        <span className="min-w-0 flex-1"><span className="block truncate font-medium group-hover:text-accent">{title}</span><span className="block truncate text-sm text-muted">{note}</span></span>
+        <span className="shrink-0">{children}</span>
+      </Link>
+    </li>
+  );
+}
 
 export default function DashboardPage() {
   const { canViewFinance } = useRole();
@@ -147,8 +143,7 @@ export default function DashboardPage() {
   const monthLabel = format(new Date(), "MMMM yyyy", { locale: th });
 
   const taskStatusMetrics = [
-    { status: "pending" as const, value: pending.length },
-    { status: "waiting" as const, value: waiting.length },
+    { status: "pending" as const, value: pending.length + waiting.length },
     { status: "in_progress" as const, value: inProgress.length },
     { status: "review" as const, value: tasks.filter((t) => t.status === "review").length },
     { status: "done" as const, value: tasks.filter((t) => t.status === "done").length },
@@ -156,20 +151,12 @@ export default function DashboardPage() {
 
   const openDeals = deals.filter((d) => d.stage !== "won" && d.stage !== "lost");
 
-  if (loading) {
-    return <PageLoader label="กำลังเตรียมโต๊ะงาน..." />;
-  }
-
+  if (loading) return <PageShell><PageHeader title="ภาพรวม" /><Card className="p-4"><ListSkeleton rows={8} label="กำลังโหลดภาพรวม" /></Card></PageShell>;
   if (error) {
     return (
       <PageShell>
-        <ErrorState
-          description={error}
-          onRetry={() => {
-            setLoading(true);
-            void loadData();
-          }}
-        />
+        <PageHeader title="ภาพรวม" />
+        <ErrorState title="โหลดภาพรวมไม่สำเร็จ" description={error} onRetry={() => { setLoading(true); void loadData(); }} />
       </PageShell>
     );
   }
@@ -177,306 +164,93 @@ export default function DashboardPage() {
   return (
     <PageShell>
       <PageHeader
-        title={`สวัสดี ทีม ${TEAM.shortName}`}
-        description={
-          canViewFinance
-            ? "ภาพรวมงาน ลูกค้า การขาย และการเงิน พร้อมรายการที่ต้องลงมือทำต่อ"
-            : "ภาพรวมงาน ลูกค้า และการขาย พร้อมรายการที่ต้องลงมือทำต่อ"
-        }
-      />
-
-      <QuickActionGrid
-        actions={[
-          {
-            href: "/today",
-            label: "วันนี้",
-            icon: <Calendar size={26} className="text-accent" />,
-            className: "border-border bg-card hover:bg-card-hover",
-          },
-          {
-            href: "/tasks",
-            label: "ดูงาน",
-            icon: <CheckSquare size={26} className="text-accent" />,
-            className: "border-border bg-card hover:bg-card-hover",
-          },
-          {
-            href: "/sales",
-            label: "แผนกขาย",
-            icon: <Handshake size={26} className="text-accent" />,
-            className: "border-border bg-card hover:bg-card-hover",
-          },
-          ...(canViewFinance
-            ? [
-                {
-                  href: "/finance?income=1",
-                  label: "รับเงิน",
-                  icon: <ArrowDownLeft size={26} className="text-accent" />,
-                  className: "border-border bg-card hover:bg-card-hover",
-                },
-              ]
-            : []),
-          {
-            href: "/clients",
-            label: "ลูกค้า",
-            icon: <Users size={26} className="text-muted" />,
-            className: "border-border bg-card hover:bg-card-hover",
-          },
+        title="ภาพรวม"
+        description={`${openTasks.length} งานค้าง · ${activeClients.length} โปรเจกต์ที่กำลังทำ`}
+        more={[
+          { label: "แผนกขาย", icon: <Handshake size={17} />, href: "/sales" },
+          ...(canViewFinance ? [{ label: "รับเงิน", icon: <ArrowDownLeft size={17} />, href: "/finance?income=1" }] : []),
         ]}
       />
 
-      <Card>
-        <CardHeader
-          title="สถานะงานทั้งหมด"
-          description={`${openTasks.length} งานที่ยังต้องทำ · ${activeClients.length} ลูกค้าที่กำลังดูแล`}
-          icon={<CheckSquare size={18} className="text-accent" />}
-          action={
-            <Link href="/tasks" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
-              ดูงาน <ArrowRight size={14} />
-            </Link>
-          }
-        />
-        <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-5">
-          {taskStatusMetrics.map(({ status, value }) => (
-            <Link
-              key={status}
-              href={`/tasks?status=${status}`}
-              className="rounded-2xl transition-transform active:scale-[0.98]"
-            >
-              <MetricTile
-                label=""
-                value={value}
-                icon={<StatusBadge status={status} />}
-              />
-            </Link>
-          ))}
+      <Card className={`overflow-clip max-lg:-mt-4 max-lg:border-t-0! ${SHEET}`}>
+        <CardHeader title="สถานะงานทั้งหมด" action={<More href="/tasks">ดูงาน</More>} />
+        <div className="p-4">
+          <StageBar counts={countStages(tasks)} />
+          <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
+            {taskStatusMetrics.toReversed().map(({ status, value }) => (
+              <li key={status}><Link href={`/tasks?status=${status}`} className="inline-flex min-h-11 items-center gap-2 text-sm hover:text-accent lg:min-h-9"><StageLabel status={status} /><span className="font-semibold tabular-nums">{value}</span></Link></li>
+            ))}
+          </ul>
         </div>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.65fr)]">
-        <Card>
-          <CardHeader
-            title="งานที่ต้องทำ"
-            description="เรียงจากงานที่เพิ่มล่าสุด"
-            icon={<CheckSquare size={18} className="text-accent" />}
-            action={
-              <Link href="/tasks" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
-                ดูทั้งหมด <ArrowRight size={14} />
-              </Link>
-            }
-          />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2 lg:gap-6 2xl:grid-cols-3">
+        <Card className={`overflow-clip ${SHEET}`}>
+          <CardHeader title="งานที่ต้องทำ" description="เพิ่มล่าสุดอยู่บน" action={<More href="/tasks">ดูทั้งหมด</More>} />
           {openTasks.length > 0 ? (
-            <div className="divide-y divide-border">
+            <ul className="divide-y divide-border">
               {openTasks.slice(0, 5).map((task) => (
-                <Link key={task.id} href="/tasks" className="block hover:bg-card-hover">
-                  <ListRow
-                    title={<span className="block truncate text-base">{task.title}</span>}
-                    description={
-                      <div className="space-y-1.5">
-                        <p>{task.client?.name ?? "ไม่ระบุลูกค้า"}</p>
-                        <TaskCountdown
-                          startDate={task.start_date}
-                          dueDate={task.due_date}
-                          status={task.status}
-                          size="sm"
-                        />
-                      </div>
-                    }
-                    trailing={<StatusBadge status={task.status} />}
-                  />
-                </Link>
+                <Row key={task.id} href={`/tasks?open=${task.id}`} title={task.title} note={[task.client?.name ?? "ไม่ระบุโปรเจกต์", task.due_date && `กำหนดส่ง ${shortDay(task.due_date.slice(0, 10))}`].filter(Boolean).join(" · ")}><StageLabel status={task.status} className="text-sm" /></Row>
               ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon={<CheckSquare size={28} />}
-              title="ไม่มีงานค้าง"
-              description="งานทั้งหมดเสร็จเรียบร้อยแล้ว"
-              action={
-                <Link href="/tasks" className="inline-flex min-h-11 items-center gap-2 font-semibold text-accent">
-                  <Plus size={16} /> เพิ่มงานใหม่
-                </Link>
-              }
-            />
-          )}
+            </ul>
+          ) : <EmptyState icon={<Check size={26} />} title="ไม่มีงานค้าง" description="งานทั้งหมดเสร็จแล้ว" action={<More href="/tasks?create=1">สร้างงาน</More>} />}
         </Card>
 
-        <Card>
-          <CardHeader
-            title="งานขายที่ต้องตาม"
-            description={`${openDeals.length} ดีลที่ยังเปิดอยู่`}
-            icon={<Handshake size={18} className="text-accent" />}
-            action={
-              <Link href="/sales" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
-                ดูท่อขาย <ArrowRight size={14} />
-              </Link>
-            }
-          />
+        <Card className={`overflow-clip ${SHEET}`}>
+          <CardHeader title="งานขายที่ต้องตาม" description={`${openDeals.length} ดีลที่ยังเปิดอยู่`} action={<More href="/sales">ดูดีล</More>} />
           {openDeals.length > 0 ? (
-            <div className="divide-y divide-border">
-              {openDeals.slice(0, 4).map((deal) => (
-                <Link key={deal.id} href="/sales" className="block hover:bg-card-hover">
-                  <ListRow
-                    title={<span className="block truncate text-base">{deal.title}</span>}
-                    description={`${deal.client?.name ?? "ยังไม่ผูกลูกค้า"}${
-                      deal.next_follow_up ? ` · นัด ${deal.next_follow_up}` : ""
-                    }`}
-                    trailing={<StatusStamp label={SALES_STAGE_LABELS[deal.stage]} />}
-                  />
-                </Link>
+            <ul className="divide-y divide-border">
+              {openDeals.slice(0, 5).map((deal) => (
+                <Row key={deal.id} href="/sales" title={deal.title} note={`${deal.client?.name ?? "ยังไม่ผูกลูกค้า"}${deal.next_follow_up ? ` · นัด ${shortDay(deal.next_follow_up.slice(0, 10))}` : ""}`}><StatusStamp label={SALES_STAGE_LABELS[deal.stage]} /></Row>
               ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon={<Handshake size={28} />}
-              title="ยังไม่มีดีลที่กำลังคุย"
-              description="เพิ่มดีลใหม่เพื่อเริ่มติดตามโอกาสการขาย"
-              action={
-                <Link href="/sales" className="inline-flex min-h-11 items-center gap-2 font-semibold text-accent">
-                  <Plus size={16} /> เพิ่มดีล
-                </Link>
-              }
-            />
-          )}
-        </Card>
-      </div>
-
-      {canViewFinance && (
-        <Card>
-          <CardHeader
-            title={`บัญชี ${monthLabel}`}
-            description="สรุปกระแสเงินสดและยอดค้างรับของเดือนนี้"
-            icon={<Wallet size={18} className="text-accent" />}
-            action={
-              <Link href="/finance" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
-                ดูทั้งหมด <ArrowRight size={14} />
-              </Link>
-            }
-          />
-          <div className="grid gap-5 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.75fr)]">
-            <div className="grid grid-cols-2 gap-3">
-              <MetricTile label="เงินเข้า" value={money(financeSummary.income)} icon={<ArrowDownLeft size={18} />} />
-              <MetricTile label="เงินออก" value={money(financeSummary.expense)} icon={<ArrowUpRight size={18} />} />
-              <MetricTile label="กองกลาง" value={money(financeSummary.fund)} icon={<PiggyBank size={18} />} />
-              <MetricTile label="ค้างรับ" value={money(outstanding)} />
-            </div>
-            <div>
-              <p className="mb-2 text-base font-semibold">รายจ่ายล่าสุด</p>
-              {recentExpenses.length > 0 ? (
-                <div className="divide-y divide-border">
-                  {recentExpenses.map((t) => {
-                    const entry = accountingTransactionToEntry(t);
-                    return (
-                      <Link key={t.id} href="/finance" className="block hover:bg-card-hover">
-                        <ListRow
-                          className="px-0"
-                          title={<span className="block truncate text-base">{entry.title}</span>}
-                          description={entry.subtitle}
-                          trailing={<span className="font-semibold tabular-nums text-(--status-red-fg)">-{money(entry.amount)}</span>}
-                        />
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="py-6 text-center text-base text-muted">ยังไม่มีรายจ่ายเดือนนี้</p>
-              )}
-            </div>
-          </div>
-        </Card>
-      )}
-
-      <div className="grid lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader
-            title="ทีมงาน"
-            icon={<Users size={18} className="text-accent" />}
-            action={
-              <Link href="/team" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
-                ดูทั้งหมด <ArrowRight size={14} />
-              </Link>
-            }
-          />
-          <div className="divide-y divide-border">
-            {(profiles.length > 0
-              ? profiles
-              : TEAM.members.map((m, i) => ({
-                  id: String(i),
-                  username: m.username,
-                  display_name: m.displayName,
-                  role: m.role,
-                  display_roles: null,
-                  avatar_url: null,
-                  created_at: "",
-                }))
-            ).map((member) => {
-              const memberTasks = tasks.filter(
-                (t) => t.assigned_to === member.id && t.status !== "done"
-              );
-              return (
-                <ListRow
-                  key={member.id}
-                  leading={<Avatar name={member.display_name} src={member.avatar_url} size="sm" />}
-                  title={
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-base">{member.display_name}</span>
-                      <ProfileRoleBadges profile={member} size="xs" />
-                    </div>
-                  }
-                  description={`${memberTasks.length} งานค้าง`}
-                />
-              );
-            })}
-          </div>
+            </ul>
+          ) : <EmptyState icon={<Handshake size={26} />} title="ยังไม่มีดีลที่กำลังคุย" description="เพิ่มดีลเพื่อเริ่มติดตามงานขาย" action={<More href="/sales">เพิ่มดีล</More>} />}
         </Card>
 
-        <Card>
-          <CardHeader
-            title="ลูกค้าล่าสุด"
-            action={
-              <Link href="/clients" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent">
-                ดูทั้งหมด <ArrowRight size={14} />
-              </Link>
-            }
-          />
+        {canViewFinance && (
+          <Card className={`overflow-clip ${SHEET}`}>
+            <CardHeader title={`การเงิน ${monthLabel}`} action={<More href="/finance">ดูการเงิน</More>} />
+            <dl className="divide-y divide-border">
+              {[["ค้างรับทั้งหมด", outstanding], ["เงินเข้าเดือนนี้", financeSummary.income], ["เงินออกเดือนนี้", financeSummary.expense], ["เข้ากองกลาง", financeSummary.fund]].map(([label, value], index) => (
+                <div key={label} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2"><dt className={index ? "text-muted" : "font-medium"}>{label}</dt><dd className={`tabular-nums ${index ? "" : "text-xl font-semibold"}`}>{money(Number(value))}</dd></div>
+              ))}
+            </dl>
+            <h3 className="border-y border-border bg-surface-soft px-4 py-1.5 text-sm font-medium text-muted">รายจ่ายล่าสุด</h3>
+            {recentExpenses.length > 0 ? (
+              <ul className="divide-y divide-border">
+                {recentExpenses.map((transaction) => {
+                  const entry = accountingTransactionToEntry(transaction);
+                  return <Row key={transaction.id} href="/finance?tab=ledger" title={entry.title} note={entry.subtitle}><span className="tabular-nums">{money(entry.amount)}</span></Row>;
+                })}
+              </ul>
+            ) : <p className="px-4 py-6 text-center text-sm text-muted">ยังไม่มีรายจ่ายเดือนนี้</p>}
+          </Card>
+        )}
+
+        <Card className={`overflow-clip ${SHEET}`}>
+          <CardHeader title="ทีมงาน" action={<More href="/team">ดูทั้งหมด</More>} />
+          <ul className="divide-y divide-border">
+            {profiles.map((member) => (
+              <li key={member.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
+                <Avatar name={member.display_name} src={member.avatar_url} size="sm" />
+                <span className="min-w-0 flex-1 truncate font-medium">{member.display_name}</span>
+                <span className="text-sm tabular-nums text-muted">{tasks.filter((task) => task.assigned_to === member.id && task.status !== "done").length} งานค้าง</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card className={`overflow-clip ${SHEET}`}>
+          <CardHeader title="โปรเจกต์ล่าสุด" action={<More href="/clients">ดูทั้งหมด</More>} />
           {clients.length > 0 ? (
-            <div className="divide-y divide-border">
-              {clients.slice(0, 4).map((c) => (
-                <Link key={c.id} href="/clients" className="block hover:bg-card-hover">
-                  <ListRow
-                    title={<span className="block truncate text-base">{c.name}</span>}
-                    description={c.contact_name}
-                    trailing={<StatusStamp label={CLIENT_STATUS_LABELS[c.status]} />}
-                  />
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon={<Users size={28} />}
-              title="ยังไม่มีลูกค้า"
-              description="เพิ่มลูกค้าเพื่อเชื่อมงานและเอกสารเข้าด้วยกัน"
-              action={
-                <Link href="/clients" className="inline-flex min-h-11 items-center gap-2 font-semibold text-accent">
-                  <Plus size={16} /> เพิ่มลูกค้า
-                </Link>
-              }
-            />
-          )}
+            <ul className="divide-y divide-border">
+              {clients.slice(0, 5).map((client) => <Row key={client.id} href={`/clients/${client.id}`} title={client.name} note={client.contact_name ?? ""}><StatusStamp label={CLIENT_STATUS_LABELS[client.status]} /></Row>)}
+            </ul>
+          ) : <EmptyState icon={<FolderKanban size={26} />} title="ยังไม่มีโปรเจกต์" description="เพิ่มโปรเจกต์เพื่อผูกงานและเอกสารเข้าด้วยกัน" action={<More href="/clients?create=1">เพิ่มโปรเจกต์</More>} />}
         </Card>
       </div>
 
-      <Card interactive>
-        <Link href="/schedule" className="block">
-          <ListRow
-            leading={<Calendar size={22} className="text-accent" />}
-            title={<span className="text-base">ตารางงาน</span>}
-            description="ดูปฏิทิน วันเริ่ม และกำหนดส่ง"
-            trailing={<ArrowRight size={18} className="text-muted" />}
-          />
-        </Link>
-      </Card>
       <WorkspaceBrief />
-
       <PressFeatureCard />
     </PageShell>
   );

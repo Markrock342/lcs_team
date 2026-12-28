@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Plus, Play, Trash2, Pencil } from "lucide-react";
 import { neonRequest } from "@/lib/neon/client";
-import { FilterTabs, PageHeader, PageShell } from "@/components/mobile-ui";
+import { ListSkeleton } from "@/components/Skeleton";
+import { PageHeader, PageShell, SegmentedTabs } from "@/components/mobile-ui";
 import {
   Button,
   Card,
@@ -13,7 +14,6 @@ import {
   Input,
   ListRow,
   Modal,
-  PageLoader,
   Select,
   StatusStamp,
   Textarea,
@@ -137,8 +137,8 @@ export default function TemplatesPage() {
   async function deleteTemplate(id: string) {
     const ok = await confirm({
       title: "ลบเทมเพลต",
-      message: "ลบเทมเพลตนี้หรือไม่?",
-      confirmLabel: "ลบ",
+      message: "ลบแล้วกู้คืนไม่ได้ งานที่สร้างจากเทมเพลตนี้ยังอยู่",
+      confirmLabel: "ลบเทมเพลต",
       danger: true,
     });
     if (!ok) return;
@@ -199,7 +199,7 @@ export default function TemplatesPage() {
   const canDocument = hasPermission(currentRole, "manage_invoices");
 
   if (loading)
-    return <PageLoader label="กำลังโหลดเทมเพลต..." />;
+    return <PageShell><PageHeader title="เทมเพลต" /><Card className="p-4"><ListSkeleton rows={8} label="กำลังโหลดเทมเพลต" /></Card></PageShell>;
 
   if (error) {
     return (
@@ -219,29 +219,17 @@ export default function TemplatesPage() {
     <PageShell>
       <PageHeader
         title="เทมเพลต"
-        description="ชุดงานมาตรฐาน ใบเสนอราคา และสัญญาทีม — กดใช้แล้วกรอกชื่อลูกค้าได้เลย"
+        tabs={canDocument ? <SegmentedTabs label="ชนิดเทมเพลต" active={tab} onChange={setTab} tabs={[{ key: "tasks", label: "งาน", count: templates.length }, { key: "quotation", label: "ใบเสนอราคา" }, { key: "agreement", label: "สัญญา" }]} /> : undefined}
         primary={canManage && tab === "tasks" && { label: "สร้างเทมเพลต", icon: <Plus size={20} />, onClick: openCreate }}
-      />
-
-      <FilterTabs
-        active={tab}
-        onChange={(key) => setTab(key as typeof tab)}
-        tabs={[
-          { key: "tasks", label: "งาน", count: templates.length },
-          ...(canDocument ? [
-            { key: "quotation", label: "ใบเสนอราคา", count: 1 },
-            { key: "agreement", label: "สัญญา", count: 1 },
-          ] : []),
-        ]}
       />
 
       {tab === "quotation" && <DocumentKitList kind="quotation" clients={clients} />}
       {tab === "agreement" && <DocumentKitList kind="agreement" clients={clients} />}
 
       {tab === "tasks" && (templates.length > 0 ? (
-        <div className="space-y-6">
+        <div className="grid items-start gap-4 lg:gap-6 xl:grid-cols-2 min-[112rem]:grid-cols-3">
         {templates.map((tpl) => (
-          <Card key={tpl.id}>
+          <Card key={tpl.id} className="overflow-clip max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!">
             <CardHeader
               title={tpl.name}
               description={tpl.description ?? `${tpl.items?.length ?? 0} งานย่อย`}
@@ -252,7 +240,7 @@ export default function TemplatesPage() {
                   <ListRow
                     key={item.id}
                     leading={
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-soft text-xs font-semibold tabular-nums">
+                      <span className="w-6 text-right text-sm tabular-nums text-muted">
                         {i + 1}
                       </span>
                     }
@@ -263,7 +251,6 @@ export default function TemplatesPage() {
                         {item.suggested_role && (
                           <StatusStamp
                             label={`บทบาท ${ROLE_LABELS[item.suggested_role as TeamRole]}`}
-                            tone="violet"
                           />
                         )}
                         <StatusStamp label={`${item.duration_days} วัน`} />
@@ -324,7 +311,7 @@ export default function TemplatesPage() {
       <Modal
         open={!!useModal}
         onClose={() => setUseModal(null)}
-        title={`ใช้เทมเพลต: ${useModal?.name}`}
+        title={`ใช้เทมเพลต ${useModal?.name ?? ""}`}
       >
         <form onSubmit={applyTemplate} className="space-y-4">
           <Select label="ลูกค้า *" value={clientId} onChange={(e) => setClientId(e.target.value)} required>
@@ -335,7 +322,7 @@ export default function TemplatesPage() {
               </option>
             ))}
           </Select>
-          <p className="text-xs text-muted">
+          <p className="text-sm text-muted">
             จะสร้างงานใหญ่ 1 + งานย่อย {useModal?.items?.length ?? 0} รายการ
           </p>
           <Button type="submit" loading={applying} className="w-full">
@@ -356,7 +343,7 @@ export default function TemplatesPage() {
           <div className="space-y-2">
             <p className="text-sm font-medium">รายการงานย่อย</p>
             {formItems.map((item, idx) => (
-              <div key={idx} className="space-y-2 bg-surface-soft p-3">
+              <div key={idx} className="space-y-2 border-t border-border pt-3 first-of-type:border-t-0">
                 <Input
                   label="ชื่องาน"
                   value={item.title}

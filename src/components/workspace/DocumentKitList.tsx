@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Play, Printer } from "lucide-react";
+import { Play, Printer } from "lucide-react";
 import { neonRequest } from "@/lib/neon/client";
 import {
   Button,
@@ -41,7 +41,7 @@ function kitItems(kit: DocumentKit) {
     title: `${section.no}. ${section.title}`,
     description: section.body.slice(0, 90),
     stamp: "ข้อตกลง",
-    tone: "violet" as const,
+    tone: "slate" as const,
   }));
 }
 
@@ -109,22 +109,21 @@ export function DocumentKitList({
 
   return (
     <>
-      <div className="space-y-6">
+      <div className="space-y-4 lg:space-y-6">
         {kits.map((kit) => {
           const items = kitItems(kit);
           return (
-            <Card key={kit.id}>
+            <Card key={kit.id} className="overflow-clip max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!">
               <CardHeader
                 title={kit.name}
                 description={kit.description}
-                icon={<FileText size={18} className="text-accent" />}
               />
               <div className="divide-y divide-border">
                 {items.map((item) => (
                   <ListRow
                     key={item.id}
                     leading={
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-soft text-xs font-semibold tabular-nums">
+                      <span className="min-w-6 text-right text-sm tabular-nums text-muted">
                         {item.id}
                       </span>
                     }

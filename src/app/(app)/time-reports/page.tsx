@@ -1,205 +1,67 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { neonRequest } from "@/lib/neon/client";
-import { PageHeader, PageShell } from "@/components/mobile-ui";
-import {
-  Avatar,
-  Card,
-  CardHeader,
-  EmptyState,
-  ErrorState,
-  ListRow,
-  MetricTile,
-  PageLoader,
-} from "@/components/ui";
-import {
-  aggregateByClient,
-  aggregateByUser,
-  filterEntriesByPeriod,
-  formatMinutes,
-} from "@/lib/time-reports";
+import { useState } from "react";
+import { Clock3, Download } from "lucide-react";
+import { PageHeader, PageShell, SegmentedTabs } from "@/components/mobile-ui";
+import { ListSkeleton } from "@/components/Skeleton";
+import { Avatar, Card, CardHeader, EmptyState, ErrorState } from "@/components/ui";
 import { exportToCSV } from "@/lib/activity";
+import { useData } from "@/lib/data/use-data";
 import type { TimeEntry } from "@/lib/extras-types";
+import { aggregateByClient, aggregateByUser, filterEntriesByPeriod, formatMinutes, sumTimeEntries } from "@/lib/time-reports";
 import type { Profile, Task } from "@/lib/types";
-import { Clock3, Download, Users } from "lucide-react";
+
+const PERIODS = [{ key: "month", label: "เดือนนี้" }, { key: "year", label: "ปีนี้" }, { key: "all", label: "ทั้งหมด" }] as const;
+
+function Bars({ title, rows }: { title: string; rows: { id: string; name: string; minutes: number; avatar?: boolean }[] }) {
+  const top = Math.max(1, ...rows.map((row) => row.minutes));
+  return (
+    <Card className="overflow-clip max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!">
+      <CardHeader title={title} />
+      <ul className="divide-y divide-border">
+        {rows.map((row) => (
+          <li key={row.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
+            {row.avatar && <Avatar name={row.name} size="sm" />}
+            <div className="min-w-0 flex-1">
+              <p className="flex justify-between gap-3"><span className="truncate font-medium">{row.name}</span><span className="shrink-0 tabular-nums">{formatMinutes(row.minutes)}</span></p>
+              <span aria-hidden className="mt-1 block h-2 rounded-r bg-surface-raised"><span className="block h-full rounded-r bg-accent" style={{ width: `${(row.minutes / top) * 100}%` }} /></span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
 
 export default function TimeReportsPage() {
-  const [entries, setEntries] = useState<TimeEntry[]>([]);
-  const [tasks, setTasks] = useState<
-    Array<{ id: string; client_id: string | null; title: string; client?: { name: string } | null }>
-  >([]);
-  const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [period, setPeriod] = useState("month");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    void load();
-  }, []);
-
-  async function load() {
-    setError(null);
-    const [entryData, taskData, profileData] = await Promise.all([
-      neonRequest<{ entries: TimeEntry[] }>("/api/neon/time-entries", { cache: "no-store" }),
-      neonRequest<{ tasks: Task[] }>("/api/neon/tasks", { cache: "no-store" }),
-      neonRequest<{ profiles: Profile[] }>("/api/neon/profiles", { cache: "no-store" }),
-    ]);
-    setEntries(entryData.entries);
-    setTasks(
-      (taskData.tasks ?? []).map((row) => {
-        return {
-          id: row.id,
-          client_id: row.client_id,
-          title: row.title,
-          client: row.client ? { name: row.client.name } : null,
-        };
-      })
-    );
-    setProfiles(profileData.profiles);
-    setLoading(false);
-  }
-
-  const filtered = filterEntriesByPeriod(entries, period);
-  const byUser = aggregateByUser(filtered, profiles);
-  const byClient = aggregateByClient(filtered, tasks);
-  const totalMinutes = filtered.reduce((s, e) => s + (e.duration_minutes ?? 0), 0);
-
-  function exportCsv() {
-    exportToCSV(
-      "time-report.csv",
-      ["สมาชิก", "นาที", "ชั่วโมง"],
-      byUser.map((r) => [
-        r.userName,
-        String(r.totalMinutes),
-        (r.totalMinutes / 60).toFixed(1),
-      ])
-    );
-  }
-
-  if (loading) {
-    return <PageLoader label="กำลังสรุปเวลาทำงาน..." />;
-  }
-
-  if (error) {
-    return (
-      <PageShell>
-        <ErrorState
-          description={error}
-          onRetry={() => {
-            setLoading(true);
-            void load();
-          }}
-        />
-      </PageShell>
-    );
-  }
+  const times = useData<{ entries: TimeEntry[] }>("/api/neon/time-entries");
+  const work = useData<{ tasks: Task[] }>("/api/neon/tasks");
+  const team = useData<{ profiles: Profile[] }>("/api/neon/profiles");
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]["key"]>("month");
+  const all = [times, work, team];
+  const failed = all.find((item) => item.error && !item.data);
+  const entries = filterEntriesByPeriod(times.data?.entries ?? [], period);
+  const byUser = aggregateByUser(entries, team.data?.profiles ?? []);
+  const byClient = aggregateByClient(entries, (work.data?.tasks ?? []).map((task) => ({ id: task.id, client_id: task.client_id, title: task.title, client: task.client ? { name: task.client.name } : null })));
+  const exportCsv = () => exportToCSV("time-report.csv", ["สมาชิก", "นาที", "ชั่วโมง"], byUser.map((row) => [row.userName, String(row.totalMinutes), (row.totalMinutes / 60).toFixed(1)]));
 
   return (
     <PageShell>
       <PageHeader
-        title="รายงานเวลาทำงาน"
-        description="สรุปเวลาที่บันทึก แยกตามสมาชิกและลูกค้า"
+        title="รายงานเวลา"
+        description={times.data ? `รวม ${formatMinutes(sumTimeEntries(entries))} จาก ${entries.length} รายการ` : undefined}
+        tabs={<SegmentedTabs label="ช่วงเวลา" active={period} onChange={setPeriod} tabs={[...PERIODS]} />}
+        more={byUser.length ? [{ label: "ส่งออก CSV", icon: <Download size={17} />, onClick: exportCsv }] : []}
       />
-
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-sm text-muted">
-          <span>ช่วงเวลา</span>
-          <select
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-            className="min-h-11 rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground"
-          >
-            <option value="month">เดือนนี้</option>
-            <option value="year">ปีนี้</option>
-            <option value="all">ทั้งหมด</option>
-          </select>
-        </label>
-        <button
-          type="button"
-          onClick={exportCsv}
-          className="flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-card-hover"
-        >
-          <Download size={16} /> ส่งออก CSV
-        </button>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <MetricTile
-          label="เวลารวม"
-          value={formatMinutes(totalMinutes)}
-          icon={<Clock3 size={18} />}
-        />
-        <MetricTile
-          label="รายการเวลา"
-          value={filtered.length}
-          icon={<Clock3 size={18} />}
-        />
-        <MetricTile
-          label="สมาชิกที่มีรายการ"
-          value={byUser.length}
-          icon={<Users size={18} />}
-        />
-      </div>
-
-      <Card>
-        <CardHeader
-          title="แยกตามสมาชิก"
-          description={`${byUser.length} คนในช่วงที่เลือก`}
-          icon={<Users size={18} className="text-accent" />}
-        />
-        {byUser.length > 0 ? (
-          <div className="divide-y divide-border">
-          {byUser.map((row) => (
-            <ListRow
-              key={row.userId}
-              leading={<Avatar name={row.userName} size="sm" />}
-              title={row.userName}
-              description={`${row.entryCount} รายการ`}
-              trailing={
-                <span className="font-semibold tabular-nums">
-                  {formatMinutes(row.totalMinutes)}
-                </span>
-              }
-            />
-          ))}
-          </div>
-        ) : (
-          <EmptyState
-            icon={<Clock3 size={28} />}
-            title="ยังไม่มีเวลาของสมาชิก"
-            description="ไม่พบรายการเวลาที่เสร็จแล้วในช่วงนี้"
-          />
-        )}
-      </Card>
-
-      <Card>
-        <CardHeader
-          title="แยกตามลูกค้า"
-          description={`${byClient.length} ลูกค้าในช่วงที่เลือก`}
-        />
-        {byClient.length > 0 ? (
-          <div className="divide-y divide-border">
-          {byClient.map((row) => (
-            <ListRow
-              key={row.clientId}
-              title={row.clientName}
-              trailing={
-                <span className="font-semibold tabular-nums">
-                  {formatMinutes(row.totalMinutes)}
-                </span>
-              }
-            />
-          ))}
-          </div>
-        ) : (
-          <EmptyState
-            icon={<Users size={28} />}
-            title="ยังไม่มีเวลาของลูกค้า"
-            description="ไม่พบเวลาที่เชื่อมกับลูกค้าในช่วงนี้"
-          />
-        )}
-      </Card>
+      {failed ? <ErrorState title="โหลดรายงานไม่สำเร็จ" description={failed.error?.message} onRetry={() => all.forEach((item) => void item.reload())} />
+        : all.some((item) => item.loading) ? <Card className="p-4"><ListSkeleton rows={6} label="กำลังสรุปเวลาทำงาน" /></Card>
+          : !entries.length ? <EmptyState icon={<Clock3 size={26} />} title="ยังไม่มีเวลาที่บันทึกในช่วงนี้" description="ลองเลือกช่วงเวลาที่กว้างขึ้น" />
+            : (
+              <div className="grid items-start gap-4 max-lg:-mt-4 lg:grid-cols-2 lg:gap-6">
+                <Bars title="ตามสมาชิก" rows={byUser.map((row) => ({ id: row.userId, name: row.userName, minutes: row.totalMinutes, avatar: true }))} />
+                <Bars title="ตามโปรเจกต์" rows={byClient.map((row) => ({ id: row.clientId, name: row.clientName, minutes: row.totalMinutes }))} />
+              </div>
+            )}
     </PageShell>
   );
 }

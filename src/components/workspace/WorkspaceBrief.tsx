@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ClipboardList, Copy, CornerDownLeft } from "lucide-react";
+import { Copy } from "lucide-react";
 import { Button, StatusStamp } from "@/components/ui";
 import { useRole } from "@/components/RoleProvider";
 
@@ -159,15 +159,12 @@ export function WorkspaceBrief() {
   }
 
   return (
-    <section className="ticket-card">
+    <section className="ticket-card max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!">
       <header className="flex items-start justify-between gap-4 border-b border-border px-4 py-3.5">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-base font-semibold">
-            <ClipboardList size={18} className="text-accent" />
-            สรุปโต๊ะงาน
-          </h2>
+          <h2 className="font-semibold">ถามสรุปจากข้อมูลในระบบ</h2>
           <p className="mt-0.5 text-sm text-muted">
-            พิมพ์ถามได้เลย ใช้ข้อมูลจริงจากงาน ลูกค้า ขาย และการเงินในระบบ
+            ใช้ข้อมูลจากงาน โปรเจกต์ งานขาย และการเงินตามสิทธิ์ของคุณ
           </p>
         </div>
         <StatusStamp
@@ -192,7 +189,7 @@ export function WorkspaceBrief() {
         <label htmlFor="workspace-brief" className="sr-only">
           คำถามถึง Gemini
         </label>
-        <div className="rounded-2xl bg-surface-soft p-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+        <div className="focus-box rounded-lg border border-control bg-card p-3">
           <textarea
             id="workspace-brief"
             rows={3}
@@ -210,7 +207,6 @@ export function WorkspaceBrief() {
           />
           <div className="mt-2 flex items-center justify-between gap-3">
             <p className="text-sm text-muted max-sm:invisible">
-              <CornerDownLeft size={14} className="mr-1 inline align-[-2px]" />
               Enter เพื่อสรุป
             </p>
             <Button type="submit" loading={busy} className="min-w-24">
@@ -226,7 +222,7 @@ export function WorkspaceBrief() {
               type="button"
               disabled={busy}
               onClick={() => void run(chip.question)}
-              className="min-h-11 rounded-xl bg-background px-3.5 text-sm font-medium text-muted transition-colors hover:bg-card-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+              className="min-h-11 rounded-lg border border-control px-3 text-sm font-medium text-muted transition-colors hover:bg-card-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
             >
               {chip.label}
             </button>
