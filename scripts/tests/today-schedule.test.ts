@@ -84,3 +84,9 @@ test("API วันนี้รวมสิ่งที่ต้องติด�
   assert.deepEqual(items.map((item) => [item.kind, item.title, item.late, item.href]), [["chat", "ทั่วไป", false, "/chat?channel=c"], ["deal", "ดีล", true, "/sales?view=today"], ["invoice", "งวด 1", false, "/finance?receive=v"], ["notice", "แจ้ง", false, "/notifications"]]);
   assert.match(items[1].detail as string, /เลยนัด 2 วัน/);
 });
+
+test("งานของวันที่เลือก: ต้องส่งวันนั้นมาก่อน งานที่คร่อมวันนั้นแยกไว้", () => {
+  const rows = [make("due", { start_date: "2026-12-20", due_date: today }), make("one", { start_date: today }), make("across", { start_date: "2026-12-20", due_date: "2026-12-30" }), make("starts", { start_date: today, due_date: "2026-12-28" }), make("past", { start_date: "2026-12-01", due_date: "2026-12-26" }), make("next", { due_date: "2026-12-28" }), make("none")];
+  const { dueToday, running } = calendar.dayTasks(rows, today) as { dueToday: Row[]; running: Row[] };
+  assert.deepEqual([ids(dueToday), ids(running)], [["due", "one"], ["across", "starts"]]);
+});

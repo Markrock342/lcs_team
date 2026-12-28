@@ -28,7 +28,7 @@ const MY_COLUMNS = "@4xl:grid @4xl:grid-cols-[7.5rem_minmax(0,1.5fr)_minmax(0,1f
 /** แผ่นขาวของรายการงาน · head = มีหัวคอลัมน์เมื่อกว้างพอ */
 export function TaskSheet({ head = false, mine = false, className = "", children }: { head?: boolean; mine?: boolean; className?: string; children: React.ReactNode }) {
   return (
-    <div className={`@container overflow-clip rounded-xl border border-border bg-card ${className}`}>
+    <div className={`@container overflow-clip rounded-2xl border border-border bg-card ${className}`}>
       {head && (
         <div aria-hidden className={`hidden h-9 items-center border-b border-border px-4 text-xs text-muted ${mine ? MY_COLUMNS : COLUMNS}`}>
           <span>ขั้น</span><span>งาน</span><span>โปรเจกต์</span>{!mine && <span>ผู้รับผิดชอบ</span>}<span>กำหนดส่ง</span><span /><span />

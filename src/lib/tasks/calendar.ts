@@ -63,6 +63,13 @@ export function agenda(tasks: Task[], month: string): { day: string; tasks: Task
   return [...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, list]) => ({ day, tasks: list }));
 }
 
+/** งานของวันที่เลือก: ต้องส่งวันนั้น กับที่อยู่ระหว่างวันเริ่มถึงวันส่ง */
+export function dayTasks(tasks: Task[], day: string): { dueToday: Task[]; running: Task[] } {
+  const dueToday = tasks.filter((task) => (task.due_date ?? task.start_date) === day);
+  const running = tasks.filter((task) => { const range = taskRange(task); return range && !dueToday.includes(task) && range.start <= day && range.end >= day; });
+  return { dueToday, running };
+}
+
 export type Workload = { id: string | null; open: Task[]; late: number; week: number; review: number };
 
 /** ภาระงานรายคน คนที่มีงานเลยกำหนดอยู่บน งานที่ยังไม่มีคนทำแยกเป็นกลุ่ม id = null */

@@ -26,7 +26,7 @@ const VIEWS = ["list", "board"] as const;
 const DONE_PAGE = 40;
 const TOOL = "flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-lg text-muted active:bg-surface-raised lg:hidden";
 /** มือถือให้รายการชิดขอบจอ ได้พื้นที่ชื่องานเต็มที่ */
-const BLEED = "max-lg:-mx-4 max-lg:-mt-4 max-lg:rounded-none max-lg:border-x-0 max-lg:border-t-0";
+const BLEED = "max-lg:-mx-4 max-lg:-mt-4 max-lg:rounded-none! max-lg:border-x-0! max-lg:border-t-0!";
 
 export function TasksView() {
   const params = useSearchParams();

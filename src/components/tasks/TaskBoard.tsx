@@ -37,7 +37,7 @@ function BoardCard({ task, parentTitle, today, canEdit, mine, selected, onOpen, 
       // กดตรงไหนของการ์ดก็เปิด โดยไม่ให้ปุ่มคลุมทั้งใบ บางเบราว์เซอร์เริ่มลากจากปุ่มไม่ได้
       onClick={(event) => { if (!(event.target as Element).closest("button")) onOpen(task.id); }}
       data-open={selected || undefined}
-      className={`relative shrink-0 rounded-xl border border-border bg-card p-3 pb-2 transition-colors hover:border-control data-open:border-accent ${canEdit ? "lg:cursor-grab lg:active:cursor-grabbing" : "cursor-pointer"}`}
+      className={`relative shrink-0 rounded-lg border border-border bg-card p-3 pb-2 transition-colors hover:border-control data-open:border-accent ${canEdit ? "lg:cursor-grab lg:active:cursor-grabbing" : "cursor-pointer"}`}
     >
       <button type="button" onClick={() => onOpen(task.id)} className={`block min-h-11 w-full touch-manipulation text-left hover:text-accent lg:min-h-0 ${canEdit ? "pr-8" : ""}`}>
         <span className="line-clamp-2 font-medium leading-snug wrap-anywhere lg:text-sm">{task.title}</span>
@@ -134,7 +134,7 @@ export function TaskBoard({ tasks, titles, today, canEdit, mine, openId, onOpen,
                 const task = tasks.find((row) => row.id === event.dataTransfer.getData("taskId"));
                 if (canEdit && task) onMove(task, column.to);
               }}
-              className={`flex w-full shrink-0 snap-center flex-col transition-colors max-lg:px-4 lg:min-h-0 lg:w-auto lg:rounded-xl ${over === column.key ? "bg-accent-soft" : "lg:bg-surface-raised"}`}
+              className={`flex w-full shrink-0 snap-center flex-col transition-colors max-lg:px-4 lg:min-h-0 lg:w-auto lg:rounded-2xl ${over === column.key ? "bg-accent-soft" : "lg:bg-surface-raised"}`}
             >
               <h2 className="flex shrink-0 items-center gap-2 px-3 pb-1 pt-3 text-sm font-semibold max-lg:sr-only"><StageRing status={column.to} size={18} />{column.label}<span className="font-normal tabular-nums text-muted">{column.items.length}</span></h2>
               <div tabIndex={0} role="group" aria-label={`งาน${column.label}`} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain max-lg:pb-4 lg:p-2">

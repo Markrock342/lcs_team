@@ -290,7 +290,7 @@ function DockedPanel({ taskId, title, onClose, footer, children }: { taskId: str
     };
   }, []);
   return (
-    <aside ref={panelRef} data-task-panel tabIndex={-1} aria-label={title} className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col overflow-clip rounded-xl border border-border bg-card focus-visible:outline-none">
+    <aside ref={panelRef} data-task-panel tabIndex={-1} aria-label={title} className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col overflow-clip rounded-2xl border border-border bg-card focus-visible:outline-none">
       <div className="flex shrink-0 items-center justify-between border-b border-border gap-2 pl-5 pr-2">
         <h2 className="truncate text-sm text-muted">{title}</h2>
         <button type="button" onClick={onClose} aria-label="ปิด" className="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-card-hover hover:text-foreground"><X size={18} aria-hidden /></button>
