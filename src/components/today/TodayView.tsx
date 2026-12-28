@@ -118,7 +118,7 @@ export function TodayView() {
       <PageHeader
         title="วันนี้"
         description={`${LONG_DAY.format(new Date())}${profile ? ` · ${profile.display_name}` : ""}`}
-        action={api.canEdit ? <Button variant="secondary" onClick={() => setCreating(true)}><Plus size={18} /> สร้างงาน</Button> : undefined}
+        primary={api.canEdit && { label: "สร้างงาน", icon: <Plus size={20} />, onClick: () => setCreating(true) }}
       />
 
       {failed && <ErrorState title="โหลดข้อมูลบางส่วนไม่สำเร็จ" description={failed.message} onRetry={() => void failed.retry()} />}

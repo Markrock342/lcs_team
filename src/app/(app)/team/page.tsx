@@ -97,19 +97,11 @@ export default function TeamPage() {
   }
 
   return (
-    <PageShell width="medium">
+    <PageShell>
       <PageHeader
         title="สมาชิกทีม"
         description="ดูแผนก ป้ายหน้าที่ และว่าใครออนไลน์อยู่"
-        action={
-          canManage ? (
-            <Link href="/settings#team">
-              <Button variant="secondary">
-                <Shield size={16} /> จัดการสิทธิ์
-              </Button>
-            </Link>
-          ) : undefined
-        }
+        more={canManage ? [{ label: "จัดการสิทธิ์", icon: <Shield size={17} />, href: "/settings#team" }] : []}
       />
 
       {error && <ErrorState description={error} onRetry={() => { setLoading(true); void load(); }} />}

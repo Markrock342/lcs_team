@@ -11,7 +11,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   }, [error]);
 
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-20 text-center" role="alert">
+    <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-20 text-center" role="alert">
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-(--status-red-bg) text-(--status-red-fg)">
         <TriangleAlert size={26} aria-hidden />
       </span>

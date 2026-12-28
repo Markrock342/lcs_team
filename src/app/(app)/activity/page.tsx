@@ -57,7 +57,7 @@ export default function ActivityPage() {
 
   if (error) {
     return (
-      <PageShell width="medium">
+      <PageShell>
         <ErrorState
           description={error}
           onRetry={() => {
@@ -70,7 +70,7 @@ export default function ActivityPage() {
   }
 
   return (
-    <PageShell width="medium">
+    <PageShell>
       <PageHeader
         title="ประวัติกิจกรรม"
         description="รายการเปลี่ยนแปลงล่าสุดของทีม"

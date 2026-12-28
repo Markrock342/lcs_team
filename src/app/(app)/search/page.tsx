@@ -10,7 +10,7 @@ export default function SearchPage() {
   const [open, setOpen] = useState(true);
 
   return (
-    <PageShell width="medium">
+    <PageShell>
       <PageHeader
         title="ค้นหา"
         description="ค้นหางาน โปรเจกต์ ข้อความ และเอกสารจากที่เดียว"

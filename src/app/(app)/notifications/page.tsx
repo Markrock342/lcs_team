@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AtSign, Bell, CheckSquare, Handshake, MessageCircle, Receipt } from "lucide-react";
+import { CheckCheck, AtSign, Bell, CheckSquare, Handshake, MessageCircle, Receipt } from "lucide-react";
 import { useNotifications } from "@/components/NotificationProvider";
 import { PageHeader, PageShell } from "@/components/mobile-ui";
 import {
@@ -71,7 +71,7 @@ export default function NotificationsPage() {
 
   if (error && !items.length) {
     return (
-      <PageShell width="medium">
+      <PageShell>
         <ErrorState
           description={error}
           onRetry={() => void load()}
@@ -83,19 +83,13 @@ export default function NotificationsPage() {
   const unread = unreadCount;
 
   return (
-    <PageShell width="medium">
+    <PageShell>
       <PageHeader
         title="การแจ้งเตือน"
         description={
           unread > 0 ? `ยังไม่ได้อ่าน ${unread} รายการ` : "อ่านครบแล้ว"
         }
-        action={
-          unread > 0 ? (
-            <Button variant="secondary" onClick={() => void markAllRead().catch(() => {})}>
-              อ่านทั้งหมด
-            </Button>
-          ) : undefined
-        }
+        more={unread > 0 ? [{ label: "อ่านทั้งหมด", icon: <CheckCheck size={17} />, onClick: () => void markAllRead().catch(() => {}) }] : []}
       />
 
       {error && <p role="status" className="rounded-xl bg-(--status-amber-bg) p-3 text-sm text-(--status-amber-fg)">{error}</p>}

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, CheckSquare, LayoutGrid, List, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { Button, EmptyState, ErrorState } from "@/components/ui";
-import { PageHeader, PageShell, SegmentedTabs } from "@/components/mobile-ui";
+import { PageHeader, PageShell, SearchField, SegmentedTabs } from "@/components/mobile-ui";
 import { ListSkeleton } from "@/components/Skeleton";
 import { TASK_PRIORITY_LABELS } from "@/lib/constants";
 import { useStoredChoice } from "@/lib/stored-choice";
@@ -115,30 +115,30 @@ export function TasksView() {
   }
 
   return (
-    <PageShell width="wide">
-      <PageHeader title="งาน" action={api.canEdit ? <Button onClick={() => setCreating(true)}><Plus size={18} /> สร้างงาน</Button> : undefined} />
-
-      <div className="flex flex-wrap items-center gap-2.5">
-        <SegmentedTabs<Tab>
-          label="เลือกชุดงาน"
-          active={tab}
-          onChange={setTab}
-          tabs={[{ key: "mine", label: "ของฉัน", count: api.loading ? undefined : mine }, { key: "team", label: "ทั้งทีม" }, { key: "done", label: "เสร็จแล้ว" }]}
-        />
-        <label className="relative min-w-0 flex-1 basis-40">
-          <span className="sr-only">ค้นหางาน</span>
-          <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input type="search" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder="ค้นหางาน" className="min-h-11 w-full rounded-xl border border-border bg-card pl-9 pr-3 text-base" />
-        </label>
-        <Button type="button" variant="secondary" onClick={() => setFilterOpen(true)}>
-          <SlidersHorizontal size={16} aria-hidden /> ตัวกรอง{chips.length > 0 && ` (${chips.length})`}
-        </Button>
-        {tab !== "done" && (
-          <Button type="button" variant="secondary" onClick={() => setView(board ? "list" : "board")} aria-label={board ? "ดูแบบรายการ" : "ดูแบบกระดาน"}>
-            {board ? <List size={17} aria-hidden /> : <LayoutGrid size={17} aria-hidden />}<span className="max-sm:hidden">{board ? "รายการ" : "กระดาน"}</span>
+    <PageShell>
+      <PageHeader
+        title="งาน"
+        tabs={
+          <SegmentedTabs<Tab>
+            label="เลือกชุดงาน"
+            active={tab}
+            onChange={setTab}
+            tabs={[{ key: "mine", label: "ของฉัน", count: api.loading ? undefined : mine }, { key: "team", label: "ทั้งทีม" }, { key: "done", label: "เสร็จแล้ว" }]}
+          />
+        }
+        tools={<>
+          <SearchField label="ค้นหางาน" value={filters.query} onChange={(query) => setFilters({ ...filters, query })} />
+          <Button type="button" variant="secondary" onClick={() => setFilterOpen(true)}>
+            <SlidersHorizontal size={16} aria-hidden /> ตัวกรอง{chips.length > 0 && ` (${chips.length})`}
           </Button>
-        )}
-      </div>
+          {tab !== "done" && (
+            <Button type="button" variant="secondary" onClick={() => setView(board ? "list" : "board")} aria-label={board ? "ดูแบบรายการ" : "ดูแบบกระดาน"}>
+              {board ? <List size={17} aria-hidden /> : <LayoutGrid size={17} aria-hidden />}<span className="max-sm:hidden">{board ? "รายการ" : "กระดาน"}</span>
+            </Button>
+          )}
+        </>}
+        primary={api.canEdit && { label: "สร้างงาน", icon: <Plus size={20} />, onClick: () => setCreating(true) }}
+      />
 
       {chips.length > 0 && (
         <div className="flex flex-wrap gap-2">

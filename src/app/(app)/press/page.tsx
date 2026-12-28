@@ -23,7 +23,7 @@ export default function PressPage() {
   const article = MARKETIMES_LCS_ARTICLE;
 
   return (
-    <PageShell width="wide">
+    <PageShell>
       <Link
         href="/today"
         className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
@@ -57,9 +57,9 @@ export default function PressPage() {
 
           <div className="p-6 sm:p-8 lg:p-10">
             <p className="text-sm font-semibold text-accent">บทความแนะนำ</p>
-            <h1 className="mt-3 max-w-4xl text-2xl font-semibold leading-snug sm:text-3xl">
+            <h2 className="mt-3 max-w-4xl text-2xl font-semibold leading-snug sm:text-3xl">
               {article.title}
-            </h1>
+            </h2>
             <p className="mt-5 max-w-3xl text-base leading-8 text-muted sm:text-lg">
               {article.dek}
             </p>

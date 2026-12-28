@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { ArrowLeft, Bot, Check, Clipboard, Code2, ExternalLink, FileCode2, Search } from "lucide-react";
+import { FolderKanban, ArrowLeft, Bot, Check, Clipboard, Code2, ExternalLink, FileCode2, Search } from "lucide-react";
 import { EmptyState, ErrorState } from "@/components/ui";
 import { PageHeader, PageShell } from "@/components/mobile-ui";
 import { ListSkeleton, PageSkeleton } from "@/components/Skeleton";
@@ -87,23 +87,20 @@ export function RepoBrowser({ repo }: { repo: string }) {
     } else window.history.replaceState(null, "", url);
   }
 
-  const back = <Link href="/code" className="-my-1 inline-flex min-h-11 items-center gap-2 text-sm text-muted hover:text-accent"><ArrowLeft size={16} aria-hidden /> ความเคลื่อนไหวล่าสุด</Link>;
   if (loading) return <PageSkeleton />;
-  if (!data) return <PageShell width="wide">{back}<ErrorState title="เปิด repository ไม่สำเร็จ" description={error?.message} onRetry={() => void reload()} /></PageShell>;
+  if (!data) return <PageShell><PageHeader title={repo} back="/code" /><ErrorState title="เปิด repository ไม่สำเร็จ" description={error?.message} onRetry={() => void reload()} /></PageShell>;
 
   const last = data.commits[0];
   return (
-    <PageShell width="full">
-      {back}
+    <PageShell>
       <PageHeader
         title={data.project.clientName}
         description={last?.commit.author ? `แก้ล่าสุดโดย ${last.author?.login ?? last.commit.author.name} · ${timeAgo(last.commit.author.date)}` : data.repository.full_name}
-        action={(
-          <>
-            {data.project.clientId && <Link href={`/clients/${data.project.clientId}`} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-card px-4 text-sm hover:bg-card-hover">ดูโปรเจกต์</Link>}
-            <a href={data.repository.html_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm hover:bg-card-hover">เปิดบน GitHub <ExternalLink size={15} aria-hidden /></a>
-          </>
-        )}
+        back="/code"
+        more={[
+          ...(data.project.clientId ? [{ label: "ดูโปรเจกต์", icon: <FolderKanban size={17} />, href: `/clients/${data.project.clientId}` }] : []),
+          { label: "เปิดบน GitHub", icon: <ExternalLink size={17} />, href: data.repository.html_url },
+        ]}
       />
       <section className="code-workspace-grid ticket-card overflow-hidden lg:h-[calc(100dvh-14rem)] lg:min-h-96">
         <div className={`${path ? "max-lg:hidden" : ""} flex min-h-0 flex-col lg:border-r lg:border-border`}>

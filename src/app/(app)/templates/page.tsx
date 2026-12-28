@@ -203,7 +203,7 @@ export default function TemplatesPage() {
 
   if (error) {
     return (
-      <PageShell width="medium">
+      <PageShell>
         <ErrorState
           description={error}
           onRetry={() => {
@@ -216,17 +216,11 @@ export default function TemplatesPage() {
   }
 
   return (
-    <PageShell width="medium">
+    <PageShell>
       <PageHeader
         title="เทมเพลต"
         description="ชุดงานมาตรฐาน ใบเสนอราคา และสัญญาทีม — กดใช้แล้วกรอกชื่อลูกค้าได้เลย"
-        action={
-          canManage && tab === "tasks" ? (
-            <Button onClick={openCreate}>
-              <Plus size={18} /> สร้างเทมเพลต
-            </Button>
-          ) : undefined
-        }
+        primary={canManage && tab === "tasks" && { label: "สร้างเทมเพลต", icon: <Plus size={20} />, onClick: openCreate }}
       />
 
       <FilterTabs

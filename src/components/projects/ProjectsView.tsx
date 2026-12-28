@@ -83,8 +83,8 @@ export function ProjectsView() {
   }
 
   return (
-    <PageShell width="wide">
-      <PageHeader title="โปรเจกต์" action={canEdit ? <Button onClick={() => setCreating(true)}><Plus size={18} /> สร้างโปรเจกต์</Button> : undefined} />
+    <PageShell>
+      <PageHeader title="โปรเจกต์" primary={canEdit && { label: "สร้างโปรเจกต์", icon: <Plus size={20} />, onClick: () => setCreating(true) }} />
       <div className="flex flex-wrap items-center gap-2.5">
         <SegmentedTabs<ProjectTab>
           label="เลือกสถานะโปรเจกต์"

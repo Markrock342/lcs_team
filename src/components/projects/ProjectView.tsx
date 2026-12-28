@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, CheckSquare, ChevronRight, FolderKanban, Plus } from "lucide-react";
+import { CheckSquare, ChevronRight, FolderKanban, Plus } from "lucide-react";
 import { Button, ClientStatusBadge, EmptyState, ErrorState } from "@/components/ui";
 import { PageHeader, PageShell, SegmentedTabs } from "@/components/mobile-ui";
 import { ListSkeleton, PageSkeleton } from "@/components/Skeleton";
@@ -69,13 +68,12 @@ export function ProjectView({ id }: { id: string }) {
   const [tab, setTab] = useState<Tab>(asked && TABS.includes(asked) ? asked : "work");
   const { data } = project;
 
-  const back = <Link href="/clients" className="-my-1 inline-flex min-h-11 items-center gap-2 text-sm text-muted hover:text-accent"><ArrowLeft size={16} aria-hidden /> โปรเจกต์ทั้งหมด</Link>;
   if (project.loading) return <PageSkeleton />;
   if (!data) {
     const missing = project.error instanceof NeonRequestError && project.error.status === 404;
     return (
-      <PageShell width="medium">
-        {back}
+      <PageShell>
+        <PageHeader title="โปรเจกต์" back="/clients" />
         {missing
           ? <EmptyState icon={<FolderKanban size={26} />} title="ไม่พบโปรเจกต์นี้" description="อาจถูกลบไปแล้ว หรือลิงก์ไม่ครบ" />
           : <ErrorState title="โหลดโปรเจกต์ไม่สำเร็จ" description={project.error?.message} onRetry={() => void project.reload()} />}
@@ -94,12 +92,13 @@ export function ProjectView({ id }: { id: string }) {
   }
 
   return (
-    <PageShell width="medium">
-      {back}
+    <PageShell>
       <PageHeader
         title={client.name}
         description={client.company && client.company !== client.name ? client.company : undefined}
-        action={tasks.canEdit ? <Button onClick={() => setCreating(true)} disabled={tasks.loading}><Plus size={18} /> เพิ่มงาน</Button> : undefined}
+        back="/clients"
+        tabs={<SegmentedTabs<Tab> label="ส่วนของโปรเจกต์" active={tab} onChange={switchTab} tabs={[{ key: "work", label: "งาน" }, { key: "files", label: "ไฟล์และลิงก์" }, { key: "portal", label: "ลูกค้า" }, { key: "info", label: "ข้อมูล" }]} />}
+        primary={tasks.canEdit && { label: "เพิ่มงาน", icon: <Plus size={20} />, onClick: () => setCreating(true), disabled: tasks.loading }}
       />
       <div className="ticket-card flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
         <div className="min-w-48 flex-1 space-y-1.5">
@@ -119,12 +118,6 @@ export function ProjectView({ id }: { id: string }) {
         ) : <ClientStatusBadge status={client.status} />}
       </div>
 
-      <SegmentedTabs<Tab>
-        label="ส่วนของโปรเจกต์"
-        active={tab}
-        onChange={switchTab}
-        tabs={[{ key: "work", label: "งาน" }, { key: "files", label: "ไฟล์และลิงก์" }, { key: "portal", label: "ลูกค้า" }, { key: "info", label: "ข้อมูล" }]}
-      />
       {tab === "work" && <ProjectWork id={id} api={tasks} onOpen={panel.open} onCreate={() => setCreating(true)} />}
       {tab === "files" && <ProjectFiles data={data} api={project} />}
       {tab === "portal" && <ProjectPortal data={data} api={project} onOpenTask={panel.open} />}

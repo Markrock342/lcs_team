@@ -83,7 +83,7 @@ export default function TimeReportsPage() {
 
   if (error) {
     return (
-      <PageShell width="medium">
+      <PageShell>
         <ErrorState
           description={error}
           onRetry={() => {
@@ -96,7 +96,7 @@ export default function TimeReportsPage() {
   }
 
   return (
-    <PageShell width="medium">
+    <PageShell>
       <PageHeader
         title="รายงานเวลาทำงาน"
         description="สรุปเวลาที่บันทึก แยกตามสมาชิกและลูกค้า"

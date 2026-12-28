@@ -107,16 +107,14 @@ export function CodeActivity() {
   }
 
   return (
-    <PageShell width="wide">
+    <PageShell>
       <PageHeader
         title="โค้ด"
         description="ใครแก้อะไรล่าสุดในแต่ละโปรเจกต์"
-        action={data?.activity.length ? (
-          <>
-            <Button variant="secondary" loading={refreshing} onClick={() => void refresh()}>{!refreshing && <RefreshCw size={16} />} โหลดใหม่</Button>
-            {isAdmin && <Button onClick={() => setConnecting(true)}><Link2 size={17} /> เชื่อม repository</Button>}
-          </>
-        ) : undefined}
+        more={data?.activity.length ? [
+          { label: refreshing ? "กำลังโหลด" : "โหลดใหม่", icon: <RefreshCw size={17} className={refreshing ? "animate-spin" : ""} />, onClick: () => void refresh(), disabled: refreshing },
+          ...(isAdmin ? [{ label: "เชื่อม repository", icon: <Link2 size={17} />, onClick: () => setConnecting(true) }] : []),
+        ] : []}
       />
       {content()}
       {connecting && <ConnectRepo onClose={() => setConnecting(false)} />}

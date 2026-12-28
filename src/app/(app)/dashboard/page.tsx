@@ -162,7 +162,7 @@ export default function DashboardPage() {
 
   if (error) {
     return (
-      <PageShell width="wide">
+      <PageShell>
         <ErrorState
           description={error}
           onRetry={() => {
@@ -175,7 +175,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <PageShell width="wide">
+    <PageShell>
       <PageHeader
         title={`สวัสดี ทีม ${TEAM.shortName}`}
         description={

@@ -560,25 +560,12 @@ function SalesPageInner() {
   if (loading) return <PageLoader label="กำลังโหลดงานขาย..." />;
 
   return (
-    <PageShell width="full">
+    <PageShell>
       <PageHeader
         title="แผนกขาย"
         description="รายชื่อเป้าหมาย ติดตามวันนี้ และท่อขาย — เปิดการ์ดสนามแล้วร่างข้อความได้ ระบบไม่ส่งแทน"
-        action={
-          canEdit ? (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => setPlaybookOpen(true)}>
-                <BookOpen size={18} /> คู่มือคุย
-              </Button>
-              <Button variant="secondary" onClick={() => setImportOpen(true)}>
-                <Upload size={18} /> นำเข้า Excel
-              </Button>
-              <Button onClick={openCreate}>
-                <Plus size={18} /> เพิ่มดีล
-              </Button>
-            </div>
-          ) : undefined
-        }
+        more={canEdit ? [{ label: "คู่มือคุย", icon: <BookOpen size={17} />, onClick: () => setPlaybookOpen(true) }, { label: "นำเข้า Excel", icon: <Upload size={17} />, onClick: () => setImportOpen(true) }] : []}
+        primary={canEdit && { label: "เพิ่มดีล", icon: <Plus size={20} />, onClick: openCreate }}
       />
 
       {loadError && <ErrorState description={loadError} onRetry={() => void load()} />}

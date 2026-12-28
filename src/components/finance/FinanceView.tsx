@@ -7,7 +7,7 @@ import { AccessDenied } from "@/components/AccessDenied";
 import { PageHeader, PageShell, SegmentedTabs } from "@/components/mobile-ui";
 import { useRole } from "@/components/RoleProvider";
 import { ListSkeleton } from "@/components/Skeleton";
-import { Button, ErrorState } from "@/components/ui";
+import { ErrorState } from "@/components/ui";
 import { useData } from "@/lib/data/use-data";
 import type { AccountingCategory, AccountingTransaction, Invoice, TeamPayout } from "@/lib/extras-types";
 import { owedSummary } from "@/lib/finance/view";
@@ -100,15 +100,13 @@ export function FinanceView() {
 
   const booksState = { books, error: failed, retry };
   return (
-    <PageShell width="medium">
+    <PageShell>
       <PageHeader
         title="การเงิน"
-        action={<>
-          {canKeepBooks && <Button variant="secondary" onClick={() => open({ kind: "pay" })}><Send size={17} aria-hidden /> จ่ายเงิน</Button>}
-          <Button onClick={() => open({ kind: "receive" })}><HandCoins size={18} aria-hidden /> รับเงิน</Button>
-        </>}
+        tabs={<SegmentedTabs<Tab> label="เลือกหน้าการเงิน" tabs={tabs.map(({ key, label }) => ({ key, label }))} active={tab} onChange={goTo} />}
+        more={canKeepBooks ? [{ label: "จ่ายเงิน", icon: <Send size={17} />, onClick: () => open({ kind: "pay" }) }] : []}
+        primary={{ label: "รับเงิน", icon: <HandCoins size={20} />, onClick: () => open({ kind: "receive" }) }}
       />
-      <SegmentedTabs<Tab> label="เลือกหน้าการเงิน" tabs={tabs.map(({ key, label }) => ({ key, label }))} active={tab} onChange={goTo} />
       {content()}
 
       {dialog?.kind === "receive" && <ReceiveMoney key={dialog.invoiceId ?? "any"} rows={owed ? [...owed.owed, ...owed.drafts] : undefined} invoiceId={dialog.invoiceId} way={dialog.way} canKeepBooks={canKeepBooks} state={booksState} onClose={close} onCreateInvoice={createInvoice} onOpenDocument={openInvoice} />}
