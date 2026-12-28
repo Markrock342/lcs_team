@@ -11,7 +11,7 @@ export function columnOf(status: TaskStatus) {
 /** ขั้นถัดไปของงาน กดครั้งเดียวไม่ต้องเลือกจากรายการ */
 export function nextStep(status: TaskStatus): { to: TaskStatus; label: string } | null {
   if (status === "in_progress") return { to: "review", label: "ส่งตรวจ" };
-  if (status === "review") return { to: "done", label: "เสร็จ" };
+  if (status === "review") return { to: "done", label: "ตรวจผ่าน" };
   if (status === "done") return null;
   return { to: "in_progress", label: "เริ่มทำ" };
 }
