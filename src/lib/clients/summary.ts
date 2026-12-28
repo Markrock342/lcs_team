@@ -48,3 +48,11 @@ export function matchesProject(client: Client, query: string): boolean {
   const text = query.trim().toLowerCase();
   return !text || [client.name, client.company, client.contact_name].some((value) => value?.toLowerCase().includes(text));
 }
+
+/** ชื่อลูกค้าที่ควรแสดงคู่ชื่อโปรเจกต์ ไม่แสดงเมื่อต่างกันแค่คำอย่าง "บริษัท ... จำกัด" */
+export function clientName(project: Pick<Client, "name" | "company">): string | null {
+  const company = project.company?.trim();
+  if (!company) return null;
+  const bare = company.replace(/บริษัท|ห้างหุ้นส่วน|จำกัด|\(มหาชน\)|\bco\.,?|\bltd\.?/gi, "").trim();
+  return bare && project.name.toLowerCase().includes(bare.toLowerCase()) ? null : company;
+}

@@ -10,7 +10,7 @@ import { ListSkeleton } from "@/components/Skeleton";
 import { StageBar, StageRing } from "@/components/StageRing";
 import { useRole } from "@/components/RoleProvider";
 import { useTasks } from "@/components/tasks/use-tasks";
-import { NO_WORK, byAttention, matchesProject, projectSummaries, projectTab, type ProjectSummary, type ProjectTab } from "@/lib/clients/summary";
+import { NO_WORK, byAttention, clientName, matchesProject, projectSummaries, projectTab, type ProjectSummary, type ProjectTab } from "@/lib/clients/summary";
 import { dueText } from "@/lib/tasks/rules";
 import { thaiDay } from "@/lib/thai-date";
 import type { Client, Profile } from "@/lib/types";
@@ -22,7 +22,8 @@ const EMPTY: Record<ProjectTab, string> = { current: "ยังไม่มี�
 /** จอคอมเป็นการ์ดในตาราง มือถือเป็นแถวในแผ่นเดียว */
 function ProjectCard({ project, work, profiles, today, showStatus }: { project: Client; work: ProjectSummary; profiles: Profile[]; today: string; showStatus: boolean }) {
   const people = work.people.map((id) => profiles.find((person) => person.id === id)).filter((person): person is Profile => Boolean(person));
-  const company = project.company && !project.company.includes(project.name) ? project.company : null;
+  const next = work.next[0] && dueText(work.next[0], today);
+  const company = clientName(project);
   return (
     <li>
       <Link href={`/clients/${project.id}`} className="group flex h-full flex-col gap-2 px-4 py-3 transition-colors hover:bg-card-hover active:bg-card-hover lg:gap-3 lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-4 lg:hover:border-control">
@@ -45,6 +46,7 @@ function ProjectCard({ project, work, profiles, today, showStatus }: { project: 
           <span className="flex flex-wrap items-center justify-between gap-x-3 text-sm text-muted">
             <span>{work.total ? `เสร็จ ${work.done} จาก ${work.total} งาน` : "ยังไม่มีงาน"}</span>
             <span className="flex gap-3">
+              {next && !next.late && <span className="lg:hidden">{next.soon ? next.text : `ส่ง ${next.text}`}</span>}
               {work.review > 0 && <span>รอตรวจ {work.review}</span>}
               {work.late > 0 && <span className="inline-flex items-center gap-1 font-semibold text-(--status-red-fg)"><AlertTriangle size={14} aria-hidden />เลยกำหนด {work.late}</span>}
             </span>

@@ -190,6 +190,7 @@ export function SegmentedTabs<T extends string>({ label, tabs, active, onChange 
         <button
           key={tab.key}
           type="button"
+          data-tab={tab.key}
           aria-pressed={tab.key === active}
           onClick={() => onChange(tab.key)}
           className={`relative flex min-h-11 touch-manipulation lg:min-h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition-colors sm:px-5 ${

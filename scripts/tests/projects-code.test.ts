@@ -81,12 +81,21 @@ test("ลบโปรเจกต์: เฉพาะแอดมิน พิ�
 
 test("สรุปโปรเจกต์นับงานย่อยแทนงานหลัก และเรียงที่ต้องสนใจก่อน", () => {
   const task = (id: string, extra: Row = {}): Row => ({ id, client_id: "a", parent_id: null, status: "pending", assigned_to: null, due_date: null, ...extra });
-  const work = summary.projectSummaries([task("p"), task("s1", { parent_id: "p", status: "done", assigned_to: "x" }), task("s2", { parent_id: "p", status: "review", assigned_to: "y", due_date: "2026-12-01" }), task("b1", { client_id: "b", due_date: "2026-12-27" }), task("free", { client_id: null })], "2026-12-27");
+  const work = summary.projectSummaries([task("p"), task("s1", { parent_id: "p", status: "done", assigned_to: "x", due_date: "2026-11-30" }), task("s2", { parent_id: "p", status: "review", assigned_to: "y", due_date: "2026-12-01" }), task("b1", { client_id: "b", due_date: "2026-12-27" }), task("free", { client_id: null })], "2026-12-27");
   const { next, ...a } = work.get("a");
   assert.deepEqual(a, { total: 2, done: 1, open: 1, late: 1, review: 1, percent: 50, nextDue: "2026-12-01", people: ["y"], stages: [0, 0, 1, 1] });
   assert.deepEqual(next.map((row: Row) => row.id), ["s2"]);
   assert.equal(work.get("b").late, 0);
   assert.deepEqual([{ id: "c", name: "ค" }, { id: "b", name: "ข" }, { id: "a", name: "ก" }].sort(summary.byAttention(work)).map((row) => row.id), ["a", "b", "c"]);
+});
+
+test("ชื่อลูกค้าซ่อนเฉพาะเมื่อไม่บอกอะไรเพิ่มจากชื่อโปรเจกต์", () => {
+  const shown = (name: string, company: string | null) => summary.clientName({ name, company });
+  assert.equal(shown("ร้านกาแฟ", "บริษัท ร้านกาแฟ จำกัด"), null);
+  assert.equal(shown("SCG Web", "SCG Co., Ltd."), null);
+  assert.equal(shown("SCG", "SCG Packaging"), "SCG Packaging");
+  assert.equal(shown("เว็บใหม่", "บริษัท จำกัด"), "บริษัท จำกัด");
+  assert.equal(shown("เว็บใหม่", null), null);
 });
 
 test("โค้ด: รอตรวจเรียงที่รอนานก่อน ฉบับร่างท้ายสุด และการแก้แบ่งวันตามเวลาไทย", () => {
@@ -98,6 +107,7 @@ test("โค้ด: รอตรวจเรียงที่รอนานก
     { project: { fullName: "a/none" }, commits: [], pulls: [] },
   ];
   assert.deepEqual(code.openPulls(activity).map((row: Row) => row.number), [3, 1, 2]);
+  assert.deepEqual(code.commitDays(activity, 2).map((group: { day: string | null }) => group.day), ["2026-12-28"], "จำกัดจำนวนโดยเก็บรายการใหม่สุด");
   assert.deepEqual(code.commitDays(activity).map((group: { day: string | null; commits: Row[] }) => [group.day, group.commits.map((row) => row.sha)]), [["2026-12-28", ["1", "3"]], ["2026-12-27", ["2"]], [null, ["4"]]]);
   assert.deepEqual(activity.map((item) => code.lastMove(item)), ["2026-12-27T18:30:00Z", "2026-12-27T17:30:00Z", null]);
 });

@@ -9,9 +9,9 @@ import { FormActions, FormDisclosure, FormError } from "@/components/form-ui";
 import { SplitView } from "@/components/SplitView";
 import { DraftField } from "@/components/tasks/DraftField";
 import { buildClientTimeline } from "@/lib/client-timeline";
-import { PROJECT_TYPE_LABELS } from "@/lib/constants";
+import { CLIENT_STATUS_LABELS, PROJECT_TYPE_LABELS } from "@/lib/constants";
 import { neonRequest } from "@/lib/neon/client";
-import type { ProjectType } from "@/lib/types";
+import type { ClientStatus, ProjectType } from "@/lib/types";
 import type { ProjectApi, ProjectPart } from "./use-project";
 
 const WHEN = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -78,7 +78,7 @@ export function ProjectInfo({ data, api }: ProjectPart) {
   );
 
   return (
-    <SplitView sideLabel="ผู้ติดต่อและประวัติ" from="lg" width="lg" className="max-lg:-mt-4" side={<>
+    <SplitView sideLabel="ผู้ติดต่อและประวัติ" from="xl" width="lg" className="max-lg:-mt-4" side={<>
       <Card className="overflow-clip max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!">
         <CardHeader title="ผู้ติดต่อ" />
         <div className="space-y-4 p-4">
@@ -88,8 +88,8 @@ export function ProjectInfo({ data, api }: ProjectPart) {
               {client.contact_email && <a href={`mailto:${client.contact_email}`} className={CONTACT}><Mail size={16} aria-hidden /> {client.contact_email}</a>}
             </div>
           )}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            <div className="sm:col-span-2 lg:col-span-1">{text("contact_name", "ชื่อผู้ติดต่อ")}</div>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
+            <div className="sm:col-span-2 xl:col-span-1">{text("contact_name", "ชื่อผู้ติดต่อ")}</div>
             {!readOnly && <>{text("contact_phone", "เบอร์โทร")}{text("contact_email", "อีเมล")}</>}
           </div>
         </div>
@@ -117,6 +117,9 @@ export function ProjectInfo({ data, api }: ProjectPart) {
           {text("company", "ลูกค้า")}
           <Select label="ประเภทงาน" disabled={readOnly} value={client.project_type} onChange={(event) => void api.save({ project_type: event.target.value as ProjectType })}>
             {Object.entries(PROJECT_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </Select>
+          <Select label="สถานะโปรเจกต์" disabled={readOnly} value={client.status} onChange={(event) => void api.save({ status: event.target.value as ClientStatus })}>
+            {Object.entries(CLIENT_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </Select>
           {api.canEdit && <DraftField framed label="งบประมาณ (บาท)" value={client.budget?.toString() ?? ""} onSave={(next, seen) => api.save({ budget: next.trim() || null }, { budget: seen || null })} />}
           <div className="sm:col-span-2">{text("description", "รายละเอียด", { kind: "long" })}</div>

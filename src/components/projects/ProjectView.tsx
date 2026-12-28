@@ -14,7 +14,7 @@ import { TaskPanel } from "@/components/tasks/TaskPanel";
 import { TaskRow, TaskSheet } from "@/components/tasks/TaskRow";
 import { useOpenTask } from "@/components/tasks/use-open-task";
 import { useTasks, type TasksApi } from "@/components/tasks/use-tasks";
-import { NO_WORK, projectSummaries, type ProjectSummary } from "@/lib/clients/summary";
+import { NO_WORK, clientName, projectSummaries, type ProjectSummary } from "@/lib/clients/summary";
 import { CLIENT_STATUS_LABELS, TASK_COLUMNS } from "@/lib/constants";
 import { NeonRequestError } from "@/lib/neon/client";
 import { NO_FILTERS, doneRows, subtasksByParent, teamRows } from "@/lib/tasks/rules";
@@ -116,17 +116,23 @@ export function ProjectView({ id }: { id: string }) {
     window.history.replaceState(null, "", `${window.location.pathname}?${query}`);
   }
 
+  // ปุ่มในรางหายไปพร้อมแท็บเดิม จึงย้ายโฟกัสไปที่แท็บใหม่
+  function openFromRail(next: Tab) {
+    switchTab(next);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-tab="${next}"]`)?.focus());
+  }
+
   return (
     <PageShell>
       <PageHeader
         title={client.name}
-        description={client.company && !client.company.includes(client.name) ? client.company : undefined}
+        description={clientName(client) ?? undefined}
         back="/clients"
         tabs={<SegmentedTabs<Tab> label="ส่วนของโปรเจกต์" active={tab} onChange={switchTab} tabs={[{ key: "work", label: "งาน" }, { key: "files", label: "ไฟล์และลิงก์" }, { key: "portal", label: "ลูกค้า" }, { key: "info", label: "ข้อมูล" }]} />}
         primary={tab === "work" && tasks.canEdit && { label: "เพิ่มงาน", icon: <Plus size={20} />, onClick: () => setCreating(true), disabled: tasks.loading }}
       />
       {tab === "work" && (
-        <SplitView sideLabel="ข้อมูลโปรเจกต์" from="xl" width="sm" side={<div className="max-xl:hidden"><ProjectRail data={data} canEdit={project.canEdit} onTab={switchTab} /></div>}>
+        <SplitView sideLabel="ข้อมูลโปรเจกต์" from="xl" width="sm" side={<div className="max-xl:hidden"><ProjectRail data={data} canEdit={project.canEdit} onTab={openFromRail} /></div>}>
           <div className="space-y-4 lg:space-y-6">
             <WorkSummary work={work} loading={tasks.loading} project={project} client={client} />
             <ProjectWork id={id} api={tasks} onOpen={panel.open} onCreate={() => setCreating(true)} />

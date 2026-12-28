@@ -15,7 +15,7 @@ export const isWebLink = (url: string) => /^https?:\/\//i.test(url);
 function Part({ title, more, onMore, children }: { title: string; more: string; onMore: () => void; children: React.ReactNode }) {
   return (
     <section className="px-4 pb-3 pt-2">
-      <h2 className="flex items-center justify-between gap-2 font-semibold">{title}<button type="button" onClick={onMore} className="min-h-8 rounded-lg text-sm font-medium text-accent hover:underline" aria-label={`${more}${title}`}>{more}</button></h2>
+      <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">{title}</h2><button type="button" onClick={onMore} className="-mr-2 min-h-8 min-w-8 rounded-lg px-2 text-sm font-medium text-accent hover:underline" aria-label={`${more}${title}`}>{more}</button></div>
       {children}
     </section>
   );

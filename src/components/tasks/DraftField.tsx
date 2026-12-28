@@ -99,6 +99,15 @@ export function DraftField({ label, value, onSave, framed = false, kind = framed
     if (!text || Number(text.slice(0, 4)) >= 2000) timer.current = setTimeout(() => void commit(), DATE_WAIT_MS);
   }
 
+  if (framed && readOnly) {
+    return (
+      <div>
+        <p className="text-sm text-muted">{label}</p>
+        <p className="mt-0.5 whitespace-pre-wrap wrap-anywhere">{value || "-"}</p>
+      </div>
+    );
+  }
+
   const props = { id, "aria-label": id ? undefined : label, placeholder, readOnly, onPaste, value: draft ?? value, "aria-busy": state === "saving", onBlur: () => void commit() };
   return (
     <div>
@@ -107,7 +116,7 @@ export function DraftField({ label, value, onSave, framed = false, kind = framed
         ? <Textarea {...props} rows={1} className={`${framed ? "min-h-24!" : `${QUIET} min-h-12!`} field-sizing-content resize-none! leading-relaxed`} onChange={(event) => change(event.target.value)} />
         : kind === "title"
           ? <textarea {...props} rows={1} maxLength={500} className={`${QUIET} field-sizing-content block min-h-11 w-full resize-none rounded-lg border py-1.5 text-xl font-semibold leading-snug placeholder:text-muted focus-visible:-outline-offset-1`} onChange={(event) => change(event.target.value.replace(/\s*\n\s*/g, " "))} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.blur(); } }} />
-          : <Input {...props} type={kind} disabled={(kind === "date" || framed) && readOnly} className={kind === "date" ? "border-transparent bg-transparent hover:border-control disabled:border-transparent disabled:bg-transparent disabled:text-foreground" : undefined} onChange={(event) => change(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />}
+          : <Input {...props} type={kind} disabled={kind === "date" && readOnly} className={kind === "date" ? "border-transparent bg-transparent hover:border-control disabled:border-transparent disabled:bg-transparent disabled:text-foreground" : undefined} onChange={(event) => change(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />}
       {state === "failed" && (
         <div role="alert" className="mt-1.5 rounded-xl bg-(--status-red-bg) px-3.5 py-2 text-sm text-(--status-red-fg)">
           <p>ยังไม่ได้บันทึก ค่าล่าสุดในระบบ: <span className="line-clamp-3 font-semibold wrap-anywhere">{value || "ว่าง"}</span></p>

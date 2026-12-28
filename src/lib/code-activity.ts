@@ -5,7 +5,7 @@ type Repo = RepositoryActivity["project"];
 export type CommitItem = RepositoryActivity["commits"][number] & { repo: Repo };
 export type PullItem = RepositoryActivity["pulls"][number] & { repo: Repo };
 
-/** งานรอตรวจของทุก repository: พร้อมตรวจก่อน แล้วที่รอนานสุดก่อน */
+/** งานรอตรวจของทุก repository: พร้อมตรวจก่อน แล้วที่ไม่ขยับนานสุดก่อน (GitHub ส่งมาเท่าที่ดึงต่อ repository) */
 export function openPulls(activity: RepositoryActivity[]): PullItem[] {
   return activity
     .flatMap((item) => item.pulls.map((pull) => ({ ...pull, repo: item.project })))
@@ -13,10 +13,11 @@ export function openPulls(activity: RepositoryActivity[]): PullItem[] {
 }
 
 /** การแก้โค้ดของทุก repository เรียงตามเวลา แบ่งตามวันของไทย */
-export function commitDays(activity: RepositoryActivity[]): { day: string | null; commits: CommitItem[] }[] {
+export function commitDays(activity: RepositoryActivity[], limit = Infinity): { day: string | null; commits: CommitItem[] }[] {
   const all = activity
     .flatMap((item) => item.commits.map((commit) => ({ ...commit, repo: item.project })))
-    .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+    .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""))
+    .slice(0, limit);
   const days = new Map<string | null, CommitItem[]>();
   for (const commit of all) {
     const day = commit.at ? thaiDay(new Date(commit.at)) : null;
