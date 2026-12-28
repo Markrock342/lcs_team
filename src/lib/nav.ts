@@ -57,12 +57,12 @@ export const HIDDEN_NAV: NavItem[] = [
   { href: "/notifications", label: "การแจ้งเตือน", icon: Bell },
   { href: "/invoices", label: "เอกสารการเงิน", icon: Receipt },
   { href: "/payouts", label: "บัญชีรับโอน", icon: Wallet },
-  { href: "/dashboard", label: "ภาพรวมธุรกิจ", icon: LayoutDashboard },
+  { href: "/dashboard", label: "ภาพรวม", icon: LayoutDashboard },
   { href: "/sales", label: "แผนกขาย", icon: Handshake },
   { href: "/time-reports", label: "รายงานเวลา", icon: Clock },
   { href: "/search", label: "ค้นหา", icon: Search },
   { href: "/templates", label: "เทมเพลต", icon: LayoutTemplate },
-  { href: "/activity", label: "ประวัติกิจกรรม", icon: History },
+  { href: "/activity", label: "ประวัติการใช้งาน", icon: History },
   { href: "/press", label: "ข่าวและสื่อ", icon: Newspaper },
 ];
 

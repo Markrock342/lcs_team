@@ -381,10 +381,13 @@ export function FormActions({
 }
 
 /** กล่องแจ้งข้อผิดพลาดในฟอร์ม */
+/** จอเล็กปุ่มส่งอยู่ชิดขอบล่าง ข้อความที่โผล่มาต้องเลื่อนให้เห็นเอง */
+const intoView = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" });
+
 export function FormError({ message }: { message: string }) {
   if (!message) return null;
   return (
-    <div role="alert" className="rounded-xl bg-(--status-red-bg) px-4 py-3 text-sm text-(--status-red-fg)">
+    <div ref={intoView} role="alert" className="scroll-mb-24 scroll-mt-20 rounded-xl bg-(--status-red-bg) px-4 py-3 text-sm text-(--status-red-fg)">
       {message}
     </div>
   );

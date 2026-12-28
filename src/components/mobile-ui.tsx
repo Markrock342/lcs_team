@@ -212,7 +212,7 @@ export function SegmentedTabs<T extends string>({ label, tabs, active, onChange 
           }`}
         >
           {tab.label}
-          {tab.count !== undefined && <span className="text-xs tabular-nums text-muted">{tab.count}</span>}
+          {tab.count !== undefined && <span className="text-xs tabular-nums text-muted max-[22rem]:hidden">{tab.count}</span>}
         </button>
       ))}
     </div>

@@ -163,7 +163,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       )}
 
       <aside className="on-rail fixed inset-y-0 left-0 z-40 hidden w-(--rail-width) flex-col bg-rail text-rail-muted lg:flex">
-        <div className={`flex h-14 shrink-0 items-center gap-2.5 ${small ? "justify-center" : "pl-4 pr-2"}`}>
+        <div className={`flex h-14 shrink-0 items-center gap-2.5 ${small ? "justify-center" : "pl-4 pr-5"}`}>
           <Logo size="xs" />
           {!small && <p className="flex-1 truncate font-semibold text-rail-fg">LCS Team</p>}
           {!small && <Suspense fallback={null}><NotificationBell /></Suspense>}
