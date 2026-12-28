@@ -58,6 +58,8 @@
   --status-violet-fg: #C9D7F2;
   --status-green-bg: #12402B;
   --status-green-fg: #93E0B5;
+  --money-in: #3FA36F;
+  --money-out: #4F8FEA;
   --status-red-bg: #4C1E22;
   --status-red-fg: #FFB4AC;
 
@@ -348,6 +350,7 @@ input, select, textarea {
 @media screen {
   .doc-scaler {
     width: var(--doc-width, 100%);
+    margin-inline: auto;
     zoom: var(--doc-zoom, 1);
   }
 }
@@ -548,6 +551,8 @@ input, select, textarea {
   --status-violet-fg: #1F3F77;
   --status-green-bg: #DDF3E6;
   --status-green-fg: #11613A;
+  --money-in: #1E7F4F;
+  --money-out: #1D5FD1;
   --status-red-bg: #FCE6E4;
   --status-red-fg: #A62018;
   --shadow-float: 0 1px 2px #14233B1A, 0 16px 40px #14233B2E;
@@ -575,8 +580,9 @@ input, select, textarea {
 /* คีย์บอร์ดเปิด: แถบล่างและปุ่มลอยหลบให้ช่องพิมพ์ */
 :root { --tabs-space: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); }
 [data-keyboard] { --tabs-space: 0px; }
+@media (max-width: 63.99rem) { .page-body:has(> .action-dock) { padding-bottom: 5rem; } }
 body:has(.tab-action) .tabbar { padding-right: 4rem; }
-[data-keyboard] :is(.tabbar, .tab-action, .floating-action) { visibility: hidden; }
+[data-keyboard] :is(.tabbar, .tab-action, .floating-action, .action-dock) { visibility: hidden; }
 
 .menu-link {
   transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
@@ -585,7 +591,7 @@ body:has(.tab-action) .tabbar { padding-right: 4rem; }
 /* มือถือ: หน้าลึกเลื่อนเข้าจากขวา ปุ่มลอยไม่ขยับตาม */
 @keyframes deep-in { from { transform: translateX(1.5rem); opacity: 0; } }
 @media (max-width: 63.99rem) {
-  .page-body:has(> [data-deep]) > :not(.page-bar, .tab-action, .floating-action) { animation: deep-in 220ms var(--ease-out); }
+  .page-body:has(> [data-deep]) > :not(.page-bar, .tab-action, .floating-action, .action-dock) { animation: deep-in 220ms var(--ease-out); }
 }
 
 .segment-thumb { transition: transform var(--duration-base) var(--ease-out); }

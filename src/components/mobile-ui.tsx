@@ -40,7 +40,8 @@ interface FilterTabsProps {
 /** แท็บ filter — มือถือ wrap ได้ ไม่โดนตัด */
 export function FilterTabs({ tabs, active, onChange }: FilterTabsProps) {
   return (
-    <div className="flex flex-wrap gap-2">
+    // มือถือเลื่อนข้างแทนการขึ้นหลายบรรทัด
+    <div className="scrollbar-none -m-1 flex gap-2 overflow-x-auto p-1 lg:flex-wrap">
       {tabs.map((tab) => {
         const label =
           tab.count !== undefined ? `${tab.label} (${tab.count})` : tab.label;
@@ -49,7 +50,7 @@ export function FilterTabs({ tabs, active, onChange }: FilterTabsProps) {
             key={tab.key}
             onClick={() => onChange(tab.key)}
             aria-pressed={active === tab.key}
-            className={`px-3.5 py-2 rounded-xl text-sm font-medium transition-colors min-h-11 touch-manipulation ${
+            className={`min-h-11 shrink-0 touch-manipulation whitespace-nowrap rounded-xl px-3 text-sm font-medium transition-colors lg:min-h-9 ${
               active === tab.key
                 ? "border border-accent bg-accent text-on-accent"
                 : "border border-control bg-card text-foreground hover:bg-card-hover active:bg-card-hover"
@@ -80,10 +81,12 @@ interface PageHeaderProps {
   more?: RowMenuItem[];
   /** ปุ่มหลัก 1 ปุ่ม · มือถือเป็นปุ่มลอยมุมล่าง */
   primary?: PrimaryAction | false;
+  /** คำสั่งที่ใช้บ่อยพอกับปุ่มหลัก · มือถือสองปุ่มอยู่ข้างกันติดขอบล่าง */
+  secondary?: PrimaryAction | false;
 }
 
 /** แถบควบคุมแถวเดียวของทุกหน้า: ชื่อ แท็บ เครื่องมือ ปุ่มหลัก */
-export function PageHeader({ title, description, back, tabs, tools, toolsClosed = false, more = [], primary }: PageHeaderProps) {
+export function PageHeader({ title, description, back, tabs, tools, toolsClosed = false, more = [], primary, secondary }: PageHeaderProps) {
   useDeepPage(title, back);
   // มือถือ: ไม่มีอะไรให้โชว์ในแถบนี้ ก็ไม่ต้องเหลือแถบว่าง
   const phoneBar = Boolean(tabs || (tools && !toolsClosed));
@@ -103,7 +106,7 @@ export function PageHeader({ title, description, back, tabs, tools, toolsClosed 
           </div>
           {tabs && <div className="max-lg:w-full">{tabs}</div>}
           {tools && <div className={`flex min-w-0 flex-1 items-center justify-end gap-2 max-lg:basis-full ${toolsClosed ? "max-lg:hidden" : ""}`}>{tools}</div>}
-          {(more.length > 0 || primary) && (
+          {(more.length > 0 || primary || secondary) && (
             <div className="flex shrink-0 items-center gap-2 max-lg:hidden lg:ml-auto">
               {more.map((item) => {
                 const face = <>{item.icon}{item.label}</>;
@@ -111,14 +114,25 @@ export function PageHeader({ title, description, back, tabs, tools, toolsClosed 
                   ? <Link key={item.label} href={item.href} {...outside(item.href)} className={buttonClass("secondary")}>{face}</Link>
                   : <Button key={item.label} variant="secondary" onClick={item.onClick} disabled={item.disabled}>{face}</Button>;
               })}
+              {secondary && <Button variant="secondary" onClick={secondary.onClick} disabled={secondary.disabled}>{secondary.icon}{secondary.label}</Button>}
               {primary && <Button data-primary onClick={primary.onClick} disabled={primary.disabled}>{primary.icon}{primary.label}</Button>}
             </div>
           )}
         </div>
       </div>
       {more.length > 0 && <PageMenu><RowMenu items={more} onRail /></PageMenu>}
-      {primary && (back ? <FloatingAction {...primary} /> : <TabAction {...primary} />)}
+      {primary && secondary ? <ActionDock secondary={secondary} primary={primary} /> : primary && (back ? <FloatingAction {...primary} /> : <TabAction {...primary} />)}
     </>
+  );
+}
+
+/** มือถือ: สองคำสั่งหลักติดขอบล่างเหนือเมนู */
+function ActionDock({ primary, secondary }: { primary: PrimaryAction; secondary: PrimaryAction }) {
+  return (
+    <div className="action-dock fixed inset-x-0 bottom-(--tabs-space) z-40 m-0! grid grid-cols-2 gap-2 border-t border-border bg-card px-4 py-2 lg:hidden">
+      <Button variant="secondary" className="min-h-12!" onClick={secondary.onClick} disabled={secondary.disabled}>{secondary.icon}{secondary.label}</Button>
+      <Button data-primary className="min-h-12!" onClick={primary.onClick} disabled={primary.disabled}>{primary.icon}{primary.label}</Button>
+    </div>
   );
 }
 
@@ -256,46 +270,61 @@ const outside = (href: string) => (href.startsWith("http") ? { target: "_blank",
 
 /** เมนู ⋯ สำหรับ action รอง — ลดปุ่มรกบนมือถือ */
 export function RowMenu({ items, onRail = false }: { items: RowMenuItem[]; onRail?: boolean }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<React.CSSProperties | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+
+  // วางเทียบจอ เมนูของแถวท้ายจึงไม่ถูกขอบแผ่นตัด และเปิดขึ้นบนเมื่อข้างล่างไม่พอ
+  function toggle() {
+    if (open || !ref.current) return setOpen(null);
+    const box = ref.current.getBoundingClientRect();
+    const height = items.length * 44 + 16;
+    const floor = window.innerHeight - (window.innerWidth < 1024 ? 140 : 8);
+    const right = document.documentElement.clientWidth - box.right;
+    setOpen(box.bottom + height > floor && box.top > height ? { right, bottom: window.innerHeight - box.top + 4 } : { right, top: box.bottom + 4 });
+  }
 
   useEffect(() => {
     if (!open) return;
+    const leave = () => setOpen(null);
     function close(e: PointerEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node)) leave();
     }
     function onKey(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
-      setOpen(false);
+      leave();
       ref.current?.querySelector("button")?.focus();
     }
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", leave, true);
+    window.addEventListener("resize", leave);
     return () => {
       document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", leave, true);
+      window.removeEventListener("resize", leave);
     };
   }, [open]);
 
   return (
-    <div className="relative shrink-0" ref={ref}>
+    <div className="shrink-0" ref={ref}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
+        onClick={toggle}
+        aria-expanded={Boolean(open)}
         className={`flex size-11 touch-manipulation items-center justify-center rounded-lg transition-colors lg:size-10 ${onRail ? "active:bg-rail-hover" : "text-muted hover:bg-card-hover hover:text-foreground"}`}
         aria-label="เมนู"
       >
         <MoreHorizontal size={20} aria-hidden />
       </button>
       {open && (
-        <div className="menu-pop off-rail absolute right-0 top-full z-50 mt-1 min-w-52 rounded-2xl border border-border bg-card py-1 text-sm text-foreground shadow-(--shadow-float)">
+        <div style={open} className="menu-pop off-rail fixed z-50 min-w-52 rounded-2xl border border-border bg-card py-1 text-sm text-foreground shadow-(--shadow-float)">
           {items.map((item) => {
             const look = `flex min-h-11 w-full touch-manipulation items-center gap-3 px-4 py-2 text-left lg:min-h-10 ${item.danger ? "text-(--status-red-fg) hover:bg-(--status-red-bg)" : "hover:bg-card-hover"}`;
             const face = <>{item.icon && <span aria-hidden className={item.danger ? "" : "text-muted"}>{item.icon}</span>}{item.label}</>;
             return item.href
-              ? <Link key={item.label} href={item.href} {...outside(item.href)} onClick={() => setOpen(false)} className={look}>{face}</Link>
-              : <button key={item.label} type="button" disabled={item.disabled} className={`${look} disabled:opacity-50`} onClick={() => { setOpen(false); item.onClick?.(); }}>{face}</button>;
+              ? <Link key={item.label} href={item.href} {...outside(item.href)} onClick={() => setOpen(null)} className={look}>{face}</Link>
+              : <button key={item.label} type="button" disabled={item.disabled} className={`${look} disabled:opacity-50`} onClick={() => { setOpen(null); item.onClick?.(); }}>{face}</button>;
           })}
         </div>
       )}

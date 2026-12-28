@@ -149,7 +149,7 @@ export function AmountField({
   const toneClass = {
     neutral: "text-foreground",
     income: "text-(--status-green-fg)",
-    expense: "text-(--status-red-fg)",
+    expense: "text-foreground",
   }[tone];
   return (
     <div className="space-y-2">
@@ -226,7 +226,7 @@ export function PersonPicker({
   return (
     <div className="space-y-1.5">
       <p className="text-sm font-medium">{label}</p>
-      <div role="radiogroup" aria-label={label} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div role="radiogroup" aria-label={label} className="grid grid-cols-1 gap-2 sm:grid-cols-2 @2xl:grid-cols-1">
         {people.map((person) => {
           const active = person.id === value;
           return (

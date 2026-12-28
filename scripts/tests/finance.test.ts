@@ -287,3 +287,34 @@ test("เอกสารเก่าที่ไม่มีรายการ �
   assert.equal(documentForm.previewOf(form).amount_in_words, "หนึ่งพันเจ็ดสิบบาทถ้วน");
   assert.equal("total_amount" in documentForm.documentPayload(form), false);
 });
+
+test("อายุหนี้แบ่งช่วงไม่ซ้อนไม่ตก และยอดรวมทุกช่วงเท่ายอดค้างทั้งหมด", () => {
+  const rows = [null, -3, 0, 1, 30, 31, 60, 61, 400].map((late, index) => ({ late, left: index + 0.1 }));
+  const ages = view.owedAges(rows) as { count: number; total: number; late: boolean }[];
+  assert.deepEqual(ages.map((age) => age.count), [3, 2, 2, 2]);
+  assert.deepEqual(ages.map((age) => age.late), [false, true, true, true]);
+  assert.equal(amount.sumBaht(ages.map((age) => age.total) as never), amount.sumBaht(rows.map((row) => row.left) as never));
+});
+
+test("กราฟรายเดือนมีครบทุกเดือนข้ามปี ไม่นับรายการที่ยกเลิก และรวมเงินไม่คลาดทศนิยม", () => {
+  const row = (type: string, value: number, day: string, deleted_at: string | null = null) => ({ type, amount: value, transaction_date: day, deleted_at });
+  const flow = view.monthlyFlow([
+    row("income", 0.1, "2026-02-28"), row("income", 0.2, "2026-02-01"), row("expense", 50, "2026-02-10"),
+    row("income", 999, "2026-02-10", "2026-02-11T00:00:00Z"), row("income", 7, "2025-09-30"), row("income", 5, "2025-08-31"), row("income", 5, "2026-03-01"),
+  ], "2026-02");
+  assert.deepEqual(flow.map((item: Row) => item.month), ["2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02"]);
+  assert.deepEqual(flow[0], { month: "2025-09", income: 7, expense: 0 });
+  assert.deepEqual(flow[5], { month: "2026-02", income: 0.3, expense: 50 });
+});
+
+test("ขอบบนของกราฟเป็นเลขกลมและไม่ต่ำกว่าแท่งที่สูงสุด", () => {
+  for (const [value, top] of [[0, 0], [1, 1], [199, 200], [200, 200], [201, 400], [4100, 5000], [5001, 10000], [1_000_000, 1_000_000]]) assert.equal(view.axisTop(value), top, String(value));
+});
+
+test("หมวดเรียงจากมากไปน้อย รวมหมวดท้ายๆ แต่ยอดรวมไม่หาย", () => {
+  const rows = Array.from({ length: 9 }, (_, index) => ({ type: "expense", amount: (index + 1) * 10, transaction_date: "2026-01-01", category: index ? { name: `หมวด ${index}` } : null, deleted_at: null }));
+  const totals = view.categoryTotals([...rows, { ...rows[8], type: "income" }, { ...rows[8], deleted_at: "x" }], "expense") as { name: string; total: number }[];
+  assert.deepEqual(totals.map((item) => item.total), [90, 80, 70, 60, 50, 40, 60]);
+  assert.equal(totals.at(-1)!.name, "อีก 3 หมวด");
+  assert.equal((view.categoryTotals(rows.slice(0, 7), "expense") as Row[]).at(-1)!.name, "ไม่ระบุหมวด", "เหลือหมวดเดียวไม่ต้องรวมเป็นอื่นๆ");
+});

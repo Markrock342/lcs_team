@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { ChevronRight, Download, FileText, HandCoins, Pencil, Plus, Receipt, Search, Send, Trash2 } from "lucide-react";
-import { Button, EmptyState, Modal, StatusStamp, type StatusTone } from "@/components/ui";
+import { Button, Card, EmptyState, Modal, StatusStamp, type StatusTone } from "@/components/ui";
 import { FormDisclosure } from "@/components/form-ui";
-import { FilterTabs, RowMenu, type RowMenuItem } from "@/components/mobile-ui";
+import { FilterTabs, RowMenu, SearchField, type RowMenuItem } from "@/components/mobile-ui";
 import { useActionFeedback } from "@/components/workspace/ActionFeedback";
 import { exportToCSV } from "@/lib/activity";
 import { DOCUMENT_KITS } from "@/lib/document-kits";
@@ -15,6 +15,7 @@ import { DOCUMENT_TEMPLATES, DOCUMENT_TYPE_LABELS, buildReceiptFromInvoice, empt
 import { formatBaht } from "@/lib/money";
 import { neonRequest } from "@/lib/neon/client";
 import { dayDiff, shortDay } from "@/lib/thai-date";
+import { DocumentSheet } from "./DocumentPreview";
 
 const typeOf = (invoice: Invoice) => (invoice.document_type ?? "invoice") as DocumentType;
 const GROUPS: { key: string; label: string; types: DocumentType[] }[] = [
@@ -32,7 +33,7 @@ const KINDS: { type: DocumentType; hint: string }[] = [
 /** 3 ชนิดที่ใช้บ่อยอยู่บน เทมเพลตเฉพาะงานพับไว้ */
 export function PickDocument({ onPick, onClose }: { onPick: (start: DocumentFormData) => void; onClose: () => void }) {
   const others = [...DOCUMENT_TEMPLATES.filter((template) => template.id !== "invoice" && template.id !== "receipt"), ...DOCUMENT_KITS.map((kit) => ({ id: kit.id, label: kit.name, build: kit.build }))];
-  const option = "flex w-full items-center gap-3 rounded-xl border border-border bg-background p-4 text-left transition-colors hover:bg-card-hover touch-manipulation";
+  const option = "flex w-full items-center gap-3 rounded-lg border border-border bg-card p-4 text-left transition-colors hover:bg-card-hover touch-manipulation";
   return (
     <Modal open onClose={onClose} title="สร้างเอกสาร">
       <div className="space-y-2.5">
@@ -58,21 +59,26 @@ function stampOf(invoice: Invoice, today: string): { label: string; tone: Status
   return { label: INVOICE_STATUS_LABELS[invoice.status], tone: tone[invoice.status] };
 }
 
-type Props = { invoices: Invoice[]; today: string; onCreate: () => void; onStart: (start: DocumentFormData) => void; onOpen: (invoice: Invoice) => void; onEdit: (invoice: Invoice) => void; onReceive: (invoice: Invoice) => void };
+type Props = { invoices: Invoice[]; today: string; /** จอกว้าง: ตัวอย่างอยู่ข้างรายการ */ docked: boolean; selected?: Invoice; onCreate: () => void; onStart: (start: DocumentFormData) => void; onOpen: (invoice: Invoice) => void; onEdit: (invoice: Invoice) => void; onReceive: (invoice: Invoice) => void };
 
-export function DocumentsTab({ invoices, today, onCreate, onStart, onOpen, onEdit, onReceive }: Props) {
+export function DocumentsTab({ invoices, today, docked, selected, onCreate, onStart, onOpen, onEdit, onReceive }: Props) {
   const { confirm, toast } = useActionFeedback();
   const [group, setGroup] = useState("all");
   const [query, setQuery] = useState("");
+  const [gone, setGone] = useState<string[]>([]);
   const text = query.trim().toLocaleLowerCase("th");
   const found = invoices.filter((invoice) => !text || [invoice.title, invoice.doc_number, invoice.client?.name].some((value) => value?.toLocaleLowerCase("th").includes(text)));
   const inGroup = (key: string) => found.filter((invoice) => GROUPS.find((item) => item.key === key)?.types.includes(typeOf(invoice)));
   const shown = group === "all" ? found : inGroup(group);
+  // ใบที่เพิ่งสร้างอาจยังไม่อยู่ในรายการที่โหลดไว้
+  const picked = selected && !gone.includes(selected.id) ? invoices.find((invoice) => invoice.id === selected.id) ?? selected : undefined;
+  const beside = docked ? picked ?? shown[0] : undefined;
 
   async function change(invoice: Invoice, method: "PATCH" | "DELETE", body: Record<string, unknown>, done: string) {
     try {
       await neonRequest("/api/neon/invoices", { method, body: JSON.stringify({ id: invoice.id, ...body }) });
       toast(done);
+      if (method === "DELETE") setGone((ids) => [...ids, invoice.id]);
     } catch (cause) {
       toast(cause instanceof Error ? cause.message : "ทำรายการไม่สำเร็จ ลองอีกครั้ง");
     }
@@ -97,19 +103,16 @@ export function DocumentsTab({ invoices, today, onCreate, onStart, onOpen, onEdi
 
   const exportCsv = () => exportToCSV("เอกสารการเงิน.csv", ["ประเภท", "เลขที่", "ลูกค้า", "หัวข้อ", "ยอดรวม", "ค้างรับ", "สถานะ", "ครบกำหนด"], shown.map((invoice) => [DOCUMENT_TYPE_LABELS[typeOf(invoice)], invoice.doc_number ?? "", invoice.client?.name ?? "", invoice.title, String(invoice.total_amount), String(leftOf(invoice)), stampOf(invoice, today).label, invoice.due_date?.slice(0, 10) ?? ""]));
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-0 flex-1 basis-56">
-          <span className="sr-only">ค้นหาเอกสาร</span>
-          <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ค้นหาลูกค้า หัวข้อ หรือเลขที่" className="min-h-11 w-full rounded-xl border border-border bg-card pl-9 pr-3 text-base" />
-        </label>
-        <Button variant="secondary" onClick={onCreate}><Plus size={17} aria-hidden /> สร้างเอกสาร</Button>
-        <RowMenu items={[{ label: "ส่งออก CSV", icon: <Download size={16} />, onClick: exportCsv }]} />
+  const list = (
+    <Card className={`overflow-clip max-lg:-mt-4 max-lg:border-t-0! max-lg:-mx-4 max-lg:rounded-none! max-lg:border-x-0!`}>
+      <div className="space-y-3 border-b border-border p-4">
+        <div className="flex items-center gap-2">
+          <SearchField label="ค้นหาลูกค้า หัวข้อ หรือเลขที่" value={query} onChange={setQuery} className="lg:max-w-none" />
+          <Button variant="secondary" onClick={onCreate} aria-label="สร้างเอกสาร"><Plus size={17} aria-hidden /> สร้าง</Button>
+          <RowMenu items={[{ label: "ส่งออก CSV", icon: <Download size={16} />, onClick: exportCsv }]} />
+        </div>
+        <FilterTabs active={group} onChange={setGroup} tabs={[{ key: "all", label: "ทั้งหมด", count: found.length }, ...GROUPS.filter(({ key }) => key === group || inGroup(key).length).map(({ key, label }) => ({ key, label, count: inGroup(key).length }))]} />
       </div>
-      <FilterTabs active={group} onChange={setGroup} tabs={[{ key: "all", label: "ทั้งหมด", count: found.length }, ...GROUPS.filter(({ key }) => key === group || inGroup(key).length).map(({ key, label }) => ({ key, label, count: inGroup(key).length }))]} />
-
       {shown.length === 0 ? (
         <EmptyState
           icon={text ? <Search size={26} /> : <FileText size={26} />}
@@ -118,28 +121,36 @@ export function DocumentsTab({ invoices, today, onCreate, onStart, onOpen, onEdi
           action={text ? <Button variant="secondary" onClick={() => setQuery("")}>ล้างคำค้น</Button> : <Button onClick={onCreate}><Plus size={17} /> สร้างเอกสาร</Button>}
         />
       ) : (
-        <ul className="space-y-2.5" aria-label="เอกสารการเงิน">
+        <ul className="divide-y divide-border" aria-label="เอกสารการเงิน">
           {shown.map((invoice) => {
             const stamp = stampOf(invoice, today);
             const left = leftOf(invoice);
+            const on = beside?.id === invoice.id;
             return (
-              <li key={invoice.id} className="ticket-card flex items-start gap-3 p-4">
-                <button type="button" onClick={() => onOpen(invoice)} className="group flex min-w-0 flex-1 flex-wrap items-start gap-x-4 gap-y-1 text-left touch-manipulation">
-                  <span className="min-w-0 flex-1 basis-52">
-                    <span className="block font-semibold leading-snug wrap-anywhere group-hover:text-accent">{invoice.title}</span>
-                    <span className="mt-0.5 block text-sm text-muted wrap-anywhere">{[DOCUMENT_TYPE_LABELS[typeOf(invoice)], invoice.doc_number, invoice.client?.name, invoice.issue_date ? shortDay(invoice.issue_date.slice(0, 10), today) : null].filter(Boolean).join(" · ")}</span>
-                  </span>
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <StatusStamp label={stamp.label} tone={stamp.tone} />
-                    <span className="font-semibold tabular-nums sm:min-w-28 sm:text-right">{formatBaht(invoice.total_amount)}</span>
-                  </span>
-                  {invoice.status === "partial" && left > 0 && <span className="basis-full text-sm text-muted tabular-nums">ค้างอีก {formatBaht(left)}</span>}
+              <li key={invoice.id} className={`flex items-center gap-1 pr-2 ${on ? "bg-accent-soft" : "hover:bg-card-hover"}`}>
+                <button type="button" onClick={() => onOpen(invoice)} aria-current={on || undefined} className="group grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-2.5 pl-4 text-left touch-manipulation">
+                  <span className="truncate font-medium group-hover:text-accent">{invoice.title}</span>
+                  <span className="text-right font-semibold tabular-nums">{formatBaht(invoice.total_amount)}</span>
+                  <span className="truncate text-sm text-muted">{[invoice.status === "partial" && left > 0 && stamp.tone === "red" ? `ค้างอีก ${formatBaht(left)}` : null, invoice.client?.name, [DOCUMENT_TYPE_LABELS[typeOf(invoice)], invoice.doc_number].filter(Boolean).join(" "), invoice.issue_date ? shortDay(invoice.issue_date.slice(0, 10), today) : null].filter(Boolean).join(" · ")}</span>
+                  <span className="justify-self-end"><StatusStamp label={invoice.status === "partial" && left > 0 && stamp.tone !== "red" ? `ค้างอีก ${formatBaht(left)}` : stamp.label} tone={stamp.tone} /></span>
                 </button>
                 <RowMenu items={actions(invoice)} />
               </li>
             );
           })}
         </ul>
+      )}
+    </Card>
+  );
+  if (!docked) return list;
+  return (
+    <div className="grid grid-cols-[26.25rem_minmax(0,1fr)] items-start gap-6">
+      {list}
+      {beside && (
+        <section aria-label="ตัวอย่างเอกสาร" className="ticket-card sticky top-20 min-w-0 p-4">
+          <h2 className="mb-3 truncate font-semibold">{[DOCUMENT_TYPE_LABELS[typeOf(beside)], beside.doc_number].filter(Boolean).join(" ")}</h2>
+          <DocumentSheet key={beside.id} docked invoice={beside} onEdit={() => onEdit(beside)} />
+        </section>
       )}
     </div>
   );

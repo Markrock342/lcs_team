@@ -11,7 +11,8 @@ import type { Invoice } from "@/lib/extras-types";
 import { invoiceToForm, previewOf } from "@/lib/finance/document-form";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/invoice-documents";
 
-export function DocumentPreview({ invoice, onEdit, onClose }: { invoice: Invoice; onEdit: () => void; onClose: () => void }) {
+/** ปุ่มและแผ่นเอกสาร ใช้ทั้งในหน้าต่างและแผงข้างรายการ */
+export function DocumentSheet({ invoice, onEdit, docked = false }: { invoice: Invoice; onEdit: () => void; docked?: boolean }) {
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
   const form = invoiceToForm(invoice);
@@ -30,18 +31,21 @@ export function DocumentPreview({ invoice, onEdit, onClose }: { invoice: Invoice
   }
 
   return (
-    <Modal open onClose={onClose} title={`${DOCUMENT_TYPE_LABELS[form.document_type]} ${form.doc_number}`.trim()}>
       <div className="space-y-3">
         <FormError message={error} />
-        <div className="flex flex-wrap gap-2 print:hidden [&>button]:flex-1">
+        <div className={`flex flex-wrap gap-2 print:hidden ${docked ? "" : "[&>button]:flex-1"}`}>
           <Button variant="secondary" onClick={onEdit}><Pencil size={16} aria-hidden /> แก้ไข</Button>
           <Button variant="secondary" onClick={printDocument}><Printer size={16} aria-hidden /> พิมพ์</Button>
           <Button loading={exporting} onClick={() => void savePdf()}><FileDown size={16} aria-hidden /> บันทึก PDF</Button>
         </div>
-        <div id="document-print-area" className="max-h-[65vh] overflow-y-auto rounded-xl border border-border">
-          <DocumentScaler><div id="document-pdf-root"><LCSDocumentPreview data={previewOf(form)} client={invoice.client} /></div></DocumentScaler>
+        <div id="document-print-area" className={`overflow-y-auto rounded-lg border border-border bg-surface-soft ${docked ? "max-h-[calc(100dvh-13rem)]" : "max-h-[65vh]"}`}>
+          <DocumentScaler><div id="document-pdf-root" className="mx-auto"><LCSDocumentPreview data={previewOf(form)} client={invoice.client} /></div></DocumentScaler>
         </div>
       </div>
-    </Modal>
   );
+}
+
+export function DocumentPreview({ invoice, onEdit, onClose }: { invoice: Invoice; onEdit: () => void; onClose: () => void }) {
+  const form = invoiceToForm(invoice);
+  return <Modal open size="lg" onClose={onClose} title={`${DOCUMENT_TYPE_LABELS[form.document_type]} ${form.doc_number}`.trim()}><DocumentSheet invoice={invoice} onEdit={onEdit} /></Modal>;
 }

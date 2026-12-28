@@ -40,7 +40,7 @@ function PickInvoice({ rows, onPick, onCreateInvoice }: { rows: OwedRow[]; onPic
       <ul className="space-y-2" aria-label="เลือกใบแจ้งหนี้ที่ลูกค้าจ่าย">
         {shown.map(({ invoice, left, late }) => (
           <li key={invoice.id}>
-            <button type="button" onClick={() => onPick(invoice.id)} className="flex w-full items-center gap-3 rounded-xl border border-border bg-background p-3.5 text-left transition-colors hover:bg-card-hover touch-manipulation">
+            <button type="button" onClick={() => onPick(invoice.id)} className="flex w-full items-center gap-3 rounded-lg border border-border bg-card p-3.5 text-left transition-colors hover:bg-card-hover touch-manipulation">
               <span className="min-w-0 flex-1">
                 <span className="block font-medium leading-snug">{invoice.client?.name ?? "ไม่ระบุลูกค้า"}</span>
                 <span className="block truncate text-sm text-muted">{invoice.title}</span>
@@ -112,9 +112,11 @@ function PaymentForm({ row, onBack, onSaved }: { row: OwedRow; onBack?: () => vo
   };
 
   return (
-    <form onSubmit={submit} onChange={() => setTouched(true)} className="space-y-5">
+    <div className="@container">
+    <form onSubmit={submit} onChange={() => setTouched(true)} className="grid gap-5 @2xl:grid-cols-2 @2xl:gap-x-8">
+      <div className="min-w-0 space-y-5">
       <FormError message={form.error} />
-      {onBack && <button type="button" onClick={onBack} disabled={form.saving} className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-accent hover:bg-card-hover"><ChevronLeft size={18} aria-hidden /> เลือกใบอื่น</button>}
+      {onBack && <button type="button" onClick={onBack} disabled={form.saving} className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-accent hover:bg-card-hover"><ChevronLeft size={18} aria-hidden /> เลือกใบอื่น</button>}
       <div className="rounded-2xl bg-surface-soft p-4">
         <p className="font-semibold leading-snug">{invoice.client?.name ?? "ไม่ระบุลูกค้า"}</p>
         <p className="text-sm text-muted wrap-anywhere">{[invoice.title, invoice.doc_number].filter(Boolean).join(" · ")}</p>
@@ -128,13 +130,17 @@ function PaymentForm({ row, onBack, onSaved }: { row: OwedRow; onBack?: () => vo
         shortcuts={[{ label: "เต็มจำนวน", value: left }, { label: "ครึ่งหนึ่ง", value: toBaht(Math.round(toSatang(left) / 2)) }]}
         hint={!valid ? undefined : after > 0 ? `เหลือค้างอีก ${formatBaht(after)}` : after < 0 ? <span className="font-medium text-(--status-red-fg)">เกินยอดค้าง {formatBaht(-after)}</span> : "จ่ายครบใบนี้พอดี"}
       />
+      </div>
+      <div className="min-w-0 space-y-5">
       <Input label="วันที่รับเงิน" type="date" value={paidAt} max={thaiDay()} onChange={(event) => setPaidAt(event.target.value)} required />
       <FormDisclosure title="ช่องทางและหมายเหตุ" hint={method}>
         <Input label="ช่องทางที่ลูกค้าจ่าย" value={method} maxLength={500} onChange={(event) => setMethod(event.target.value)} />
         <Input label="หมายเหตุ" value={note} maxLength={2000} onChange={(event) => setNote(event.target.value)} />
       </FormDisclosure>
-      <FormActions><Button type="submit" loading={form.saving} disabled={!valid || after < 0}>บันทึกรับเงิน{valid ? ` ${formatBaht(value)}` : ""}</Button></FormActions>
+      </div>
+      <div className="contents [&>*]:@2xl:col-span-2"><FormActions><Button type="submit" loading={form.saving} disabled={!valid || after < 0}>บันทึกรับเงิน{valid ? ` ${formatBaht(value)}` : ""}</Button></FormActions></div>
     </form>
+    </div>
   );
 }
 
@@ -146,7 +152,7 @@ export function ReceiveInvoice({ rows, invoiceId, onClose, onCreateInvoice, onOp
   if (row) return <PaymentForm key={row.invoice.id} row={row} onBack={rows.length > 1 ? () => setPicked(undefined) : undefined} onSaved={(invoice, amount, left) => setDone({ invoice, amount, left })} />;
   return (
     <div className="space-y-4">
-      {picked && <p className="rounded-xl bg-surface-soft px-4 py-3 text-sm">ใบแจ้งหนี้ใบนี้จ่ายครบแล้วหรือถูกลบไป เลือกใบอื่นที่ยังค้างได้</p>}
+      {picked && <p className="rounded-lg bg-surface-soft px-4 py-3 text-sm">ใบแจ้งหนี้ใบนี้จ่ายครบแล้วหรือถูกลบไป เลือกใบอื่นที่ยังค้างได้</p>}
       <PickInvoice rows={rows} onPick={setPicked} onCreateInvoice={onCreateInvoice} />
     </div>
   );

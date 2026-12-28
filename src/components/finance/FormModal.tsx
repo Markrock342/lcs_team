@@ -16,7 +16,7 @@ export function FormModal({ title, onClose, children }: { title: string; onClose
     onClose();
   }
   return (
-    <Modal open onClose={() => void close()} title={title}>
+    <Modal open size="lg" onClose={() => void close()} title={title}>
       <FormStateContext value={setState}>{children(state.saving)}</FormStateContext>
     </Modal>
   );

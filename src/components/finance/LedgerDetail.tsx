@@ -65,7 +65,7 @@ export function LedgerDetail({ entry, books, today, onClose }: { entry: Accounti
       <div className="space-y-5">
         <FormError message={error} />
         <div>
-          <p className={`text-3xl font-semibold tabular-nums wrap-anywhere ${income ? "text-(--status-green-fg)" : "text-(--status-red-fg)"}`}>{income ? "+" : "-"}{formatBaht(entry.amount)}</p>
+          <p className={`text-3xl font-semibold tabular-nums wrap-anywhere ${income ? "text-(--status-green-fg)" : ""}`}>{income ? "+" : "-"}{formatBaht(entry.amount)}</p>
           <p className="mt-1 font-medium wrap-anywhere">{entry.description}</p>
         </div>
         <dl className="divide-y divide-border">

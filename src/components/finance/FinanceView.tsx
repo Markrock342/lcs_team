@@ -8,6 +8,7 @@ import { PageHeader, PageShell, SegmentedTabs } from "@/components/mobile-ui";
 import { useRole } from "@/components/RoleProvider";
 import { ListSkeleton } from "@/components/Skeleton";
 import { ErrorState } from "@/components/ui";
+import { useWide } from "@/hooks/useWide";
 import { useData } from "@/lib/data/use-data";
 import type { AccountingCategory, AccountingTransaction, Invoice, TeamPayout } from "@/lib/extras-types";
 import { owedSummary } from "@/lib/finance/view";
@@ -56,11 +57,22 @@ export function FinanceView() {
   const tabs = TABS.filter((tab) => canKeepBooks || !tab.books);
   const tab = tabs.find(({ key }) => key === params.get("tab"))?.key ?? "owed";
   const [picked, setPicked] = useState<Dialog | null>(null);
+  // ใบที่แสดงในแผงข้างรายการ แยกจากหน้าต่าง ปิดฟอร์มแล้วแผงจึงยังเป็นใบเดิม
+  const [beside, setBeside] = useState<Invoice>();
   const today = thaiDay();
+  // จอกว้าง: แท็บเอกสารแสดงตัวอย่างข้างรายการ จึงไม่ต้องเปิดหน้าต่าง
+  const docked = useWide("(min-width: 80rem)") && tab === "documents";
 
   const documents = useData<{ invoices: Invoice[]; clients: Client[] }>(allowed ? "/api/neon/invoices" : null, FRESH);
   const linkedDocument = documents.data?.invoices.find((invoice) => invoice.id === params.get("doc"));
   const linked: Dialog | null = linkedDocument ? { kind: "open", invoice: linkedDocument } : dialogFromLink(params);
+  // มีลิงก์ใหม่เข้ามาขณะเปิดหน้าต่างค้างไว้ ให้ลิงก์ชนะ
+  const address = params.toString();
+  const [seen, setSeen] = useState(address);
+  if (seen !== address) {
+    setSeen(address);
+    if (dialogFromLink(params) || params.get("doc")) setPicked(null);
+  }
   const wanted = picked ?? linked;
   const dialog = wanted?.kind === "pay" && !canKeepBooks ? null : wanted;
   // บัญชีและรายชื่อโหลดเมื่อต้องใช้เท่านั้น หน้าแรกจึงมีคำขอเดียว
@@ -78,7 +90,11 @@ export function FinanceView() {
 
   const goTo = (next: Tab) => window.history.replaceState(null, "", next === "owed" ? "/finance" : `/finance?tab=${next}`);
   function open(next: Dialog | null) {
-    setPicked(next);
+    if (docked && linkedDocument) setBeside(linkedDocument);
+    if (docked && next?.kind === "open") {
+      setBeside(next.invoice);
+      setPicked(null);
+    } else setPicked(next);
     // ฟอร์มที่เปิดจากลิงก์: ปิดแล้วเอาคำสั่งออกจากที่อยู่ ไม่งั้นรีเฟรชแล้วเปิดซ้ำ
     if (linked) goTo(tab);
   }
@@ -91,7 +107,7 @@ export function FinanceView() {
 
   function content() {
     if (tab === "owed" && owed) return <OwedTab summary={owed} today={today} onReceive={receive} onOpen={openInvoice} onCreate={createInvoice} />;
-    if (tab === "documents" && invoices) return <DocumentsTab invoices={invoices} today={today} onCreate={() => open({ kind: "pick" })} onStart={(start) => open({ kind: "edit", start })} onOpen={openInvoice} onEdit={(invoice) => open({ kind: "edit", invoice })} onReceive={receive} />;
+    if (tab === "documents" && invoices) return <DocumentsTab invoices={invoices} today={today} docked={docked} selected={linkedDocument ?? beside} onCreate={() => open({ kind: "pick" })} onStart={(start) => open({ kind: "edit", start })} onOpen={openInvoice} onEdit={(invoice) => open({ kind: "edit", invoice })} onReceive={receive} />;
     if (tab === "ledger" && ledger.data && books) return <LedgerTab transactions={ledger.data.transactions} unposted={ledger.data.unposted} books={books} today={today} />;
     if (tab === "banks" && ledger.data && members) return <BanksTab members={members} payouts={ledger.data.payouts} today={today} onPay={(payeeId) => open({ kind: "pay", payeeId })} />;
     if (failed) return <ErrorState title="โหลดข้อมูลการเงินไม่สำเร็จ" description={failed.message} onRetry={retry} />;
@@ -104,7 +120,7 @@ export function FinanceView() {
       <PageHeader
         title="การเงิน"
         tabs={<SegmentedTabs<Tab> label="เลือกหน้าการเงิน" tabs={tabs.map(({ key, label }) => ({ key, label }))} active={tab} onChange={goTo} />}
-        more={canKeepBooks ? [{ label: "จ่ายเงิน", icon: <Send size={17} />, onClick: () => open({ kind: "pay" }) }] : []}
+        secondary={canKeepBooks && { label: "จ่ายเงิน", icon: <Send size={18} />, onClick: () => open({ kind: "pay" }) }}
         primary={{ label: "รับเงิน", icon: <HandCoins size={20} />, onClick: () => open({ kind: "receive" }) }}
       />
       {content()}
@@ -113,7 +129,7 @@ export function FinanceView() {
       {dialog?.kind === "pay" && <PayMoney payeeId={dialog.payeeId} state={booksState} onClose={close} />}
       {dialog?.kind === "pick" && <PickDocument onClose={close} onPick={(start) => open({ kind: "edit", start })} />}
       {dialog?.kind === "edit" && <DocumentEditor key={dialog.invoice?.id ?? "new"} start={dialog.start} invoice={dialog.invoice} clients={clients ?? []} onClose={close} onSaved={openInvoice} />}
-      {dialog?.kind === "open" && <DocumentPreview invoice={dialog.invoice} onEdit={() => open({ kind: "edit", invoice: dialog.invoice })} onClose={close} />}
+      {dialog?.kind === "open" && !docked && <DocumentPreview invoice={dialog.invoice} onEdit={() => open({ kind: "edit", invoice: dialog.invoice })} onClose={close} />}
     </PageShell>
   );
 }

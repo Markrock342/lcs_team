@@ -58,7 +58,9 @@ export function QuickPayoutForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <div className="@container">
+    <form onSubmit={onSubmit} className="grid gap-5 @2xl:grid-cols-2 @2xl:gap-x-8">
+      <div className="min-w-0 space-y-5">
       <PersonPicker
         label="โอนให้ใคร"
         value={form.payee_id}
@@ -96,6 +98,8 @@ export function QuickPayoutForm({
         </div>
       )}
 
+      </div>
+      <div className="min-w-0 space-y-5">
       <AmountField
         label="จำนวนเงินที่โอน"
         tone="expense"
@@ -132,6 +136,8 @@ export function QuickPayoutForm({
         />
       </FormDisclosure>
 
+      </div>
+      <div className="contents [&>*]:@2xl:col-span-2">
       <FormActions
         summary={
           selectedPayee
@@ -143,6 +149,8 @@ export function QuickPayoutForm({
           บันทึกการโอน
         </Button>
       </FormActions>
+      </div>
     </form>
+    </div>
   );
 }

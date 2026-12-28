@@ -44,7 +44,9 @@ export function QuickFundForm({
   const validAmount = Number.isFinite(amount) && amount > 0;
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <div className="@container">
+    <form onSubmit={onSubmit} className="grid gap-5 @2xl:grid-cols-2 @2xl:gap-x-8">
+      <div className="min-w-0 space-y-5">
       <PersonPicker
         label="ใครจ่าย"
         value={form.contributor_id}
@@ -57,6 +59,8 @@ export function QuickFundForm({
         }))}
       />
 
+      </div>
+      <div className="min-w-0 space-y-5">
       <AmountField
         label="จำนวนเงินที่เก็บ"
         tone="income"
@@ -93,6 +97,8 @@ export function QuickFundForm({
         />
       </FormDisclosure>
 
+      </div>
+      <div className="contents [&>*]:@2xl:col-span-2">
       <FormActions
         summary={
           contributor
@@ -104,6 +110,8 @@ export function QuickFundForm({
           บันทึกเข้ากองกลาง
         </Button>
       </FormActions>
+      </div>
     </form>
+    </div>
   );
 }

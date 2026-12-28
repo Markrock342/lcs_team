@@ -66,7 +66,9 @@ export function AccountingEntryForm({
     !!form.member_id || !!form.client_id || !!form.notes || (parseFloat(form.vat_amount) || 0) > 0;
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <div className="@container">
+    <form onSubmit={onSubmit} className="grid gap-5 @2xl:grid-cols-2 @2xl:gap-x-8">
+      <div className="min-w-0 space-y-5">
       {locked ? (
         <p className="rounded-2xl bg-surface-soft p-4 text-sm">
           <span className="block text-base font-semibold wrap-anywhere">{form.description} · {formatBaht(amount)}</span>
@@ -110,6 +112,8 @@ export function AccountingEntryForm({
         </>
       )}
 
+      </div>
+      <div className="min-w-0 space-y-5">
       <SlipField
         label="หลักฐาน (ไม่บังคับ)"
         file={slipFile}
@@ -166,6 +170,8 @@ export function AccountingEntryForm({
         />
       </FormDisclosure>
 
+      </div>
+      <div className="contents [&>*]:@2xl:col-span-2">
       <FormActions
         summary={
           validAmount
@@ -177,6 +183,8 @@ export function AccountingEntryForm({
           {editing ? "บันทึกการแก้ไข" : "บันทึกรายการ"}
         </Button>
       </FormActions>
+      </div>
     </form>
+    </div>
   );
 }
