@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, CornerDownRight, ExternalLink, Plus, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { Button, Drawer, EmptyState, ErrorState, Select } from "@/components/ui";
 import { FormDisclosure } from "@/components/form-ui";
+import { useKeptText } from "@/hooks/useKeptText";
 import { ListSkeleton } from "@/components/Skeleton";
 import { StageLabel, StageRing, stageIndex } from "@/components/StageRing";
 import { TaskAttachments } from "@/components/TaskAttachments";
@@ -12,7 +13,7 @@ import { TimeTracker } from "@/components/TimeTracker";
 import { useActionFeedback } from "@/components/workspace/ActionFeedback";
 import { TASK_COLUMNS, TASK_PRIORITY_LABELS } from "@/lib/constants";
 import { attachToTask, pastedFiles, toPending } from "@/lib/tasks/files";
-import { nextStep } from "@/lib/tasks/rules";
+import { dueText, nextStep } from "@/lib/tasks/rules";
 import { thaiDay } from "@/lib/thai-date";
 import type { Profile, Task, TaskPriority } from "@/lib/types";
 import { DraftField } from "./DraftField";
@@ -48,7 +49,7 @@ function PersonOptions({ people, current, empty }: { people: Profile[]; current?
 }
 
 function AddSubtask({ parent, api }: { parent: Task; api: TasksApi }) {
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useKeptText(`subtask:${parent.id}`);
   // รหัสเดิมจนกว่าจะสำเร็จ กดซ้ำจึงไม่ได้งานย่อยสองใบ
   const [id, setId] = useState(() => crypto.randomUUID());
   const [person, setPerson] = useState("");
@@ -95,12 +96,12 @@ function AddSubtask({ parent, api }: { parent: Task; api: TasksApi }) {
 }
 
 /** แถวข้อมูล: ป้ายซ้าย ค่าขวา ดูเป็นข้อความจนกว่าจะแตะ */
-function Property({ label, children }: { label: string; children: (id: string) => React.ReactNode }) {
+function Property({ label, aside, children }: { label: string; aside?: React.ReactNode; children: (id: string) => React.ReactNode }) {
   const id = useId();
   return (
-    <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2">
+    <div className="grid grid-cols-[5.25rem_minmax(0,1fr)] items-center gap-2 lg:grid-cols-[7rem_minmax(0,1fr)]">
       <label htmlFor={id} className="text-sm text-muted">{label}</label>
-      <div className="min-w-0">{children(id)}</div>
+      <div className="flex min-w-0 items-center gap-2"><div className="min-w-0 flex-1">{children(id)}</div>{aside}</div>
     </div>
   );
 }
@@ -131,6 +132,8 @@ function TaskDetails({ task, api, onOpen, onClose }: { task: Task; api: TasksApi
   const { toast } = useActionFeedback();
   const readOnly = !api.canEdit;
   const today = thaiDay();
+  const due = dueText(task, today);
+  const canTake = !readOnly && api.people.some((person) => person.id === api.userId);
   const parent = task.parent_id ? api.tasks.find((row) => row.id === task.parent_id) : undefined;
   const subtasks = api.tasks.filter((row) => row.parent_id === task.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const done = subtasks.filter((row) => row.status === "done").length;
@@ -159,17 +162,17 @@ function TaskDetails({ task, api, onOpen, onClose }: { task: Task; api: TasksApi
             <span className="truncate">งานหลัก: {parent.title}</span>
           </button>
         )}
-        <DraftField label="ชื่องาน" value={task.title} readOnly={readOnly} required onSave={(title, seen) => api.save(task, { title }, { title: seen })} />
+        <DraftField keep={`${task.id}:title`} label="ชื่องาน" value={task.title} readOnly={readOnly} required onSave={(title, seen) => api.save(task, { title }, { title: seen })} />
       </div>
       {readOnly ? <StageLabel status={task.status} /> : <StageSteps task={task} onPick={(to) => void api.changeStatus(task, to)} />}
       <div className="space-y-0.5">
-        <Property label="ผู้รับผิดชอบ">{(id) => (
+        <Property label="ผู้รับผิดชอบ" aside={!task.assigned_to && canTake && <Button type="button" variant="secondary" className="shrink-0 text-accent" onClick={() => void api.save(task, { assigned_to: api.userId })}>รับงานนี้</Button>}>{(id) => (
           <Select id={id} className={QUIET} disabled={readOnly} value={task.assigned_to ?? ""} onChange={(event) => void api.save(task, { assigned_to: event.target.value || null })}>
-            <PersonOptions people={api.people} current={task.assignee} empty="ยังไม่มีผู้รับผิดชอบ" />
+            <PersonOptions people={api.people} current={task.assignee} empty="ยังไม่มี" />
           </Select>
         )}</Property>
-        <Property label="กำหนดส่ง">{(id) => (
-          <DraftField id={id} label="กำหนดส่ง" kind="date" value={task.due_date ?? ""} readOnly={readOnly} onSave={(day, seen) => api.save(task, { due_date: day || null }, { due_date: seen || null })} />
+        <Property label="กำหนดส่ง" aside={(due?.late || due?.soon) && <span className={`shrink-0 rounded-lg px-2.5 py-1 text-sm font-semibold ${due.late ? "status-red" : "status-amber"}`}>{due.text}</span>}>{(id) => (
+          <DraftField keep={`${task.id}:due`} id={id} label="กำหนดส่ง" kind="date" value={task.due_date ?? ""} readOnly={readOnly} onSave={(day, seen) => api.save(task, { due_date: day || null }, { due_date: seen || null })} />
         )}</Property>
         <Property label="โปรเจกต์">{(id) => (
           <Select id={id} className={QUIET} disabled={readOnly} value={task.client_id ?? ""} onChange={(event) => void api.save(task, { client_id: event.target.value || null })}>
@@ -186,6 +189,7 @@ function TaskDetails({ task, api, onOpen, onClose }: { task: Task; api: TasksApi
       <div>
       <h3 className="text-sm font-semibold">รายละเอียด</h3>
       <DraftField
+        keep={`${task.id}:description`}
         label="รายละเอียด"
         kind="long"
         value={task.description ?? ""}
@@ -213,7 +217,7 @@ function TaskDetails({ task, api, onOpen, onClose }: { task: Task; api: TasksApi
           {subtasks.length > 0 && (
             <TaskSheet><ul className="divide-y divide-border">
               {subtasks.map((child) => (
-                <TaskRow key={child.id} task={child} today={today} canEdit={api.canEdit} onOpen={onOpen} onNext={(row, to) => void api.changeStatus(row, to)} />
+                <TaskRow key={child.id} task={child.client_id === task.client_id ? { ...child, client: undefined } : child} today={today} canEdit={api.canEdit} onOpen={onOpen} onNext={(row, to) => void api.changeStatus(row, to)} />
               ))}
             </ul></TaskSheet>
           )}
@@ -225,6 +229,7 @@ function TaskDetails({ task, api, onOpen, onClose }: { task: Task; api: TasksApi
 
       <FormDisclosure title="วันเริ่มและเวลาทำงาน" icon={<SlidersHorizontal size={18} />}>
         <Property label="วันเริ่ม">{(id) => <DraftField
+          keep={`${task.id}:start`}
           id={id}
           label="วันเริ่ม"
           kind="date"
@@ -256,28 +261,36 @@ function NextFooter({ task, api }: { task: Task; api: TasksApi }) {
 }
 
 /** แผงค้างข้างรายการบนจอกว้าง ไม่บังรายการและไม่ล็อกหน้า */
-function DockedPanel({ title, onClose, footer, children }: { title: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode }) {
+function DockedPanel({ taskId, title, onClose, footer, children }: { taskId: string; title: string; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode }) {
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
+  const beforeRef = useRef<HTMLElement | null>(null);
   useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
+    // ปิดแล้วกลับไปแถวของงานที่ดูอยู่ล่าสุด
+    const active = document.activeElement as HTMLElement | null;
+    if (active !== document.body && !panelRef.current?.contains(active)) beforeRef.current = active;
+  }, [taskId]);
+  useEffect(() => {
     const panel = panelRef.current;
     panel?.focus({ preventScroll: true });
     function onKey(event: KeyboardEvent) {
+      const target = event.target as Element;
+      // ช่องค้นหาของหน้าใช้ Esc ล้างคำค้นเอง
+      if (!panel?.contains(target) && target.matches("input, textarea, select")) return;
       // มีหน้าต่างซ้อนอยู่ ให้หน้าต่างนั้นปิดก่อน
       if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("[aria-modal=true], dialog[open]")) closeRef.current();
     }
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      if (!document.activeElement || document.activeElement === document.body || panel?.contains(document.activeElement)) before?.focus({ preventScroll: true });
+      if (!document.activeElement || document.activeElement === document.body || panel?.contains(document.activeElement)) beforeRef.current?.focus({ preventScroll: true });
     };
   }, []);
   return (
     <aside ref={panelRef} data-task-panel tabIndex={-1} aria-label={title} className="sticky top-20 flex h-[calc(100dvh-6.5rem)] flex-col overflow-clip rounded-xl border border-border bg-card focus-visible:outline-none">
-      <div className="flex shrink-0 items-center justify-between border-b border-border pl-5 pr-2">
-        <h2 className="font-semibold">{title}</h2>
+      <div className="flex shrink-0 items-center justify-between border-b border-border gap-2 pl-5 pr-2">
+        <h2 className="truncate font-semibold">{title}</h2>
         <button type="button" onClick={onClose} aria-label="ปิด" className="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-card-hover hover:text-foreground"><X size={18} aria-hidden /></button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
@@ -301,7 +314,7 @@ export function TaskPanel({ taskId, api, docked = false, onOpen, onClose }: { ta
     return () => { live = false; };
   }, [missing, checked, reload]);
 
-  const title = task?.parent_id ? "งานย่อย" : "งาน";
+  const title = task?.client?.name ?? (task?.parent_id ? "งานย่อย" : "งาน");
   const footer = task && api.canEdit && nextStep(task.status) ? <NextFooter task={task} api={api} /> : undefined;
   const body = task ? (
     <TaskDetails key={task.id} task={task} api={api} onOpen={onOpen} onClose={onClose} />
@@ -313,6 +326,6 @@ export function TaskPanel({ taskId, api, docked = false, onOpen, onClose }: { ta
     <EmptyState icon={<Trash2 size={24} />} title="ไม่พบงานนี้" description="งานอาจถูกลบไปแล้ว" action={<Button variant="secondary" onClick={onClose}>ปิด</Button>} />
   );
 
-  if (docked) return taskId ? <DockedPanel title={title} onClose={onClose} footer={footer}>{body}</DockedPanel> : null;
+  if (docked) return taskId ? <DockedPanel taskId={taskId} title={title} onClose={onClose} footer={footer}>{body}</DockedPanel> : null;
   return <Drawer open={Boolean(taskId)} onClose={onClose} title={title} footer={footer}>{body}</Drawer>;
 }

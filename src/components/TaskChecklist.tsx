@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useKeptText } from "@/hooks/useKeptText";
 import { Check, Plus, Trash2 } from "lucide-react";
 import { Skeleton } from "@/components/Skeleton";
 import { useData } from "@/lib/data/use-data";
@@ -21,7 +22,7 @@ export function TaskChecklist({ taskId }: { taskId: string }) {
     `/api/neon/checklist?taskId=${encodeURIComponent(taskId)}`,
   );
   const items = data?.items ?? [];
-  const [newTitle, setNewTitle] = useState("");
+  const [newTitle, setNewTitle] = useKeptText(`checklist:${taskId}`);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
 

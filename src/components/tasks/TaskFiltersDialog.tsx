@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Modal, Select } from "@/components/ui";
+import { Button, Input, Modal, Select } from "@/components/ui";
 import { FormDisclosure } from "@/components/form-ui";
 import { SavedViewsBar } from "@/components/workspace/SavedViewsBar";
 import { TASK_COLUMNS, TASK_PRIORITY_LABELS } from "@/lib/constants";
@@ -28,6 +28,7 @@ export function TaskFiltersDialog({ open, onClose, filters, onChange, mine, onTa
   return (
     <Modal open={open} onClose={onClose} title="ตัวกรอง">
       <div className="space-y-4">
+        <div className="lg:hidden"><Input label="ค้นหางาน" type="search" placeholder="ชื่องานหรือโปรเจกต์" value={filters.query} onChange={(event) => set({ query: event.target.value })} /></div>
         <Select label="โปรเจกต์" value={filters.client} onChange={(event) => set({ client: event.target.value })}>
           <option value="">ทุกโปรเจกต์</option>
           {api.clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}

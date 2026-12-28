@@ -132,12 +132,13 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
               event.currentTarget.form?.requestSubmit();
             }}
             placeholder="ต้องทำอะไร"
-            className="field-sizing-content -mx-3 block w-[calc(100%+1.5rem)] resize-none rounded-lg border-0 bg-transparent min-h-11 px-3 py-1.5 text-xl font-semibold leading-snug placeholder:font-normal placeholder:text-muted focus-visible:outline-none"
+            className="field-sizing-content block w-full resize-none border-0 border-b border-control bg-transparent min-h-11 px-0 py-1.5 transition-[border-color,box-shadow] outline-none! focus-visible:border-accent focus-visible:shadow-[0_1px_0_var(--accent)] text-xl font-semibold leading-snug placeholder:font-normal placeholder:text-muted"
           />
           {clientId && project && <p className="text-sm text-muted">โปรเจกต์ {project.name}</p>}
           <PeopleChips
             label="ผู้รับผิดชอบ"
             people={api.people}
+            me={api.userId}
             value={draft.people}
             onChange={(people) => set({ people })}
             hint={draft.people.length > 1 ? `แต่ละคนได้งานย่อยของตัวเอง รวม ${draft.people.length} งาน` : undefined}

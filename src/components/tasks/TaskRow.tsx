@@ -13,6 +13,8 @@ import { useSwipeRight } from "./use-swipe";
 export type RowActions = {
   canEdit: boolean;
   today: string;
+  /** งานของตัวเองล้วน ไม่ต้องบอกซ้ำว่าใครทำ */
+  mine?: boolean;
   /** งานที่เปิดค้างอยู่ในแผงข้าง */
   openId?: string | null;
   onOpen: (id: string) => void;
@@ -20,15 +22,16 @@ export type RowActions = {
 };
 
 /** คอลัมน์ของตารางงาน ใช้เมื่อกรอบกว้างพอ แคบกว่านั้นเป็นแถวสองบรรทัด */
-const COLUMNS = "@4xl:grid @4xl:grid-cols-[7.5rem_minmax(0,1fr)_minmax(0,10.5rem)_8.5rem_7.5rem_4.5rem_6rem] @4xl:gap-x-3";
+const COLUMNS = "@4xl:grid @4xl:grid-cols-[7.5rem_minmax(0,1.8fr)_minmax(0,1fr)_8.5rem_7.5rem_4.5rem_6rem] @4xl:gap-x-3";
+const MY_COLUMNS = "@4xl:grid @4xl:grid-cols-[7.5rem_minmax(0,1.8fr)_minmax(0,1fr)_7.5rem_4.5rem_6rem] @4xl:gap-x-3";
 
 /** แผ่นขาวของรายการงาน · head = มีหัวคอลัมน์เมื่อกว้างพอ */
-export function TaskSheet({ head = false, className = "", children }: { head?: boolean; className?: string; children: React.ReactNode }) {
+export function TaskSheet({ head = false, mine = false, className = "", children }: { head?: boolean; mine?: boolean; className?: string; children: React.ReactNode }) {
   return (
     <div className={`@container overflow-clip rounded-xl border border-border bg-card ${className}`}>
       {head && (
-        <div aria-hidden className={`hidden h-9 items-center border-b border-border px-4 text-xs text-muted ${COLUMNS}`}>
-          <span>ขั้น</span><span>งาน</span><span>โปรเจกต์</span><span>ผู้รับผิดชอบ</span><span>กำหนดส่ง</span><span /><span />
+        <div aria-hidden className={`hidden h-9 items-center border-b border-border px-4 text-xs text-muted ${mine ? MY_COLUMNS : COLUMNS}`}>
+          <span>ขั้น</span><span>งาน</span><span>โปรเจกต์</span>{!mine && <span>ผู้รับผิดชอบ</span>}<span>กำหนดส่ง</span><span /><span />
         </div>
       )}
       {children}
@@ -48,7 +51,8 @@ export function DueLabel({ task, today }: { task: Pick<Task, "due_date" | "statu
   );
 }
 
-export function NextStepButton({ task, onNext, className = "" }: { task: Task; onNext: RowActions["onNext"]; className?: string }) {
+/** tone: soft = งานเร่ง ให้ปุ่มเด่นกว่าแถวอื่น · quiet = ข้อความเฉยๆ บนตาราง */
+export function NextStepButton({ task, onNext, tone = "line", className = "" }: { task: Task; onNext: RowActions["onNext"]; tone?: "line" | "soft" | "quiet"; className?: string }) {
   const step = nextStep(task.status);
   if (!step) return null;
   return (
@@ -56,7 +60,7 @@ export function NextStepButton({ task, onNext, className = "" }: { task: Task; o
       type="button"
       onClick={() => onNext(task, step.to)}
       aria-label={`${step.label}: ${task.title}`}
-      className={`inline-flex min-h-11 shrink-0 touch-manipulation items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-border bg-card px-3 text-sm font-medium text-accent transition-colors hover:border-accent hover:bg-accent-soft active:bg-accent-soft lg:min-h-8 ${className}`}
+      className={`inline-flex min-h-11 shrink-0 touch-manipulation items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-3 text-sm font-medium text-accent transition-colors hover:border-accent hover:bg-accent-soft active:bg-accent-soft lg:min-h-8 ${{ line: "border-border bg-card", soft: "border-transparent bg-accent-soft", quiet: "border-border bg-card @4xl:border-transparent @4xl:bg-transparent" }[tone]} ${className}`}
     >
       {step.to === "done" && <Check size={15} aria-hidden />}
       {step.label}
@@ -107,6 +111,7 @@ export function TaskRow({ task, subtasks = [], allSubtasks = [], parentTitle, op
   const done = allSubtasks.filter((child) => child.status === "done").length;
   const from = parentTitle && parentTitle !== task.title ? parentTitle : undefined;
   const place = task.client?.name;
+  const due = dueText(task, actions.today);
   const stage = (
     <>
       <StageRing status={task.status} />
@@ -116,19 +121,20 @@ export function TaskRow({ task, subtasks = [], allSubtasks = [], parentTitle, op
 
   return (
     <li className="relative">
+      <div className="relative">
       {step && <span aria-hidden className="swipe-hint absolute inset-y-0 left-0 flex items-center gap-2 bg-accent-soft px-4 text-sm font-medium text-accent"><StageRing status={step.to} /> {step.label}</span>}
       <div
         ref={rowRef}
         {...swipe}
         data-open={actions.openId === task.id || undefined}
-        className={`group/row relative flex min-h-16 touch-pan-y items-center gap-2 bg-card pr-3 transition-colors hover:bg-card-hover data-open:bg-accent-soft @4xl:min-h-11 @4xl:pr-4 ${nested ? "pl-6 @4xl:pl-10" : "pl-2 @4xl:pl-4"} ${COLUMNS}`}
+        className={`group/row relative flex min-h-16 touch-pan-y items-center gap-2 bg-card pr-3 transition-colors hover:bg-card-hover data-open:bg-accent-soft @4xl:min-h-11 @4xl:pr-4 ${nested ? "pl-6 @4xl:pl-10" : "pl-2 @4xl:pl-4"} ${actions.mine ? MY_COLUMNS : COLUMNS}`}
       >
         {actions.canEdit ? (
           <button
             type="button"
             aria-label={`ย้ายขั้น: ${task.title} ตอนนี้${TASK_STATUS_LABELS[task.status]}`}
             aria-haspopup="dialog"
-            onClick={(event) => setMenuAt(event.currentTarget.getBoundingClientRect())}
+            onClick={(event) => setMenuAt(menuAt ? null : event.currentTarget.getBoundingClientRect())}
             className="relative z-10 flex size-11 shrink-0 touch-manipulation items-center justify-center gap-2 rounded-lg hover:bg-surface-raised @4xl:-ml-2 @4xl:h-8 @4xl:w-auto @4xl:justify-start @4xl:px-2"
           >
             {stage}
@@ -144,12 +150,12 @@ export function TaskRow({ task, subtasks = [], allSubtasks = [], parentTitle, op
             <span className="flex items-baseline gap-2">
               <span className={`truncate font-medium @4xl:text-sm ${task.status === "done" ? "text-muted" : ""}`}>{task.title}</span>
               {task.priority === "urgent" && <span className="shrink-0 text-xs font-semibold text-(--status-red-fg)">ด่วน</span>}
-              {from && <span className="hidden min-w-0 shrink-[3] truncate text-xs font-normal text-muted @4xl:inline">{from}</span>}
+              {from && <span className="hidden min-w-0 shrink-[3] truncate text-sm font-normal text-muted @4xl:inline">{from}</span>}
             </span>
-            <span className="mt-0.5 flex min-w-0 items-center gap-x-2.5 overflow-hidden whitespace-nowrap text-xs text-muted @4xl:hidden">
-              <span>{TASK_STATUS_LABELS[task.status]}</span>
+            <span className="mt-0.5 flex min-w-0 items-center gap-x-2.5 overflow-hidden whitespace-nowrap text-sm text-muted @4xl:hidden">
+              <span className="sr-only">{TASK_STATUS_LABELS[task.status]}</span>
               <DueLabel task={task} today={actions.today} />
-              <Assignee task={task} />
+              {!actions.mine && <Assignee task={task} />}
               <span className="min-w-0 truncate">{[place, from].filter(Boolean).join(" · ")}</span>
               <Counts task={task} />
             </span>
@@ -168,10 +174,11 @@ export function TaskRow({ task, subtasks = [], allSubtasks = [], parentTitle, op
         </span>
 
         <span className="hidden truncate text-sm text-muted @4xl:block">{place}</span>
-        <span className="hidden min-w-0 text-sm @4xl:flex"><Assignee task={task} named /></span>
+        {!actions.mine && <span className="hidden min-w-0 text-sm @4xl:flex"><Assignee task={task} named /></span>}
         <span className="hidden text-sm text-muted @4xl:block"><DueLabel task={task} today={actions.today} /></span>
         <span className="hidden items-center gap-2 text-xs text-muted @4xl:flex"><Counts task={task} /></span>
-        <span className="relative z-10 flex shrink-0 justify-end">{actions.canEdit && <NextStepButton task={task} onNext={actions.onNext} className="@4xl:w-24" />}</span>
+        <span className="relative z-10 flex shrink-0 justify-end">{actions.canEdit && <NextStepButton task={task} onNext={actions.onNext} tone={due?.late || due?.soon ? "soft" : "quiet"} className="@4xl:w-24" />}</span>
+      </div>
       </div>
       {subtasks.length > 0 && open && (
         <ul className="divide-y divide-border border-t border-border">

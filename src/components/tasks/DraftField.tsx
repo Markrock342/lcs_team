@@ -14,11 +14,16 @@ type Props = {
   placeholder?: string;
   /** มีป้ายชื่ออยู่ข้างช่องแล้ว */
   id?: string;
+  /** รหัสของช่องนี้ ข้อความที่บันทึกไม่ได้จะรออยู่แม้สลับไปงานอื่น */
+  keep?: string;
   onPaste?: React.ClipboardEventHandler;
 };
 
 /** ดูเป็นข้อความ แตะแล้วจึงเห็นช่อง */
 const QUIET = "-mx-3 w-[calc(100%+1.5rem)] border-transparent bg-transparent px-3 hover:border-border read-only:hover:border-transparent";
+
+/** ข้อความที่ยังบันทึกไม่ได้ รอให้เจ้าของเลือกว่าจะใช้ของใคร */
+const unsaved = new Map<string, { text: string; seen: string }>();
 
 const DATE_WAIT_MS = 700;
 
@@ -28,11 +33,12 @@ const changed = (text: string | null, seen: string, required?: boolean): text is
   text !== null && text.trim() !== seen.trim() && !(required && !text.trim());
 
 /** แก้ในที่: บันทึกเองเมื่อออกจากช่องหรือปิดแผง ไม่ต้องหาปุ่มบันทึก */
-export function DraftField({ label, value, onSave, kind = "title", readOnly, required, placeholder, onPaste, id }: Props) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
-  const seen = useRef(value);
-  const failed = useRef(false);
+export function DraftField({ label, value, onSave, kind = "title", readOnly, required, placeholder, onPaste, id, keep }: Props) {
+  const [waiting] = useState(() => (keep ? unsaved.get(keep) : undefined));
+  const [draft, setDraft] = useState<string | null>(waiting?.text ?? null);
+  const [state, setState] = useState<"idle" | "saving" | "failed">(waiting ? "failed" : "idle");
+  const seen = useRef(waiting?.seen ?? value);
+  const failed = useRef(Boolean(waiting));
   const latest = useRef({ draft, value, onSave, required });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -60,6 +66,12 @@ export function DraftField({ label, value, onSave, kind = "title", readOnly, req
     setState(ok ? "idle" : "failed");
     if (ok) setDraft((current) => (current === text ? null : current));
   }
+
+  useEffect(() => {
+    if (!keep) return;
+    if (state === "failed" && draft !== null) unsaved.set(keep, { text: draft, seen: seen.current });
+    else unsaved.delete(keep);
+  }, [keep, state, draft]);
 
   useEffect(() => () => {
     // ปิดแผงทั้งที่ยังพิมพ์ค้าง

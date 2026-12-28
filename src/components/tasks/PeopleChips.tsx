@@ -5,18 +5,21 @@ import { Avatar } from "@/components/ui";
 import type { Profile } from "@/lib/types";
 
 /** เลือกคนด้วยการแตะครั้งเดียว เลือกได้หลายคน */
-export function PeopleChips({ label, hint, people, value, onChange }: {
+export function PeopleChips({ label, hint, people, me, value, onChange }: {
   label: string;
   hint?: string;
   people: Profile[];
+  /** ตัวเองอยู่ชิปแรกเสมอ */
+  me?: string;
   value: string[];
   onChange: (ids: string[]) => void;
 }) {
+  const sorted = [...people].sort((a, b) => Number(b.id === me) - Number(a.id === me));
   return (
     <div className="space-y-1.5">
       <p className="text-sm font-medium">{label}</p>
-      <div role="group" aria-label={label} className="flex gap-2 max-sm:-mx-5 max-sm:overflow-x-auto max-sm:px-5 max-sm:scrollbar-none sm:flex-wrap">
-        {people.map((person) => {
+      <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+        {sorted.map((person) => {
           const active = value.includes(person.id);
           return (
             <button
@@ -31,7 +34,7 @@ export function PeopleChips({ label, hint, people, value, onChange }: {
               {active
                 ? <span className="check-pop flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent"><Check size={15} /></span>
                 : <Avatar name={person.display_name} src={person.avatar_url} size="sm" />}
-              <span className="truncate">{person.display_name}</span>
+              <span className="truncate">{person.display_name}{person.id === me && <span className="font-normal text-muted"> (ฉัน)</span>}</span>
             </button>
           );
         })}

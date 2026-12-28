@@ -13,12 +13,12 @@ export function TaskGroups({ rows, subtasks, titles, openSubtasks, className, ..
   className?: string;
 }) {
   return (
-    <TaskSheet head className={className}>
+    <TaskSheet head mine={actions.mine} className={className}>
       {groupByDue(rows, actions.today).map((group) => (
         <section key={group.key} aria-labelledby={`due-${group.key}`} className="border-border not-last:border-b">
-          <h2 id={`due-${group.key}`} className={`flex h-9 items-center gap-2 border-b border-border bg-surface-soft px-4 text-sm font-semibold ${group.key === "overdue" ? "text-(--status-red-fg)" : ""}`}>
+          <h2 id={`due-${group.key}`} className={`flex h-9 items-center gap-2 border-b border-border px-4 font-semibold ${group.key === "overdue" ? "bg-(--status-red-bg) text-(--status-red-fg)" : "bg-surface-soft"}`}>
             {group.key === "overdue" && <AlertTriangle size={15} aria-hidden />}
-            {DUE_GROUP_LABELS[group.key]} <span className="font-normal tabular-nums text-muted">{group.rows.length}</span>
+            {DUE_GROUP_LABELS[group.key]} <span className="font-normal tabular-nums">{group.rows.length}</span>
           </h2>
           <ul className="divide-y divide-border">
             {group.rows.map((row) => (

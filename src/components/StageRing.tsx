@@ -2,33 +2,22 @@ import { TASK_COLUMNS, TASK_STATUS_LABELS } from "@/lib/constants";
 import type { TaskStatus } from "@/lib/types";
 
 const COLORS = ["var(--stage-todo)", "var(--stage-doing)", "var(--stage-review)", "var(--stage-done)"];
-const GAP = 14;
-const ARC = 90 - GAP;
+/** ส่วนที่เติมในวงของแต่ละขั้น */
+const FILL = [0, 50, 75, 100];
 
 export function stageIndex(status: TaskStatus) {
   return Math.max(0, TASK_COLUMNS.findIndex((column) => column.statuses.includes(status)));
 }
 
-/** วงขั้นงาน 4 ช่วง: เติมตามขั้นที่ถึงแล้ว จำนวนช่วงบอกขั้นได้แม้แยกสีไม่ออก */
+/** วงขั้นงาน: วงว่าง → ครึ่ง → สามในสี่ → เต็มและติ๊ก รูปทรงบอกขั้นได้แม้แยกสีไม่ออก */
 export function StageRing({ status, size = 20, className = "" }: { status: TaskStatus; size?: number; className?: string }) {
   const at = stageIndex(status);
+  const color = COLORS[at];
   return (
-    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden className={`shrink-0 ${className}`}>
-      {COLORS.map((_, index) => (
-        <circle
-          key={index}
-          cx="10"
-          cy="10"
-          r="7.75"
-          pathLength="360"
-          strokeWidth="3"
-          strokeDasharray={`${ARC} ${360 - ARC}`}
-          transform={`rotate(${index * 90 - 90 + GAP / 2} 10 10)`}
-          className="stage-segment"
-          style={{ stroke: index <= at ? COLORS[at] : "var(--stage-track)", transitionDelay: `${index * 30}ms` }}
-        />
-      ))}
-      {at === 3 && <path d="M6.9 10.2l2.2 2.2 4-4.4" stroke={COLORS[3]} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="check-pop origin-center" />}
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden className={`stage-ring shrink-0 ${className}`}>
+      <circle cx="10" cy="10" r="8" strokeWidth="2" style={{ stroke: color, fill: at === 3 ? color : "transparent" }} />
+      {at < 3 && <circle cx="10" cy="10" r="2.6" pathLength="100" strokeWidth="5.2" transform="rotate(-90 10 10)" className="stage-fill" style={{ stroke: color, strokeDasharray: `${FILL[at]} 100` }} />}
+      {at === 3 && <path d="M6.5 10.3l2.4 2.4 4.6-5" stroke="var(--card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="check-pop origin-center" />}
     </svg>
   );
 }

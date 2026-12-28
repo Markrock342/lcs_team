@@ -39,11 +39,9 @@ export function TasksView() {
   const [tab, setTab] = useState<Tab>(() => (linkStatus === "done" ? "done" : linkStatus || params.get("client") || params.get("assignee") ? "team" : "mine"));
   const [view, setView] = useStoredChoice("lcs-tasks-view", VIEWS, "list");
   const [filterOpen, setFilterOpen] = useState(false);
-  const [searching, setSearching] = useState(false);
   const [creating, setCreating] = useState(false);
   const docked = useWide("(min-width: 96rem)");
   const [doneLimit, setDoneLimit] = useState(DONE_PAGE);
-  const showSearch = searching || Boolean(filters.query);
   const createOpen = api.canEdit && (creating || params.get("create") === "1");
 
   const { tasks, userId } = api;
@@ -75,7 +73,10 @@ export function TasksView() {
     setCreating(false);
     if (params.get("create")) panel.close();
   };
-  const actions = { canEdit: api.canEdit, today, openId: panel.openId, onOpen: panel.open, onNext: (task: Parameters<typeof api.changeStatus>[0], to: Parameters<typeof api.changeStatus>[1]) => void api.changeStatus(task, to) };
+  const toggle = board
+    ? { label: "รายการ", icon: <List size={18} aria-hidden />, onClick: () => setView("list") }
+    : { label: "กระดาน", icon: <LayoutGrid size={18} aria-hidden />, onClick: () => setView("board") };
+  const actions = { canEdit: api.canEdit, today, mine: tab === "mine", openId: panel.openId, onOpen: panel.open, onNext: (task: Parameters<typeof api.changeStatus>[0], to: Parameters<typeof api.changeStatus>[1]) => void api.changeStatus(task, to) };
 
   function content() {
     if (api.loading) return <ListSkeleton rows={6} label="กำลังโหลดงาน" />;
@@ -89,7 +90,7 @@ export function TasksView() {
     if (!count) {
       return <EmptyState icon={<CheckSquare size={26} />} title={tab === "done" ? "ยังไม่มีงานที่เสร็จ" : "ยังไม่มีงาน"} description={tab === "done" ? "งานที่กดเสร็จแล้วจะอยู่ที่นี่" : "สร้างงานแรกแล้วเลือกคนที่รับผิดชอบ"} action={tab === "team" && api.canEdit ? <Button onClick={() => setCreating(true)}><Plus size={17} /> สร้างงาน</Button> : undefined} />;
     }
-    if (board) return <TaskBoard tasks={boardTasks} titles={titles} today={today} canEdit={api.canEdit} openId={panel.openId} onOpen={panel.open} onMove={(task, to) => void api.changeStatus(task, to)} onShowDone={() => setTab("done")} />;
+    if (board) return <TaskBoard tasks={boardTasks} titles={titles} today={today} canEdit={api.canEdit} mine={tab === "mine"} openId={panel.openId} onOpen={panel.open} onMove={(task, to) => void api.changeStatus(task, to)} onShowDone={() => setTab("done")} />;
     if (tab === "done") {
       return (
         <div className="space-y-3">
@@ -117,8 +118,8 @@ export function TasksView() {
                 tabs={[{ key: "mine", label: "ของฉัน", count: api.loading ? undefined : mine }, { key: "team", label: "ทั้งทีม" }, { key: "done", label: "เสร็จแล้ว" }]}
               />
             </div>
-            <button type="button" aria-label="ค้นหางาน" aria-expanded={showSearch} onClick={() => { if (showSearch) setFilters({ ...filters, query: "" }); setSearching(!showSearch); }} className={TOOL}>{showSearch ? <X size={20} aria-hidden /> : <Search size={20} aria-hidden />}</button>
-            <button type="button" aria-label={`ตัวกรอง${chips.length ? ` ใช้อยู่ ${chips.length}` : ""}`} onClick={() => setFilterOpen(true)} className={`${TOOL} ${chips.length ? "bg-accent-soft text-accent" : ""}`}><SlidersHorizontal size={20} aria-hidden /></button>
+            {tab !== "done" && <button type="button" aria-label={toggle.label} onClick={toggle.onClick} className={TOOL}>{toggle.icon}</button>}
+            <button type="button" aria-label={`ค้นหาและตัวกรอง${chips.length ? ` ใช้อยู่ ${chips.length}` : ""}`} onClick={() => setFilterOpen(true)} className={`${TOOL} ${chips.length ? "bg-accent-soft text-accent" : ""}`}><SlidersHorizontal size={20} aria-hidden /></button>
           </div>
         }
         tools={<>
@@ -126,14 +127,15 @@ export function TasksView() {
           <Button type="button" variant="secondary" className="max-lg:hidden" onClick={() => setFilterOpen(true)}>
             <SlidersHorizontal size={16} aria-hidden /> ตัวกรอง{chips.length > 0 && ` (${chips.length})`}
           </Button>
+          {tab !== "done" && <Button type="button" variant="secondary" className="max-lg:hidden" onClick={toggle.onClick}>{toggle.icon}{toggle.label}</Button>}
         </>}
-        toolsClosed={!showSearch}
-        more={tab === "done" ? [] : [board ? { label: "รายการ", icon: <List size={17} aria-hidden />, onClick: () => setView("list") } : { label: "กระดาน", icon: <LayoutGrid size={17} aria-hidden />, onClick: () => setView("board") }]}
+        toolsClosed
         primary={api.canEdit && { label: "สร้างงาน", icon: <Plus size={20} />, onClick: () => setCreating(true) }}
       />
 
-      {chips.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+      {(chips.length > 0 || filters.query) && (
+        <div className={`flex flex-wrap gap-2 ${chips.length ? "" : "lg:hidden"}`}>
+          {filters.query && <button type="button" aria-label="ล้างคำค้น" onClick={() => setFilters({ ...filters, query: "" })} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-sm font-medium text-accent lg:hidden"><span className="truncate">ค้นหา: {filters.query}</span><X size={14} aria-hidden className="shrink-0" /></button>}
           {chips.map((chip) => (
             <button key={chip.key} type="button" aria-label={`เอาตัวกรอง ${chip.label} ออก`} onClick={() => setFilters({ ...filters, [chip.key]: "" })} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-sm font-medium text-accent hover:bg-accent-soft">
               <span className="truncate">{chip.label}</span><X size={14} aria-hidden className="shrink-0" />

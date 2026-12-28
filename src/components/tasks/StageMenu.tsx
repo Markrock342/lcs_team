@@ -31,7 +31,8 @@ function Choices({ task, onPick }: { task: Task; onPick: (to: TaskStatus) => voi
 export function StageMenu({ task, at, onClose, onPick }: { task: Task; at: DOMRect; onClose: () => void; onPick: (to: TaskStatus) => void }) {
   const wide = useWide("(min-width: 64rem)");
   const pick = (to: TaskStatus) => { onClose(); onPick(to); };
-  if (!wide) return <Modal open onClose={onClose} title="ย้ายงานไปขั้นไหน"><div className="-mx-2"><p className="truncate px-3 pb-2 text-sm text-muted">{task.title}</p><Choices task={task} onPick={pick} /></div></Modal>;
+  // วางนอกรายการ กรอบของรายการจึงไม่ตัดแผ่น
+  if (!wide) return createPortal(<Modal open onClose={onClose} title="ย้ายงานไปขั้นไหน"><div className="-mx-2"><p className="truncate px-3 pb-2 text-sm text-muted">{task.title}</p><Choices task={task} onPick={pick} /></div></Modal>, document.body);
   return <Floating at={at} label={`ย้ายขั้น ${task.title}`} onClose={onClose}><Choices task={task} onPick={pick} /></Floating>;
 }
 
@@ -45,9 +46,9 @@ function Floating({ at, label, onClose, children }: { at: DOMRect; label: string
     const box = boxRef.current;
     box?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
     const close = () => closeRef.current();
-    function onPointer(event: PointerEvent) { if (!box?.contains(event.target as Node)) close(); }
+    function onPointer(event: PointerEvent) { if (!box?.contains(event.target as Node) && !before?.contains(event.target as Node)) close(); }
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); before?.focus(); }
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
       if (event.key === "Tab") close();
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       event.preventDefault();
@@ -65,6 +66,7 @@ function Floating({ at, label, onClose, children }: { at: DOMRect; label: string
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey, true);
       window.removeEventListener("scroll", close, { capture: true });
+      if (!document.activeElement || document.activeElement === document.body) before?.focus({ preventScroll: true });
     };
   }, []);
 

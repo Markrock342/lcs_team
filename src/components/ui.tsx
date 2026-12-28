@@ -194,13 +194,8 @@ export function Avatar({
   size?: "xs" | "sm" | "md" | "lg";
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const initials = name
-    .split(" ")
-    // สระหน้าไม่ใช่ตัวแรกของชื่อที่คนเรียก
-    .map((n) => n.replace(/^[เแโใไ]/, "")[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  // ชื่อไทยใช้สองตัวแรกของชื่อเล่น คนที่ขึ้นต้นด้วยพยัญชนะเดียวกันจึงยังแยกกันได้
+  const initials = /^[ก-๙]/.test(name) ? name.slice(0, 2) : name.split(" ").map((word) => word[0]).join("").slice(0, 2).toUpperCase();
 
   const sizeClass = {
     xs: "w-6 h-6 text-xs",
@@ -231,7 +226,7 @@ export function Avatar({
     "bg-(--avatar-4)",
     "bg-(--avatar-5)",
   ];
-  const colorIndex = name.charCodeAt(0) % colors.length;
+  const colorIndex = [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 0) % colors.length;
 
   return (
     <div

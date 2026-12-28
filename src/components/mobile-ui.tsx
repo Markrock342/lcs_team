@@ -120,33 +120,35 @@ export function PageHeader({ title, description, back, tabs, tools, toolsClosed 
   );
 }
 
-/** ปุ่มหลักบนมือถือ อยู่ใกล้นิ้วโป้ง · เลื่อนลงแล้วเหลือแต่ไอคอน */
+/** ปุ่มหลักบนมือถือ อยู่ใกล้นิ้วโป้ง · เลื่อนลงแล้วหลบ ไม่บังแถวที่กำลังอ่าน */
 function FloatingAction({ label, icon, onClick, disabled, low }: PrimaryAction & { low: boolean }) {
-  const [narrow, setNarrow] = useState(false);
+  const [away, setAway] = useState(false);
   useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => {
-      const now = window.scrollY;
+    let from: Element | null = null;
+    let last = 0;
+    // รวมกล่องที่เลื่อนในตัวเอง เช่น ช่องของกระดาน
+    const onScroll = (event: Event) => {
+      const box = event.target instanceof Element ? event.target : document.documentElement;
+      const now = box.scrollTop;
+      if (box !== from) { from = box; last = 0; }
       if (Math.abs(now - last) < 8) return;
-      setNarrow(now > last && now > 40);
+      setAway(now > last && now > 40);
       last = now;
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    document.addEventListener("scroll", onScroll, { passive: true, capture: true });
+    return () => document.removeEventListener("scroll", onScroll, { capture: true });
   }, []);
   return (
     <button
       type="button"
       data-primary
+      data-away={away || undefined}
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className={`floating-action fixed right-4 z-30 flex h-14 min-w-14 touch-manipulation items-center justify-center rounded-3xl bg-accent px-4 text-base font-semibold text-on-accent shadow-(--shadow-float) active:scale-[0.97] disabled:opacity-50 lg:hidden ${low ? "bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]" : "bottom-[calc(var(--tabbar)+1rem+env(safe-area-inset-bottom,0px))]"}`}
+      className={`floating-action fixed right-4 z-30 flex size-14 touch-manipulation items-center justify-center rounded-full bg-accent text-on-accent shadow-(--shadow-float) transition-[translate,opacity] duration-200 active:scale-[0.97] disabled:opacity-50 data-away:pointer-events-none data-away:translate-y-24 data-away:opacity-0 focus-visible:translate-y-0 focus-visible:opacity-100 lg:hidden ${low ? "bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]" : "bottom-[calc(var(--tabbar)+1rem+env(safe-area-inset-bottom,0px))]"}`}
     >
       {icon}
-      <span aria-hidden className={`grid transition-[grid-template-columns,opacity] duration-200 ${narrow ? "grid-cols-[0fr] opacity-0" : "grid-cols-[1fr] opacity-100"}`}>
-        <span className="overflow-hidden whitespace-nowrap"><span className="pl-2">{label}</span></span>
-      </span>
     </button>
   );
 }
