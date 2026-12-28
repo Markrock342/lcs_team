@@ -69,12 +69,14 @@ export function useTasks(enabled = true) {
     return true;
   }
 
-  async function changeStatus(task: Task, to: TaskStatus) {
+  /** take = รับงานที่ยังไม่มีคนทำไปพร้อมกัน */
+  async function changeStatus(task: Task, to: TaskStatus, take = false) {
     if (columnOf(task.status).key === columnOf(to).key) return;
-    if (!(await save(task, { status: to }))) return;
+    const changes: TaskChanges = take && profile ? { status: to, assigned_to: profile.id } : { status: to };
+    if (!(await save(task, changes))) return;
     if (to === "done") void notifyTaskCompleted(task).catch(() => undefined);
     toast(`ย้าย ${task.title} ไป${columnOf(to).label}แล้ว`, async () => {
-      await save({ ...task, status: to }, { status: task.status });
+      await save({ ...task, ...changes }, { status: task.status, ...(take && { assigned_to: task.assigned_to }) });
     }, task.id);
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { Button, Input, Modal, Select, Textarea } from "@/components/ui";
 import { ChoiceChips, FormActions, FormDisclosure, FormError } from "@/components/form-ui";
@@ -50,6 +50,7 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
   const [saving, setSaving] = useState(false);
   const { created } = draft;
   const [error, setError] = useState("");
+  const titleRef = useRef<HTMLTextAreaElement>(null);
   const set = (changes: Partial<Draft>) => setDraft((current) => ({ ...current, ...changes }));
   const today = thaiDay();
   const project = api.clients.find((client) => client.id === draft.client);
@@ -65,7 +66,12 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (saving || badDates || !draft.title.trim()) return;
+    if (saving || badDates) return;
+    if (!draft.title.trim()) {
+      setError("ใส่ชื่องานก่อน");
+      titleRef.current?.focus();
+      return;
+    }
     setSaving(true);
     setError("");
     let repeated = false;
@@ -108,6 +114,7 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
   return (
     <Modal open onClose={close} title="สร้างงาน">
       <form
+        noValidate
         onSubmit={submit}
         className="space-y-5"
         onPaste={(event) => {
@@ -119,13 +126,15 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
       >
         <fieldset disabled={created || saving} className="min-w-0 space-y-5">
           <textarea
+            ref={titleRef}
             aria-label="ชื่องาน"
+            aria-invalid={error === "ใส่ชื่องานก่อน" || undefined}
             data-autofocus
             required
             rows={1}
             maxLength={500}
             value={draft.title}
-            onChange={(event) => set({ title: event.target.value.replace(/\s*\n\s*/g, " ") })}
+            onChange={(event) => { setError(""); set({ title: event.target.value.replace(/\s*\n\s*/g, " ") }); }}
             onKeyDown={(event) => {
               if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
               event.preventDefault();
@@ -141,7 +150,7 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
             me={api.userId}
             value={draft.people}
             onChange={(people) => set({ people })}
-            hint={draft.people.length > 1 ? `แต่ละคนได้งานย่อยของตัวเอง รวม ${draft.people.length} งาน` : undefined}
+            hint={draft.people.length > 1 ? `แต่ละคนได้งานย่อยของตัวเอง รวม ${draft.people.length} งาน` : draft.people.length ? undefined : "ไม่เลือกก็ได้ งานจะรอคนมารับ"}
           />
           <div role="group" aria-label="กำหนดส่ง" className="space-y-1.5">
             <p className="text-sm font-medium">กำหนดส่ง</p>
@@ -186,7 +195,7 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
         <FormError message={badDates ? "กำหนดส่งต้องไม่อยู่ก่อนวันเริ่ม" : error} />
         <FormActions>
           {created && <Button type="button" variant="secondary" disabled={saving} onClick={close}>ปิดโดยไม่แนบ</Button>}
-          <Button type="submit" loading={saving} disabled={badDates || !draft.title.trim()}>{created ? "แนบไฟล์อีกครั้ง" : "สร้างงาน"}</Button>
+          <Button type="submit" loading={saving} disabled={badDates}>{created ? "แนบไฟล์อีกครั้ง" : "สร้างงาน"}</Button>
         </FormActions>
       </form>
     </Modal>

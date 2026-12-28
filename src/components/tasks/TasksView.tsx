@@ -115,7 +115,7 @@ export function TasksView() {
                 label="เลือกชุดงาน"
                 active={tab}
                 onChange={setTab}
-                tabs={[{ key: "mine", label: "ของฉัน", count: api.loading ? undefined : mine }, { key: "team", label: "ทั้งทีม" }, { key: "done", label: "เสร็จแล้ว" }]}
+                tabs={[{ key: "mine", label: "ของฉัน", count: api.loading ? undefined : mine }, { key: "team", label: "ทั้งทีม" }, ...(board ? [] : [{ key: "done" as const, label: "เสร็จแล้ว" }])]}
               />
             </div>
             {tab !== "done" && <button type="button" aria-label={toggle.label} onClick={toggle.onClick} className={TOOL}>{toggle.icon}</button>}

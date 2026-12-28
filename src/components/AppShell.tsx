@@ -249,7 +249,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                 >
                   <span className={`menu-link relative flex h-7 w-14 items-center justify-center rounded-full ${current ? "bg-accent-soft" : ""}`}>
                     <Icon size={20} aria-hidden />
-                    <UnreadBadge count={unread} className="absolute -top-1 left-8" />
+                    <UnreadBadge count={unread} className="absolute -top-1 left-9" />
                   </span>
                   <span className="text-xs">{text}</span>
                 </MenuLink>

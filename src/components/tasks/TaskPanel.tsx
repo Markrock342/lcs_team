@@ -6,7 +6,7 @@ import { Button, Drawer, EmptyState, ErrorState, Select } from "@/components/ui"
 import { FormDisclosure } from "@/components/form-ui";
 import { useKeptText } from "@/hooks/useKeptText";
 import { ListSkeleton } from "@/components/Skeleton";
-import { StageLabel, StageRing, stageIndex } from "@/components/StageRing";
+import { StageBar, StageLabel, StageRing, countStages, stageIndex } from "@/components/StageRing";
 import { TaskAttachments } from "@/components/TaskAttachments";
 import { TaskChecklist } from "@/components/TaskChecklist";
 import { TimeTracker } from "@/components/TimeTracker";
@@ -133,7 +133,6 @@ function TaskDetails({ task, api, onOpen, onClose }: { task: Task; api: TasksApi
   const readOnly = !api.canEdit;
   const today = thaiDay();
   const due = dueText(task, today);
-  const canTake = !readOnly && api.people.some((person) => person.id === api.userId);
   const parent = task.parent_id ? api.tasks.find((row) => row.id === task.parent_id) : undefined;
   const subtasks = api.tasks.filter((row) => row.parent_id === task.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const done = subtasks.filter((row) => row.status === "done").length;
@@ -166,7 +165,7 @@ function TaskDetails({ task, api, onOpen, onClose }: { task: Task; api: TasksApi
       </div>
       {readOnly ? <StageLabel status={task.status} /> : <StageSteps task={task} onPick={(to) => void api.changeStatus(task, to)} />}
       <div className="space-y-0.5">
-        <Property label="ผู้รับผิดชอบ" aside={!task.assigned_to && canTake && <Button type="button" variant="secondary" className="shrink-0 text-accent" onClick={() => void api.save(task, { assigned_to: api.userId })}>รับงานนี้</Button>}>{(id) => (
+        <Property label="ผู้รับผิดชอบ">{(id) => (
           <Select id={id} className={QUIET} disabled={readOnly} value={task.assigned_to ?? ""} onChange={(event) => void api.save(task, { assigned_to: event.target.value || null })}>
             <PersonOptions people={api.people} current={task.assignee} empty="ยังไม่มี" />
           </Select>
@@ -214,6 +213,7 @@ function TaskDetails({ task, api, onOpen, onClose }: { task: Task; api: TasksApi
       {!task.parent_id && (subtasks.length > 0 || !readOnly) && (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold">งานย่อย{subtasks.length > 0 && <span className="font-normal text-muted"> เสร็จ {done} จาก {subtasks.length}</span>}</h3>
+          {subtasks.length > 0 && <StageBar counts={countStages(subtasks)} />}
           {subtasks.length > 0 && (
             <TaskSheet><ul className="divide-y divide-border">
               {subtasks.map((child) => (
@@ -253,9 +253,11 @@ function TaskDetails({ task, api, onOpen, onClose }: { task: Task; api: TasksApi
 function NextFooter({ task, api }: { task: Task; api: TasksApi }) {
   const step = nextStep(task.status);
   if (!step) return null;
+  // งานที่ยังไม่มีคนทำ บอกให้ชัดว่ากดแล้วใครรับ
+  const take = !task.assigned_to && step.to === "in_progress" && api.people.some((person) => person.id === api.userId);
   return (
-    <Button type="button" className="min-h-12 w-full text-base" onClick={() => void api.changeStatus(task, step.to)}>
-      {step.to === "done" && <Check size={18} aria-hidden />}{step.label}
+    <Button type="button" className="min-h-12 w-full text-base" onClick={() => void api.changeStatus(task, step.to, take)}>
+      {step.to === "done" && <Check size={18} aria-hidden />}{take ? "รับและเริ่มทำ" : step.label}
     </Button>
   );
 }
