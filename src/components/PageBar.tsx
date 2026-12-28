@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export type PageBarState = {
@@ -8,6 +8,9 @@ export type PageBarState = {
   title?: string;
   /** หน้าลึก: ปุ่มกลับไปที่นี่ และซ่อนแถบล่าง */
   back?: string;
+  /** กลับแบบถอยประวัติ เช่น ห้องแชทที่เปิดจากรายชื่อ */
+  onBack?: () => void;
+  backLabel?: string;
 };
 
 const SetPageBar = createContext<(state: PageBarState | null) => void>(() => {});
@@ -41,11 +44,24 @@ export function PageMenu({ children }: { children: React.ReactNode }) {
 }
 
 /** หน้าลึกบอกแถบบนมือถือว่าชื่ออะไรและกลับไปไหน */
-export function useDeepPage(title: string | undefined, back: string | undefined) {
+export function useDeepPage(title: string | undefined, back: string | undefined, backLabel?: string, onBack?: () => void) {
   const setBar = useContext(SetPageBar);
+  const latest = useRef(onBack);
+  useEffect(() => { latest.current = onBack; });
+  const own = Boolean(onBack);
   useEffect(() => {
     if (!back) return;
-    setBar({ title, back });
+    setBar({ title, back, backLabel, onBack: own ? () => latest.current?.() : undefined });
     return () => setBar(null);
-  }, [setBar, title, back]);
+  }, [setBar, title, back, backLabel, own]);
+}
+
+/** หน้าระดับเมนูที่อยากให้แถบบนมือถือบอกชื่อเรื่องที่เปิดอยู่ */
+export function useBarTitle(title: string | undefined) {
+  const setBar = useContext(SetPageBar);
+  useEffect(() => {
+    if (!title) return;
+    setBar({ title });
+    return () => setBar(null);
+  }, [setBar, title]);
 }

@@ -1,6 +1,6 @@
 export const CHAT_EMOJI_GROUPS = [
   {
-    label: "รีแอค",
+    label: "แสดงความรู้สึก",
     items: ["👍", "❤️", "😂", "🎉", "👀", "✅", "🔥", "🙏"],
   },
   {

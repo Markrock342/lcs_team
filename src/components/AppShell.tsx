@@ -111,6 +111,8 @@ export function AppShell({
   );
 }
 
+const BACK = "-ml-3 flex size-11 shrink-0 items-center justify-center rounded-lg text-rail-fg active:bg-rail-hover";
+
 function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { profile, can } = useRole();
@@ -206,10 +208,9 @@ function Shell({ children }: { children: React.ReactNode }) {
       <div className={isConversation ? "flex h-[calc(100dvh-var(--keyboard))] flex-col overflow-hidden" : ""}>
         <header className="on-rail sticky top-0 z-40 shrink-0 bg-rail pt-safe text-rail-muted lg:hidden">
           <div className="flex h-13 items-center pl-4 pr-1.5">
-            {back && (
-              <Link href={back} aria-label="กลับ" className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-lg text-rail-fg active:bg-rail-hover">
-                <ArrowLeft size={22} aria-hidden />
-              </Link>
+            {back && (bar?.onBack
+              ? <button type="button" onClick={bar.onBack} aria-label={bar.backLabel ?? "กลับ"} className={BACK}><ArrowLeft size={22} aria-hidden /></button>
+              : <Link href={back} aria-label="กลับ" className={BACK}><ArrowLeft size={22} aria-hidden /></Link>
             )}
             <p className="mr-auto min-w-0 truncate text-lg font-semibold text-rail-fg">{bar?.title ?? getPageTitle(pathname)}</p>
             <button type="button" onClick={() => setSearchOpen(true)} aria-label="ค้นหา" className="flex size-11 shrink-0 items-center justify-center rounded-lg active:bg-rail-hover">
@@ -225,10 +226,10 @@ function Shell({ children }: { children: React.ReactNode }) {
           id="main-content"
           tabIndex={-1}
           className={isConversation
-            ? "flex min-h-0 flex-1 flex-col overflow-hidden pb-(--tabs-space) lg:pb-0"
+            ? `flex min-h-0 flex-1 flex-col overflow-hidden bg-card lg:pb-0 ${deep ? "pb-safe" : "pb-(--tabs-space)"}`
             : `min-w-0 overflow-x-clip lg:pb-8 ${deep ? "pb-[calc(6rem+env(safe-area-inset-bottom,0px))]" : "pb-[calc(var(--tabbar)+6rem+env(safe-area-inset-bottom,0px))]"}`}
         >
-          {isConversation ? <div className="flex min-h-0 w-full flex-1 flex-col px-3 py-2 lg:px-4 lg:py-3">{children}</div> : children}
+          {children}
         </main>
       </div>
 

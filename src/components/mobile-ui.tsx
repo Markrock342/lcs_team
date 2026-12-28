@@ -123,7 +123,7 @@ export function PageHeader({ title, description, back, tabs, tools, toolsClosed 
 }
 
 /** ปุ่มหลักบนมือถือ อยู่ในแถบล่างข้างเมนู จึงไม่บังเนื้อหา */
-function TabAction({ label, icon, onClick, disabled }: PrimaryAction) {
+export function TabAction({ label, icon, onClick, disabled }: PrimaryAction) {
   return (
     <button type="button" data-primary aria-label={label} onClick={onClick} disabled={disabled} className="tab-action fixed m-0! bottom-[calc(0.5rem+env(safe-area-inset-bottom,0px))] right-3 z-45 flex size-12 touch-manipulation items-center justify-center rounded-full bg-accent text-on-accent active:scale-[0.97] disabled:opacity-50 lg:hidden">
       {icon}

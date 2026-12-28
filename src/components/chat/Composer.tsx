@@ -16,12 +16,12 @@ import type { Message, Profile } from "@/lib/types";
 import { TaskPicker } from "./TaskPicker";
 import { outbox } from "./use-chat";
 
-const TOOL = "flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-card-hover hover:text-foreground";
+const TOOL = "flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card-hover hover:text-foreground";
 const ITEM = "flex min-h-11 w-full items-center gap-2.5 px-3.5 text-left text-sm hover:bg-card-hover";
 
 function Chip({ icon, children, label, onRemove }: { icon: React.ReactNode; children: React.ReactNode; label: string; onRemove: () => void }) {
   return (
-    <div className="mb-2 flex min-h-11 items-center gap-2 rounded-xl bg-surface-soft pl-3 text-sm">
+    <div className="mb-2 flex min-h-11 items-center gap-2 rounded-lg bg-surface-soft pl-3 text-sm">
       <span className="shrink-0 text-accent">{icon}</span>
       <span className="min-w-0 flex-1 truncate">{children}</span>
       <button type="button" onClick={onRemove} aria-label={label} className={TOOL}><X size={16} /></button>
@@ -149,7 +149,8 @@ export function Composer({ roomId, threadId, placeholder, me, profiles, gifs, re
 
   return (
     <form onSubmit={submit} onPaste={paste} className="shrink-0 border-t border-border bg-card p-2.5 sm:p-3">
-      {error && <p role="alert" className="mb-2 rounded-xl bg-(--status-red-bg) px-3.5 py-2.5 text-sm text-(--status-red-fg)">{error}</p>}
+      <div className="mx-auto max-w-204">
+      {error && <p role="alert" className="mb-2 rounded-lg bg-(--status-red-bg) px-3.5 py-2.5 text-sm text-(--status-red-fg)">{error}</p>}
       {notice && <Chip icon={<FileText size={15} aria-hidden />} label="ปิดคำแนะนำ" onRemove={() => setNotice("")}><span className="block whitespace-pre-wrap py-2">{notice}</span></Chip>}
       {replyTo && <Chip icon={<CornerDownRight size={15} aria-hidden />} label="ยกเลิกการตอบกลับ" onRemove={onClearReply}><span className="font-medium text-accent">ตอบ {replyTo.sender?.display_name}</span> · {replyTo.content || replyTo.file_name || "ไฟล์แนบ"}</Chip>}
       {draft.task && <Chip icon={<ClipboardList size={15} aria-hidden />} label="เอางานออก" onRemove={() => change({ task: null })}>{draft.task.title}</Chip>}
@@ -163,11 +164,11 @@ export function Composer({ roomId, threadId, placeholder, me, profiles, gifs, re
           {draft.file?.name ?? draft.gif?.name}
         </Chip>
       )}
-      <div className="flex items-end gap-1 rounded-2xl border border-border bg-background p-1 focus-box">
+      <div className="flex items-end gap-1 rounded-2xl border border-control bg-card p-1 focus-box">
         <div ref={tools} className="relative">
           <button type="button" onClick={() => setMenu(!menu)} aria-label="แนบไฟล์ GIF หรืองาน" aria-expanded={menu} className={TOOL}><Plus size={20} className={`transition-transform ${menu ? "rotate-45" : ""}`} /></button>
           {menu && (
-            <div className="absolute bottom-full left-0 z-20 mb-2 w-44 overflow-hidden rounded-xl border border-border bg-card py-1 shadow-(--shadow-float)">
+            <div className="absolute bottom-full left-0 z-20 mb-2 w-44 overflow-hidden rounded-2xl border border-border bg-card py-1 shadow-(--shadow-float)">
               <button type="button" className={ITEM} onClick={() => { setMenu(false); picker.current?.click(); }}><Paperclip size={16} aria-hidden /> แนบไฟล์</button>
               <button type="button" className={ITEM} onClick={() => { setMenu(false); setDialog("gif"); }}><ImagePlay size={16} aria-hidden /> เลือก GIF</button>
               <button type="button" className={ITEM} onClick={() => { setMenu(false); setDialog("task"); }}><ClipboardList size={16} aria-hidden /> แนบงาน</button>
@@ -189,9 +190,10 @@ export function Composer({ roomId, threadId, placeholder, me, profiles, gifs, re
           <button type="button" onMouseDown={(event) => event.stopPropagation()} onClick={() => setEmoji(!emoji)} aria-label="แทรกอิโมจิ" aria-expanded={emoji} className={TOOL}><SmilePlus size={18} /></button>
           <ChatEmojiPicker open={emoji} onClose={() => setEmoji(false)} align="right" onPick={(value) => { input.current?.insertAtCursor(value); setEmoji(false); }} />
         </div>
-        <button type="submit" onMouseDown={(event) => event.preventDefault()} disabled={busy || (!draft.text.trim() && !draft.file && !draft.gif)} aria-label="ส่งข้อความ" className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent transition-colors hover:bg-accent-dim disabled:bg-surface-soft disabled:text-muted"><Send size={18} /></button>
+        <button type="submit" onMouseDown={(event) => event.preventDefault()} disabled={busy || (!draft.text.trim() && !draft.file && !draft.gif)} aria-label="ส่งข้อความ" className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent transition-colors hover:bg-accent-dim disabled:bg-surface-soft disabled:text-muted"><Send size={18} /></button>
       </div>
       <p id={hintId} className="mt-1.5 px-1 text-xs text-muted max-sm:sr-only">Enter ส่ง · Shift + Enter ขึ้นบรรทัดใหม่ · พิมพ์ / ดูคำสั่ง</p>
+      </div>
 
       {dialog === "gif" && <ChatGifPicker gifs={gifs} onPick={(file) => attach([file])} onPickRemote={(gif) => change({ gif, file: null })} onClose={() => setDialog(null)} />}
       {dialog === "task" && <TaskPicker onPick={(task) => { change({ task }); setDialog(null); }} onClose={() => setDialog(null)} />}

@@ -135,8 +135,8 @@ export function ChatView() {
     }
   }
 
-  if (error && !sidebar) return <div className="p-1"><ErrorState title="เปิดแชทไม่สำเร็จ" description={error.message} onRetry={() => void reload()} /></div>;
-  if (loading || looking || !sidebar || !me) return <div className="ticket-card flex-1 p-4"><ListSkeleton rows={7} label="กำลังเปิดแชท" /></div>;
+  if (error && !sidebar) return <div className="flex-1 p-4"><ErrorState title="เปิดแชทไม่สำเร็จ" description={error.message} onRetry={() => void reload()} /></div>;
+  if (loading || looking || !sidebar || !me) return <div className="flex-1 p-4"><ListSkeleton rows={7} label="กำลังเปิดแชท" /></div>;
 
   const title = active ? channelTitle(active, profiles, me.id) : "";
   const other = active && isPrivate(active) ? profiles.find((profile) => profile.id === otherDmUserId(active, me.id)) ?? null : null;
@@ -150,8 +150,8 @@ export function ChatView() {
   );
 
   return (
-    <div className="ticket-card flex h-full min-h-0 flex-1 overflow-hidden">
-      <aside aria-label="รายชื่อการสนทนา" className={`${active ? "max-lg:hidden" : ""} flex min-h-0 w-full flex-col lg:w-80 lg:shrink-0 lg:border-r lg:border-border`}>
+    <div className="flex h-full min-h-0 flex-1 overflow-hidden">
+      <aside aria-label="รายชื่อการสนทนา" className={`${active ? "max-lg:hidden" : ""} flex min-h-0 w-full flex-col lg:w-75 lg:shrink-0 lg:border-r lg:border-border lg:bg-background`}>
         <RoomList sidebar={sidebar} profiles={profiles} me={me.id} active={active} failed={new Set(unsent.filter((item) => item.status === "failed").map((item) => item.roomId))} onRoom={(room) => show(room.id)} onPerson={(id) => void openPerson(id)} onCreate={() => setForm("create")} />
       </aside>
       {active ? (
@@ -162,6 +162,8 @@ export function ChatView() {
           person={other}
           me={me}
           profiles={profiles}
+          online={sidebar.online}
+          onPerson={(id) => void openPerson(id)}
           canCreateTask={can("manage_tasks")}
           jumpTo={wanted === active.id || wanted === active.name ? params.get("msg") : null}
           onBack={() => show(null)}

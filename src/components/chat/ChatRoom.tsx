@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Hash, MessageSquare, Pencil, Pin, Trash2 } from "lucide-react";
+import { Bell, BellOff, Hash, Pencil, Pin, Trash2 } from "lucide-react";
 import { ChatDropZone } from "@/components/ChatDropZone";
-import { ChatMuteButton } from "@/components/ChatMuteButton";
+import { ChatMuteDialog, useMuteExpiry } from "@/components/ChatMuteDialog";
+import { PageMenu, useDeepPage } from "@/components/PageBar";
 import { Avatar, ErrorState } from "@/components/ui";
 import { RowMenu } from "@/components/mobile-ui";
 import { ListSkeleton } from "@/components/Skeleton";
@@ -19,6 +20,7 @@ import { neonRequest } from "@/lib/neon/client";
 import type { Message, MessageReaction, Profile } from "@/lib/types";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
+import { RoomSide } from "./RoomSide";
 import type { MessageActions } from "./MessageItem";
 import { ThreadPane } from "./ThreadPane";
 import { chatWrite, useMarkRead, useRoom, useTyping } from "./use-chat";
@@ -47,6 +49,9 @@ type Props = {
   person: Profile | null;
   me: Profile;
   profiles: Profile[];
+  /** คนที่ออนไลน์อยู่ */
+  online: string[];
+  onPerson: (id: string) => void;
   canCreateTask: boolean;
   jumpTo: string | null;
   onBack: () => void;
@@ -55,7 +60,7 @@ type Props = {
   onMuted: (preference: Pick<Room, "mute_forever" | "muted_until">) => void;
 };
 
-export function ChatRoom({ room, title, person, me, profiles, canCreateTask, jumpTo, onBack, onEdit, onDelete, onMuted }: Props) {
+export function ChatRoom({ room, title, person, me, profiles, online, onPerson, canCreateTask, jumpTo, onBack, onEdit, onDelete, onMuted }: Props) {
   const { confirm, toast } = useActionFeedback();
   const { messages, hasMore, typing, pinned: roomPins, outgoing, error, loading, reload, loadOlder, loadingOlder, patch } = useRoom(room.id, me.id);
   const { typing: onTyping, stop: onStopTyping } = useTyping(room.id);
@@ -63,7 +68,10 @@ export function ChatRoom({ room, title, person, me, profiles, canCreateTask, jum
   const [thread, setThread] = useState<Message | null>(null);
   const [taskFrom, setTaskFrom] = useState<Message | null>(null);
   const [dropped, setDropped] = useState<{ files: File[]; thread: string | null } | null>(null);
+  const [muting, setMuting] = useState(false);
   const stick = useRef(true);
+  useMuteExpiry(room);
+  useDeepPage(title, "/chat", "กลับไปรายชื่อห้อง", () => { if (thread) closeThread(); else onBack(); });
   const loaded = !loading && !error;
   useMarkRead(room.id, messages, me.id);
 
@@ -98,6 +106,11 @@ export function ChatRoom({ room, title, person, me, profiles, canCreateTask, jum
     })();
     return () => { cancelled = true; };
   }, [target, jumpTo, loaded, messages, room.id, reload, toast]);
+
+  function closeThread() {
+    setThread(null);
+    setReplyTo(null);
+  }
 
   /** เปลี่ยนบนจอก่อน แล้วคืนค่าเดิมเมื่อ server ไม่รับ */
   async function change(message: Message, next: Partial<Message>, data: Record<string, unknown>) {
@@ -159,6 +172,10 @@ export function ChatRoom({ room, title, person, me, profiles, canCreateTask, jum
   const dm = isPrivate(room);
   const canManage = !dm && (me.role === "admin" || room.created_by === me.id);
   const muted = isChatMuted(room);
+  const manageItems = canManage ? [
+    { label: "แก้ไขห้อง", icon: <Pencil size={16} />, onClick: onEdit },
+    ...(room.name === "general" ? [] : [{ label: "ลบห้อง", icon: <Trash2 size={16} />, onClick: onDelete, danger: true }]),
+  ] : [];
   const replyInThread = Boolean(thread && replyTo && (replyTo.thread_id === thread.id || replyTo.id === thread.id));
 
   return (
@@ -169,23 +186,19 @@ export function ChatRoom({ room, title, person, me, profiles, canCreateTask, jum
       className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
     >
       <section aria-label={title} className="flex min-w-0 flex-1 flex-col">
-        <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-border px-2 lg:pl-4">
-          <button type="button" onClick={onBack} aria-label="กลับไปรายชื่อห้อง" className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted hover:bg-card-hover lg:hidden"><ChevronLeft size={20} /></button>
+        <h1 className="sr-only lg:hidden">{title}</h1>
+        <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-border pl-4 pr-2 max-lg:hidden">
           {person ? <Avatar name={person.display_name} src={person.avatar_url} size="sm" /> : <Hash size={19} aria-hidden className="shrink-0 text-muted" />}
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-semibold">{title}</h1>
             {(muted || (room.description && !dm)) && <p className={`truncate text-sm ${muted ? "text-(--status-amber-fg)" : "text-muted"}`}>{muted ? chatMuteLabel(room) : room.description}</p>}
           </div>
-          <ChatMuteButton channelId={room.id} title={title} preference={room} onUpdated={onMuted} />
-          {canManage && (
-            <RowMenu items={[
-              { label: "แก้ไขห้อง", icon: <Pencil size={16} />, onClick: onEdit },
-              ...(room.name === "general" ? [] : [{ label: "ลบห้อง", icon: <Trash2 size={16} />, onClick: onDelete, danger: true }]),
-            ]} />
-          )}
+          <button type="button" onClick={() => setMuting(true)} aria-label={`ตั้งค่าการแจ้งเตือน ${title}`} aria-haspopup="dialog" title={chatMuteLabel(room)} className={`flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-card-hover ${muted ? "text-(--status-amber-fg)" : "text-muted"}`}>{muted ? <BellOff size={18} /> : <Bell size={18} />}</button>
+          {manageItems.length > 0 && <RowMenu items={manageItems} />}
         </header>
+        <PageMenu><RowMenu onRail items={[{ label: muted ? "ปิดแจ้งเตือนอยู่" : "ตั้งค่าการแจ้งเตือน", icon: muted ? <BellOff size={16} /> : <Bell size={16} />, onClick: () => setMuting(true) }, ...manageItems]} /></PageMenu>
         {pinned.length > 0 && (
-          <button type="button" onClick={() => setAsked(pinned.at(-1)!.id)} className="flex min-h-11 w-full shrink-0 items-center gap-2 border-b border-border bg-surface-soft px-4 text-left text-sm hover:bg-card-hover">
+          <button type="button" onClick={() => setAsked(pinned.at(-1)!.id)} className={`flex min-h-11 w-full shrink-0 items-center gap-2 border-b border-border bg-surface-soft px-4 text-left text-sm hover:bg-card-hover ${thread ? "" : "min-[100rem]:hidden"}`}>
             <Pin size={14} aria-hidden className="shrink-0 text-accent" />
             <span className="min-w-0 flex-1 truncate">{pinned.at(-1)!.content || pinned.at(-1)!.file_name || "ข้อความที่ปักหมุด"}</span>
             {pinned.length > 1 && <span className="shrink-0 text-muted">อีก {pinned.length - 1}</span>}
@@ -212,18 +225,17 @@ export function ChatRoom({ room, title, person, me, profiles, canCreateTask, jum
                 older={{ hasMore, loading: loadingOlder, load: () => loadOlder().catch((cause) => { toast("โหลดข้อความก่อนหน้าไม่สำเร็จ ลองอีกครั้ง"); throw cause; }) }}
                 empty={(
                   <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
-                    <span className="flex size-14 items-center justify-center rounded-2xl bg-surface-soft text-muted"><MessageSquare size={24} aria-hidden /></span>
                     <p className="text-lg font-semibold">{dm ? `เริ่มคุยกับ ${title}` : `ยังไม่มีข้อความใน #${title}`}</p>
                     <p className="text-sm text-muted">{dm ? "เห็นกันเฉพาะสองคน" : room.description || "ทุกคนในทีมเห็นข้อความในห้องนี้"}</p>
                   </div>
                 )}
               />
             )}
-        <p role="status" className="h-5 shrink-0 truncate px-4 text-xs text-muted">{typing.length > 0 && typingText(typing.map((user) => user.display_name))}</p>
+        <p role="status" className="mx-auto h-5 w-full max-w-212 shrink-0 truncate px-4 text-xs text-muted">{typing.length > 0 && typingText(typing.map((user) => user.display_name))}</p>
         <Composer
           roomId={room.id}
           threadId={null}
-          placeholder={dm ? `ส่งถึง ${title}` : `พิมพ์ถึง #${title}`}
+          placeholder="พิมพ์ข้อความ"
           me={me}
           profiles={profiles}
           gifs={gifs}
@@ -251,9 +263,11 @@ export function ChatRoom({ room, title, person, me, profiles, canCreateTask, jum
           onClearReply={() => setReplyTo(null)}
           onTyping={onTyping}
           onStopTyping={onStopTyping}
-          onClose={() => { setThread(null); setReplyTo(null); }}
+          onClose={closeThread}
         />
       )}
+      {!thread && <RoomSide pinned={pinned} messages={messages} people={profiles.filter((profile) => profile.id !== me.id && profile.role !== "guest")} canMakeTask={Boolean(actions.toTask)} online={new Set(online)} dm={dm} onPin={setAsked} onPerson={onPerson} />}
+      {muting && <ChatMuteDialog open onClose={() => setMuting(false)} channelId={room.id} title={title} preference={room} onUpdated={onMuted} />}
       {taskFrom && <TaskFromMessage message={taskFrom} place={dm ? "ส่วนตัว" : `#${title}`} onClose={() => setTaskFrom(null)} onLinked={(task) => void linkTask(taskFrom, task)} />}
     </ChatDropZone>
   );

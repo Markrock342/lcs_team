@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { ArrowDown, ClipboardList, FileText } from "lucide-react";
 import { Button } from "@/components/ui";
+import { useWide } from "@/hooks/useWide";
 import { dayLabel, isFollowUp } from "@/lib/chat/messages";
 import type { Outgoing } from "@/lib/chat/outbox";
 import type { Message, Profile } from "@/lib/types";
@@ -20,8 +21,8 @@ function OutgoingItem({ item }: { item: Outgoing }) {
       </div>
       <div className="flex min-h-9 flex-wrap items-center justify-end gap-x-1 text-xs text-muted" role={failed ? "alert" : "status"}>
         {failed ? <span className="text-(--status-red-fg)">ส่งไม่สำเร็จ {item.error}</span> : item.status === "uploading" ? "กำลังอัปโหลดไฟล์" : item.status === "queued" ? "รอส่ง" : "กำลังส่ง"}
-        {failed && <button type="button" onClick={() => void outbox.retry(item.id)} className="min-h-9 rounded-lg px-2 text-sm font-semibold text-accent hover:bg-card-hover">ลองส่งอีกครั้ง</button>}
-        {item.status !== "sending" && <button type="button" onClick={() => outbox.discard(item.id)} className="min-h-9 rounded-lg px-2 text-sm font-medium hover:bg-card-hover">{failed ? "ทิ้งข้อความ" : "ยกเลิก"}</button>}
+        {failed && <button type="button" onClick={() => void outbox.retry(item.id)} className="min-h-11 rounded-lg px-2 text-sm font-semibold lg:min-h-9 text-accent hover:bg-card-hover">ลองส่งอีกครั้ง</button>}
+        {item.status !== "sending" && <button type="button" onClick={() => outbox.discard(item.id)} className="min-h-11 rounded-lg px-2 text-sm font-medium lg:min-h-9 hover:bg-card-hover">{failed ? "ทิ้งข้อความ" : "ยกเลิก"}</button>}
       </div>
     </div>
   );
@@ -42,6 +43,7 @@ type Props = {
 };
 
 export function MessageList({ messages, outgoing, me, profiles, actions, jump, stickRef, older, empty }: Props) {
+  const touch = useWide("(hover: none)");
   const box = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const fromBottom = useRef<number | null>(null);
@@ -112,7 +114,7 @@ export function MessageList({ messages, outgoing, me, profiles, actions, jump, s
         }}
         className="h-full overflow-y-auto overscroll-contain px-2 pb-3 sm:px-4"
       >
-        <div ref={content} className={messages.length || sendingCount ? "" : "h-full"}>
+        <div ref={content} className={`mx-auto w-full max-w-204 ${messages.length || sendingCount ? "" : "h-full"}`}>
           {older?.hasMore && <div className="flex justify-center py-3"><Button variant="secondary" loading={older.loading} onClick={() => void loadOlder()}>ดูข้อความก่อนหน้า</Button></div>}
           {messages.map((message, index) => {
             const previous = messages[index - 1];
@@ -121,7 +123,7 @@ export function MessageList({ messages, outgoing, me, profiles, actions, jump, s
             return (
               <div key={message.id}>
                 {newDay && <p className="my-3 flex items-center gap-3 text-xs font-medium text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">{day}</p>}
-                <MessageItem message={message} me={me} profiles={profiles} followUp={isFollowUp(previous, message)} highlighted={jump?.id === message.id} showReads={message.id === lastOwn} actions={actions} />
+                <MessageItem message={message} me={me} profiles={profiles} followUp={isFollowUp(previous, message)} highlighted={jump?.id === message.id} showReads={message.id === lastOwn} touch={touch} actions={actions} />
               </div>
             );
           })}
@@ -129,7 +131,7 @@ export function MessageList({ messages, outgoing, me, profiles, actions, jump, s
           {!messages.length && !sendingCount && empty}
         </div>
       </div>
-      {fresh && <button type="button" onClick={() => { toBottom(); setAtBottom(true); }} className="absolute bottom-3 left-1/2 flex min-h-10 -translate-x-1/2 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent shadow-(--shadow-float)"><ArrowDown size={15} aria-hidden /> ข้อความใหม่</button>}
+      {fresh && <button type="button" onClick={() => { toBottom(); setAtBottom(true); }} className="absolute bottom-3 left-1/2 flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent shadow-(--shadow-float)"><ArrowDown size={15} aria-hidden /> ข้อความใหม่</button>}
     </div>
   );
 }

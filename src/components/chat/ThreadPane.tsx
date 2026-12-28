@@ -40,7 +40,7 @@ export function ThreadPane({ roomId, root, outgoing, me, profiles, actions, jump
           <h2 className="font-semibold">เธรด</h2>
           <p className="truncate text-sm text-muted">{root.content || root.file_name || "ข้อความ"}</p>
         </div>
-        <button type="button" onClick={onClose} aria-label="ปิดเธรด" className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-card-hover"><X size={18} /></button>
+        <button type="button" onClick={onClose} aria-label="ปิดเธรด" className="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-card-hover"><X size={18} /></button>
       </div>
       {loading ? <div className="flex-1 p-4"><ListSkeleton rows={3} label="กำลังโหลดเธรด" /></div>
         : error && !data ? <div className="flex-1 p-4"><ErrorState title="โหลดเธรดไม่สำเร็จ" description={error.message} onRetry={() => void reload()} /></div>
