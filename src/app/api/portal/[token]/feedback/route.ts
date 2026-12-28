@@ -48,7 +48,7 @@ export async function POST(
       const { rows: profiles } = await queryNeon<{ id: string }>(`SELECT id FROM public.profiles`);
       const notifications = profiles.map((profile) => ({
         userId: profile.id,
-        title: `✅ ลูกค้า${statusLabel}งาน`,
+        title: `ลูกค้า${statusLabel}งาน`,
         body: `${authorName} — ${comment?.slice(0, 60) ?? statusLabel}`,
         link: `/clients/${posted.client_id}`,
         sourceType: "portal_feedback",

@@ -113,7 +113,7 @@ export async function processChatMessageNotifications(
       return {
         userId: id,
         title: mentioned
-          ? `💬 ถูก mention ใน ${isDm ? "ข้อความส่วนตัว" : `#${chName}`}`
+          ? `ถูก mention ใน ${isDm ? "ข้อความส่วนตัว" : `#${chName}`}`
           : isDm
             ? "ข้อความส่วนตัว"
             : `#${chName}`,

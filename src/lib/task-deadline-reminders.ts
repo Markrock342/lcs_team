@@ -28,31 +28,31 @@ const REMINDER_COPY: Record<
   { title: string; bodyPrefix: string }
 > = {
   task_deadline_7d: {
-    title: "📅 งานใกล้ครบกำหนด",
+    title: "งานใกล้ครบกำหนด",
     bodyPrefix: "อีก 7 วัน",
   },
   task_deadline_3d: {
-    title: "📅 งานใกล้ครบกำหนด",
+    title: "งานใกล้ครบกำหนด",
     bodyPrefix: "อีก 3 วัน",
   },
   task_deadline_2d: {
-    title: "📅 งานใกล้ครบกำหนด",
+    title: "งานใกล้ครบกำหนด",
     bodyPrefix: "อีก 2 วัน",
   },
   task_deadline_1d: {
-    title: "⏰ งานครบพรุ่งนี้",
+    title: "งานครบพรุ่งนี้",
     bodyPrefix: "อีก 1 วัน",
   },
   task_deadline_today: {
-    title: "🔔 งานครบวันนี้",
+    title: "งานครบวันนี้",
     bodyPrefix: "ครบกำหนดวันนี้",
   },
   task_overdue: {
-    title: "⚠️ งานเลยกำหนด",
+    title: "งานเลยกำหนด",
     bodyPrefix: "เลยกำหนดแล้ว",
   },
   task_stalled: {
-    title: "💤 งานค้างนาน",
+    title: "งานค้างนาน",
     bodyPrefix: "ไม่มีการอัปเดตมา 7 วัน",
   },
 };

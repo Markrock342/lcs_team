@@ -36,7 +36,7 @@ export function TaskCountdown({
     status,
   });
 
-  const pad = size === "sm" ? "px-2.5 py-1 text-[0.8125rem]" : "px-3 py-1 text-sm";
+  const pad = size === "sm" ? "px-2.5 py-1 text-xs" : "px-3 py-1 text-sm";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -47,15 +47,15 @@ export function TaskCountdown({
         {info.label}
       </span>
       {showDates && (startDate || dueDate) && (
-        <span className="inline-flex items-center gap-1 text-muted bg-background/60 border border-border rounded-lg px-2.5 py-1 text-[0.8125rem]">
+        <span className="inline-flex items-center gap-1 text-muted bg-background/60 border border-border rounded-lg px-2.5 py-1 text-xs">
           <CalendarDays size={14} />
           {startDate ? formatTaskDate(startDate) : "—"}
-          {startDate && dueDate && <span>→</span>}
+          {startDate && dueDate && <span>ถึง</span>}
           {dueDate ? formatTaskDate(dueDate) : startDate ? "—" : ""}
         </span>
       )}
       {info.detail && info.tone !== "muted" && !showDates && (
-        <span className="text-[0.8125rem] text-muted">{info.detail}</span>
+        <span className="text-xs text-muted">{info.detail}</span>
       )}
     </div>
   );
