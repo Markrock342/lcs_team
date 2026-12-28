@@ -69,7 +69,7 @@ export function TextFilePreviewModal({
       aria-modal="true"
       aria-label={fileName}
       tabIndex={-1}
-      className="fixed inset-0 z-50 bg-black/80 flex flex-col p-4 sm:p-6"
+      className="fixed inset-0 z-50 bg-(--shade) flex flex-col p-4 sm:p-6"
       onClick={onClose}
     >
       <div

@@ -48,6 +48,7 @@ function trapFocus(container: HTMLElement, event: KeyboardEvent) {
 export function useDialogFocus(open: boolean, onClose: () => void, dialogRef: RefObject<HTMLElement | null>) {
   const onCloseRef = useRef(onClose);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  useBackToClose(open, onClose);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -349,18 +350,19 @@ function useGuardedClose(onClose: () => void, guard: boolean) {
   const [asking, setAsking] = useState(false);
   const dirtyRef = useRef(false);
   const requestClose = () => {
-    if (guard && dirtyRef.current && !asking) setAsking(true);
-    else {
-      dirtyRef.current = false;
-      setAsking(false);
-      onClose();
-    }
+    // ถามค้างอยู่แล้ว การแตะพื้นหลังหรือ Esc ซ้ำต้องไม่ทิ้งข้อมูล
+    if (guard && dirtyRef.current) setAsking(true);
+    else onClose();
+  };
+  const discard = () => {
+    setAsking(false);
+    onClose();
   };
   const bar = asking && (
     <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-(--status-amber-bg) py-2 pl-5 pr-3 text-sm text-(--status-amber-fg)">
       <p className="font-semibold">ยังไม่ได้บันทึก ปิดแล้วข้อมูลที่กรอกจะหายไป</p>
       <span className="ml-auto flex gap-2">
-        <Button type="button" variant="ghost" onClick={requestClose}>ปิดโดยไม่บันทึก</Button>
+        <Button type="button" variant="ghost" onClick={discard}>ปิดโดยไม่บันทึก</Button>
         <Button type="button" variant="secondary" onClick={() => setAsking(false)}>กรอกต่อ</Button>
       </span>
     </div>
@@ -399,16 +401,17 @@ function LayerHeader({ title, tools, onClose }: { title: string; tools?: React.R
 }
 
 /** หน้าต่างกลางจอ · มือถือเป็นแผ่นเลื่อนขึ้นจากล่าง มีขีดจับลากปิดได้ */
-export function Modal({ open, onClose, title, guard = false, size = "md", tools, children }: LayerProps & { size?: "md" | "lg" | "xl" }) {
+export function Modal({ open, ...props }: LayerProps & { size?: "md" | "lg" | "xl" }) {
+  return open ? <ModalLayer {...props} /> : null;
+}
+
+function ModalLayer({ onClose, title, guard = false, size = "md", tools, children }: Omit<LayerProps, "open"> & { size?: "md" | "lg" | "xl" }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const { requestClose, bar, onInput } = useGuardedClose(onClose, guard);
-  useDialogFocus(open, requestClose, dialogRef);
-  useBackToClose(open, requestClose);
-  useExitMotion(open, layerRef);
+  useDialogFocus(true, requestClose, dialogRef);
+  useExitMotion(layerRef);
   const drag = useDragToClose(dialogRef, requestClose);
-
-  if (!open) return null;
 
   return (
     <div ref={layerRef} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
@@ -563,15 +566,16 @@ export function Button({
 }
 
 /** แผงรายละเอียดด้านขวา · มือถือเต็มจอ */
-export function Drawer({ open, onClose, title, guard = false, tools, footer, children }: LayerProps & { footer?: React.ReactNode }) {
+export function Drawer({ open, ...props }: LayerProps & { footer?: React.ReactNode }) {
+  return open ? <DrawerLayer {...props} /> : null;
+}
+
+function DrawerLayer({ onClose, title, guard = false, tools, footer, children }: Omit<LayerProps, "open"> & { footer?: React.ReactNode }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const { requestClose, bar, onInput } = useGuardedClose(onClose, guard);
-  useDialogFocus(open, requestClose, dialogRef);
-  useBackToClose(open, requestClose);
-  useExitMotion(open, layerRef);
-
-  if (!open) return null;
+  useDialogFocus(true, requestClose, dialogRef);
+  useExitMotion(layerRef);
 
   return (
     <div ref={layerRef} className="fixed inset-0 z-50 flex justify-end">

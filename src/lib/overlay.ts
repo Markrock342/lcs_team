@@ -2,34 +2,45 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 type CloseWatcherLike = { onclose: (() => void) | null; destroy: () => void };
 
+// ชั้นที่เปิดอยู่ บนสุดอยู่ท้าย · ใช้ตัวเฝ้าปุ่มกลับตัวเดียวทั้งหน้า กดหนึ่งครั้งจึงปิดหนึ่งชั้นเสมอ
+const layers: { close: () => void }[] = [];
+let watcher: CloseWatcherLike | null = null;
+
+function watchBack() {
+  const Watcher = (window as unknown as { CloseWatcher?: new () => CloseWatcherLike }).CloseWatcher;
+  if (!Watcher || watcher || !layers.length) return;
+  watcher = new Watcher();
+  watcher.onclose = () => {
+    watcher = null;
+    layers.at(-1)?.close();
+    // ยังมีชั้นเหลือ หรือถามก่อนทิ้งแล้วเลือกกรอกต่อ ต้องเฝ้าต่อ
+    window.setTimeout(watchBack);
+  };
+}
+
 /** ปุ่มกลับของ Android ปิดชั้นบนสุดแทนการออกจากหน้า · เบราว์เซอร์ที่ไม่รองรับใช้ปุ่มปิดตามเดิม */
 export function useBackToClose(open: boolean, requestClose: () => void) {
   const closeRef = useRef(requestClose);
   useEffect(() => { closeRef.current = requestClose; }, [requestClose]);
   useEffect(() => {
-    const Watcher = (window as unknown as { CloseWatcher?: new () => CloseWatcherLike }).CloseWatcher;
-    if (!open || !Watcher) return;
-    let watcher: CloseWatcherLike | null = null;
-    let stopped = false;
-    const watch = () => {
-      if (stopped) return;
-      watcher = new Watcher();
-      watcher.onclose = () => {
-        closeRef.current();
-        // ถ้าถามก่อนทิ้งแล้วเลือกกรอกต่อ ชั้นนี้ยังเปิดอยู่ จึงต้องเฝ้าปุ่มกลับต่อ
-        window.setTimeout(watch);
-      };
+    if (!open) return;
+    const layer = { close: () => closeRef.current() };
+    layers.push(layer);
+    watchBack();
+    return () => {
+      layers.splice(layers.indexOf(layer), 1);
+      if (layers.length) return;
+      watcher?.destroy();
+      watcher = null;
     };
-    watch();
-    return () => { stopped = true; watcher?.destroy(); };
   }, [open]);
 }
 
-/** ตอนปิด ให้ภาพสำเนาเลื่อนออกแทนของจริงที่ถูกถอดไปแล้ว */
-export function useExitMotion(open: boolean, layerRef: RefObject<HTMLElement | null>) {
+/** ตอนปิด ให้ภาพสำเนาเลื่อนออกแทนของจริง · ต้องเรียกในชิ้นที่ถูกถอดพร้อมแผง */
+export function useExitMotion(layerRef: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const layer = layerRef.current;
-    if (!open || !layer) return;
+    if (!layer) return;
     return () => {
       if (!layer.isConnected || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const ghost = layer.cloneNode(true) as HTMLElement;
@@ -52,7 +63,7 @@ export function useExitMotion(open: boolean, layerRef: RefObject<HTMLElement | n
       ghost.querySelectorAll<HTMLElement>("[data-scroll]").forEach((node, index) => { node.scrollTop = from[index].scrollTop; });
       window.setTimeout(() => ghost.remove(), 160);
     };
-  }, [open, layerRef]);
+  }, [layerRef]);
 }
 
 const DRAG_CLOSE = 96;

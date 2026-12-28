@@ -34,7 +34,7 @@ export function ThreadPane({ roomId, root, outgoing, me, profiles, actions, jump
   const sending = outgoing.filter((item) => item.threadId === root.id && !messages.some((message) => message.id === item.id));
 
   return (
-    <section aria-label="เธรด" className="panel-in absolute inset-0 z-30 flex min-w-0 flex-col bg-card lg:static lg:w-96 lg:shrink-0 lg:border-l lg:border-border">
+    <section aria-label="เธรด" className="layer-panel absolute inset-0 z-30 flex min-w-0 flex-col bg-card lg:static lg:w-96 lg:shrink-0 lg:border-l lg:border-border">
       <div className="flex min-h-14 items-center gap-2 border-b border-border pl-4 pr-2">
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">เธรด</h2>
