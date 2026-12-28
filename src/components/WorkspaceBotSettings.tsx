@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Bot } from "lucide-react";
+import { Panel } from "@/components/settings/parts";
 import { Button } from "@/components/ui";
 import { neonRequest } from "@/lib/neon/client";
 type Configuration = {
@@ -35,13 +35,13 @@ export function WorkspaceBotSettings() {
     finally {
         setBusy(false);
     } }
-    return <section className="ticket-card space-y-4 p-5"><h2 className="flex items-center gap-2 font-semibold"><Bot size={20} className="text-accent"/>เลขาคิม · AI Assistant</h2>
- {busy && <p role="status" className="text-sm text-muted">กำลังบันทึกสิทธิ์…</p>}
+    return <Panel title="เลขาคิม" description="ผู้ช่วยที่ส่งข้อความเข้าแชทแทนคุณ" className="space-y-4 p-4">
+ {busy && <p role="status" className="text-sm text-muted">กำลังบันทึกสิทธิ์</p>}
  {error && <p role="alert" className="text-sm text-(--status-red-fg)">{error}</p>}
- {!config && !error && <p role="status" className="text-sm text-muted">กำลังโหลด…</p>}
+ {!config && !error && <p role="status" className="text-sm text-muted">กำลังโหลด</p>}
  {config && !config.configured && <p className="text-sm text-muted">ยังไม่ได้เปิดใช้งานเลขาคิมบนเซิร์ฟเวอร์</p>}
- {config?.configured && config.bot && <><p className="text-sm leading-relaxed text-muted">เลือกห้องที่อนุญาตเพียงครั้งเดียว จากนั้นเลขาคิมใน ChatGPT สามารถส่งข้อความเข้าห้องนั้นผ่าน Connector ได้ทันที โดยไม่ต้องเปิดหน้าอนุมัติใน LCS ทุกข้อความ</p>
+ {config?.configured && config.bot && <><p className="text-sm leading-relaxed text-muted">ห้องที่เลือกไว้ เลขาคิมใน ChatGPT ส่งข้อความเข้าได้ทันทีโดยไม่ต้องอนุมัติทีละข้อความ</p>
  <Button variant="secondary" disabled={busy} onClick={() => void save({ enabled: !config.bot!.enabled })}>{config.bot.enabled ? "ระงับการส่งของเลขาคิม" : "เปิดใช้เลขาคิม"}</Button>
- <div className="divide-y divide-border">{config.channels?.map(channel => <label key={channel.id} className="flex min-h-14 items-center justify-between gap-3 py-3"><span className="min-w-0 break-words text-sm">{channel.kind === "dm" ? "DM · " : "#"}{channel.name}</span><input type="checkbox" aria-label={`อนุญาตเลขาคิมใน ${channel.name}`} checked={channel.allowed} disabled={busy} onChange={event => void save({ channel_id: channel.id, allowed: event.target.checked })} className="h-5 w-5 shrink-0 accent-accent"/></label>)}</div></>}
- </section>;
+ <div className="divide-y divide-border">{config.channels?.map(channel => <label key={channel.id} className="flex min-h-14 items-center justify-between gap-3 py-3"><span className="min-w-0 break-words text-sm">{channel.kind === "dm" ? "แชทส่วนตัว " : "#"}{channel.name}</span><input type="checkbox" aria-label={`อนุญาตเลขาคิมใน ${channel.name}`} checked={channel.allowed} disabled={busy} onChange={event => void save({ channel_id: channel.id, allowed: event.target.checked })} className="size-6 shrink-0 accent-accent"/></label>)}</div></>}
+ </Panel>;
 }

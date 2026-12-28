@@ -1,5 +1,6 @@
 "use client";
 
+import { watchInstallPrompt } from "@/lib/install-prompt";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { pushErrorMessage, pushKeysMatch, withPushTimeout } from "@/lib/push-client";
@@ -25,6 +26,8 @@ async function ensureServiceWorker() {
 
 export function PWARegister() {
   const router = useRouter();
+
+  useEffect(() => watchInstallPrompt(), []);
 
   useEffect(() => {
     // แอปที่ติดตั้งแล้ว (Android) ล็อกแนวตั้งได้จริง — เบราว์เซอร์ทั่วไปจะปฏิเสธ ซึ่งไม่เป็นไร

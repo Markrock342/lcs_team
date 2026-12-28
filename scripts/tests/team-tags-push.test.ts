@@ -80,6 +80,7 @@ function browserPush({ stale = false, failure = false, supported = true } = {}) 
   const browserWindow = { PushManager: {}, ...(supported ? { Notification: notification } : {}), isSecureContext: true, atob };
   const loaded = loadModule("src/components/PWARegister.tsx", {
     react: {}, "next/navigation": {}, "@/lib/push-client": { pushErrorMessage, pushKeysMatch, withPushTimeout },
+    "@/lib/install-prompt": { watchInstallPrompt: () => () => {} },
   }, {
     window: browserWindow, Notification: notification,
     navigator: { onLine: true, serviceWorker: { register: async () => { events.push("register"); return reg; }, ready: Promise.resolve(reg) } },
