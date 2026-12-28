@@ -6,7 +6,7 @@ import { loadSource } from "./helpers-load-source.ts";
 
 const nav = loadSource("src/lib/nav.ts", {});
 const { hasPermission } = loadSource("src/lib/permissions.ts", {});
-type Item = { href: string; label: string; tone?: string };
+type Item = { href: string; label: string };
 const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 const canOf = (role: string) => (permission: string) => hasPermission(role, permission);
 const hrefs = (items: Item[]) => items.map((item) => item.href);
@@ -51,10 +51,10 @@ test("ชื่อเมนูตรงกับชื่อหัวหน้�
   }
 });
 
-test("สีประจำเมนูครบทั้งธีมมืดและสว่าง", () => {
+test("ทุกเมนูมีไอคอนของตัวเองและใช้สีโครงชุดเดียวครบสองธีม", () => {
+  const items = [...nav.MAIN_NAV, ...nav.EXTRA_NAV] as (Item & { icon: unknown })[];
+  assert.equal(new Set(items.map((item) => item.icon)).size, items.length);
   const css = readFileSync(root("src/app/globals.css"), "utf8");
-  for (const { tone } of [...nav.MAIN_NAV, ...nav.EXTRA_NAV] as Item[]) {
-    assert.equal(css.split(`--menu-${tone}: `).length - 1, 2, tone);
-    assert.ok(css.includes(`[data-tone="${tone}"]`), tone);
-  }
+  for (const name of ["rail", "rail-hover", "rail-active", "rail-line"]) assert.equal(css.split(`  --${name}: #`).length - 1, 2, name);
+  assert.doesNotMatch(css, /--menu-|data-tone/);
 });
