@@ -14,8 +14,8 @@ export function PeopleChips({ label, hint, people, value, onChange }: {
 }) {
   return (
     <div className="space-y-1.5">
-      <p className="text-sm font-medium text-muted">{label}</p>
-      <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      <p className="text-sm font-medium">{label}</p>
+      <div role="group" aria-label={label} className="flex gap-2 max-sm:-mx-5 max-sm:overflow-x-auto max-sm:px-5 max-sm:scrollbar-none sm:flex-wrap">
         {people.map((person) => {
           const active = value.includes(person.id);
           return (
@@ -24,8 +24,8 @@ export function PeopleChips({ label, hint, people, value, onChange }: {
               type="button"
               aria-pressed={active}
               onClick={() => onChange(active ? value.filter((id) => id !== person.id) : [...value, person.id])}
-              className={`inline-flex min-h-11 max-w-full touch-manipulation items-center gap-2 rounded-full border py-1 pl-1.5 pr-3.5 text-sm font-medium transition-colors ${
-                active ? "border-accent bg-accent-soft text-accent" : "border-border bg-background hover:bg-card-hover"
+              className={`inline-flex min-h-11 max-w-full shrink-0 touch-manipulation items-center gap-2 rounded-full border py-1 pl-1.5 pr-3.5 text-sm font-medium transition-colors ${
+                active ? "border-accent bg-accent-soft text-accent" : "border-border bg-card hover:bg-card-hover"
               }`}
             >
               {active

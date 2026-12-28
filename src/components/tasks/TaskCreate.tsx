@@ -118,8 +118,23 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
         }}
       >
         <fieldset disabled={created || saving} className="min-w-0 space-y-5">
-          <Input label="ชื่องาน" data-autofocus required maxLength={500} value={draft.title} onChange={(event) => set({ title: event.target.value })} placeholder="เช่น ทำหน้าเข้าสู่ระบบ" />
-          {clientId && project && <p className="-mt-3 text-sm text-muted">โปรเจกต์ {project.name}</p>}
+          <textarea
+            aria-label="ชื่องาน"
+            data-autofocus
+            required
+            rows={1}
+            maxLength={500}
+            value={draft.title}
+            onChange={(event) => set({ title: event.target.value.replace(/\s*\n\s*/g, " ") })}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }}
+            placeholder="ต้องทำอะไร"
+            className="field-sizing-content -mx-3 block w-[calc(100%+1.5rem)] resize-none rounded-lg border-0 bg-transparent min-h-11 px-3 py-1.5 text-xl font-semibold leading-snug placeholder:font-normal placeholder:text-muted focus-visible:outline-none"
+          />
+          {clientId && project && <p className="text-sm text-muted">โปรเจกต์ {project.name}</p>}
           <PeopleChips
             label="ผู้รับผิดชอบ"
             people={api.people}
@@ -127,8 +142,8 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
             onChange={(people) => set({ people })}
             hint={draft.people.length > 1 ? `แต่ละคนได้งานย่อยของตัวเอง รวม ${draft.people.length} งาน` : undefined}
           />
-          <div className="space-y-1.5">
-            <Input label="กำหนดส่ง" type="date" value={draft.due} onChange={(event) => set({ due: event.target.value })} />
+          <div role="group" aria-label="กำหนดส่ง" className="space-y-1.5">
+            <p className="text-sm font-medium">กำหนดส่ง</p>
             <div className="flex flex-wrap gap-2">
               {dueChoices.map((choice) => (
                 <button
@@ -136,25 +151,26 @@ export function TaskCreate({ api, clientId, initial, onClose, onCreated }: {
                   type="button"
                   aria-pressed={draft.due === choice.day}
                   onClick={() => set({ due: draft.due === choice.day ? "" : choice.day })}
-                  className={`min-h-11 touch-manipulation rounded-xl border px-3.5 text-sm font-medium transition-colors ${draft.due === choice.day ? "border-accent bg-accent-soft text-accent" : "border-border bg-background hover:bg-card-hover"}`}
+                  className="min-h-11 touch-manipulation rounded-full border border-border px-3.5 text-sm font-medium transition-colors hover:bg-card-hover aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent lg:min-h-10"
                 >
                   {choice.label}
                 </button>
               ))}
+              <div className="min-w-40 flex-1"><Input aria-label="เลือกกำหนดส่งเอง" type="date" value={draft.due} onChange={(event) => set({ due: event.target.value })} /></div>
             </div>
           </div>
+          {!clientId && (
+            <Select label="โปรเจกต์" value={draft.client} onChange={(event) => set({ client: event.target.value })}>
+              <option value="">ไม่ระบุ</option>
+              {api.clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
+            </Select>
+          )}
         </fieldset>
 
         <FileDrop files={draft.files} disabled={saving} onChange={(files) => set({ files })} />
 
         <fieldset disabled={created || saving} className="min-w-0">
-          <FormDisclosure title="เพิ่มเติม" hint="โปรเจกต์ รายละเอียด ความสำคัญ วันเริ่ม" icon={<SlidersHorizontal size={18} />} defaultOpen={Boolean(draft.description || draft.start || (draft.client && !clientId))}>
-            {!clientId && (
-              <Select label="โปรเจกต์" value={draft.client} onChange={(event) => set({ client: event.target.value })}>
-                <option value="">ไม่ระบุ</option>
-                {api.clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
-              </Select>
-            )}
+          <FormDisclosure title="เพิ่มเติม" hint="รายละเอียด ความสำคัญ วันเริ่ม" icon={<SlidersHorizontal size={18} />} defaultOpen={Boolean(draft.description || draft.start)}>
             <Textarea label="รายละเอียด" rows={4} value={draft.description} onChange={(event) => set({ description: event.target.value })} />
             <ChoiceChips
               label="ความสำคัญ"
