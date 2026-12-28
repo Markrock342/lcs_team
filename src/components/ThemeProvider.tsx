@@ -19,7 +19,7 @@ const THEME_CHOICE_KEY = "lcs-theme-choice";
 function syncThemeDocument(theme: ThemeMode) {
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#141619" : "#f5f6f8");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#081120" : "#11264A");
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {

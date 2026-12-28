@@ -1,84 +1,108 @@
 @import "tailwindcss";
 
+/* ค่ากลางของหน้าตาทั้งเว็บ: กรม น้ำเงิน เทา ขาว · เขียว อำพัน แดง ใช้เมื่อมีความหมายเท่านั้น */
 :root {
   color-scheme: dark;
-  --font-ibm-plex: system-ui, "Noto Sans Thai", "Tahoma", sans-serif;
-  --background: oklch(0.195 0.006 260);
-  --foreground: oklch(0.94 0.004 260);
-  --card: oklch(0.235 0.007 260);
-  --card-hover: oklch(0.29 0.009 260);
-  --surface-raised: oklch(0.29 0.009 260);
-  --surface-soft: oklch(0.21 0.006 260);
-  --border: oklch(0.36 0.012 260);
-  --accent: oklch(0.76 0.105 255);
-  --accent-dim: oklch(0.69 0.115 255);
-  --on-accent: oklch(0.18 0.025 255);
-  --accent-glow: oklch(0.76 0.105 255 / 0.06);
-  --muted: oklch(0.73 0.012 260);
-  --sidebar: oklch(0.215 0.007 260);
-  --sale: oklch(0.72 0.13 165);
-  --ink-soft: oklch(0.96 0.012 235 / 0.06);
-  --code-surface: oklch(0.145 0.014 245);
-  --code-gutter: oklch(0.165 0.016 245);
-  --code-foreground: oklch(0.9 0.025 225);
-  --code-line-number: oklch(0.56 0.025 235);
+  --font-ibm-plex: var(--font-plex-latin), var(--font-plex-thai), system-ui, "Noto Sans Thai", "Tahoma", sans-serif;
 
-  --status-slate-bg: oklch(0.34 0.018 245 / 0.55);
-  --status-slate-fg: oklch(0.87 0.02 245);
-  --status-blue-bg: oklch(0.4 0.09 235 / 0.42);
-  --status-blue-fg: oklch(0.88 0.075 225);
-  --status-amber-bg: oklch(0.45 0.09 75 / 0.4);
-  --status-amber-fg: oklch(0.9 0.12 85);
-  --status-violet-bg: oklch(0.42 0.105 295 / 0.42);
-  --status-violet-fg: oklch(0.89 0.075 295);
-  --status-green-bg: oklch(0.4 0.08 165 / 0.42);
-  --status-green-fg: oklch(0.88 0.09 165);
-  --status-red-bg: oklch(0.42 0.1 25 / 0.42);
-  --status-red-fg: oklch(0.88 0.09 25);
+  /* พื้นผิว */
+  --background: #0B1728;
+  --card: #13223B;
+  --card-hover: #1B2D4A;
+  --surface-raised: #1B2D4A;
+  --surface-soft: #0F1D33;
+  --sidebar: #13223B;
+  --foreground: #E6ECF6;
+  --muted: #9FB0C9;
+  --border: #263A58;
+  --control-border: #6E86AA;
+  --ink-soft: #E6ECF60F;
+  --shade: #040A14B3;
 
-  --timeline-blue-bg: oklch(0.39 0.105 230);
-  --timeline-blue-fg: oklch(0.94 0.035 225);
-  --timeline-blue-border: oklch(0.67 0.14 225);
-  --timeline-green-bg: oklch(0.37 0.09 160);
-  --timeline-green-fg: oklch(0.94 0.045 155);
-  --timeline-green-border: oklch(0.66 0.13 160);
-  --timeline-violet-bg: oklch(0.39 0.105 292);
-  --timeline-violet-fg: oklch(0.95 0.035 292);
-  --timeline-violet-border: oklch(0.68 0.13 292);
-  --timeline-orange-bg: oklch(0.43 0.1 58);
-  --timeline-orange-fg: oklch(0.96 0.04 72);
-  --timeline-orange-border: oklch(0.72 0.14 65);
-  --timeline-pink-bg: oklch(0.41 0.105 350);
-  --timeline-pink-fg: oklch(0.96 0.035 350);
-  --timeline-pink-border: oklch(0.7 0.13 350);
-  --timeline-amber-bg: oklch(0.43 0.095 88);
-  --timeline-amber-fg: oklch(0.97 0.04 92);
-  --timeline-amber-border: oklch(0.75 0.13 88);
+  /* การกระทำและสิ่งที่เลือกอยู่ */
+  --accent: #7FB0FF;
+  --accent-dim: #A5C7FF;
+  --on-accent: #0B1728;
+  --accent-soft: #1B3A6B;
+  --sale: #93E0B5;
 
-  /* สีประจำเมนู ใช้กับไอคอนและจุดเน้นเท่านั้น */
-  --menu-today: oklch(0.8 0.12 78);
-  --menu-tasks: oklch(0.8 0.12 255);
-  --menu-projects: oklch(0.8 0.12 165);
-  --menu-code: oklch(0.8 0.12 215);
-  --menu-chat: oklch(0.8 0.12 235);
-  --menu-assistant: oklch(0.8 0.12 295);
-  --menu-finance: oklch(0.8 0.12 145);
-  --menu-schedule: oklch(0.8 0.12 20);
+  /* โครงกรม: เมนูซ้ายและแถบบนมือถือ */
+  --rail: #081120;
+  --rail-fg: #FFFFFF;
+  --rail-muted: #C5D2E6;
+  --rail-hover: #13223B;
+  --rail-active: #1F4680;
+  --rail-line: #1B2D4A;
 
-  --space-xs: 0.25rem;
-  --space-sm: 0.5rem;
-  --space-md: 0.75rem;
-  --space-lg: 1rem;
-  --space-xl: 1.5rem;
-  --space-2xl: 2rem;
-  --radius-control: 0.75rem;
-  --radius-card: 1rem;
-  --radius-section: 1.25rem;
-  --shadow-card: 0 2px 8px oklch(0.1 0.005 260 / 0.14);
-  --shadow-float: 0 12px 32px oklch(0.1 0.005 260 / 0.28);
-  --duration-fast: 160ms;
-  --duration-base: 240ms;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* ขั้นของงาน 4 ขั้น */
+  --stage-track: #3A5174;
+  --stage-todo: #9FB0C9;
+  --stage-doing: #7FB0FF;
+  --stage-review: #F5CF7A;
+  --stage-done: #93E0B5;
+
+  --code-surface: #0A1424;
+  --code-gutter: #0F1D33;
+  --code-foreground: #D5E0F2;
+  --code-line-number: #7C90B0;
+
+  --status-blue-bg: #1B3A6B;
+  --status-blue-fg: #BBD4FF;
+  --status-slate-bg: #24344E;
+  --status-slate-fg: #C3CEDF;
+  --status-amber-bg: #43340F;
+  --status-amber-fg: #F5CF7A;
+  --status-violet-bg: #22345A;
+  --status-violet-fg: #C9D7F2;
+  --status-green-bg: #12402B;
+  --status-green-fg: #93E0B5;
+  --status-red-bg: #4C1E22;
+  --status-red-fg: #FFB4AC;
+
+  /* สีคนที่ไม่มีรูป */
+  --avatar-1: #1F3F77;
+  --avatar-2: #1D5FD1;
+  --avatar-3: #3E5C86;
+  --avatar-4: #2F6F8F;
+  --avatar-5: #5A6B85;
+
+  --radius-control: 0.375rem;
+  --radius-card: 0.625rem;
+  --radius-section: 0.625rem;
+  --radius-sheet: 1rem;
+  --shadow-card: none;
+  --shadow-float: 0 1px 2px #00000040, 0 16px 40px #00000073;
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --rail-width: 14.5rem;
+  --topbar: 3.25rem;
+  --tabbar: 4rem;
+  --keyboard: 0px;
+}
+
+/* ตัวอักษร 6 ขนาด และมุม 3 ค่า ใช้ชื่อคลาสของ Tailwind เดิม */
+@theme {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.55;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.4;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 1.4;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 1rem;
 }
 
 @theme inline {
@@ -95,6 +119,14 @@
   --color-muted: var(--muted);
   --color-sidebar: var(--sidebar);
   --color-sale: var(--sale);
+  --color-control: var(--control-border);
+  --color-accent-soft: var(--accent-soft);
+  --color-rail: var(--rail);
+  --color-rail-fg: var(--rail-fg);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-hover: var(--rail-hover);
+  --color-rail-active: var(--rail-active);
+  --color-rail-line: var(--rail-line);
   --font-sans: var(--font-ibm-plex);
 }
 
@@ -114,6 +146,8 @@ body {
 }
 
 html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overscroll-behavior-y: none;
 }
 
@@ -130,7 +164,13 @@ button:disabled,
   cursor: default;
 }
 
-:where(a, button, input, select, textarea, summary):focus-visible {
+/* กล่องที่รับโฟกัสด้วยโค้ดไม่ใช่ปุ่ม จึงไม่ต้องมีกรอบของเบราว์เซอร์ */
+[role="dialog"]:focus,
+main:focus {
+  outline: none;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -165,55 +205,11 @@ button:disabled,
   touch-action: pan-y;
 }
 
-.bg-brand-glow {
-  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
-}
-
-.bg-brand-mesh {
-  background:
-    radial-gradient(ellipse 70% 42% at 8% -10%, rgba(47, 158, 216, 0.14), transparent 58%),
-    radial-gradient(ellipse 50% 36% at 96% 108%, rgba(61, 186, 154, 0.08), transparent 55%),
-    var(--background);
-}
-
-.border-brand {
-  border-color: color-mix(in oklab, var(--accent) 28%, var(--border));
-}
-
-.shadow-brand {
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
-}
-
-.ticket-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.ticket-kicker::before {
-  content: "";
-  width: 1.35rem;
-  height: 1px;
-  background: color-mix(in oklab, var(--accent) 70%, white);
-}
-
-.ticket-rule {
-  height: 1px;
-  background: repeating-linear-gradient(
-    90deg,
-    color-mix(in oklab, var(--border) 88%, white) 0 7px,
-    transparent 7px 12px
-  );
-}
-
+/* แผ่นงาน: ขอบบางบอกขอบเขต ไม่มีเงา เงาเก็บไว้ให้ของที่ลอย */
 .ticket-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius-section);
-  box-shadow: var(--shadow-card), inset 0 1px 0 var(--ink-soft);
+  border-radius: var(--radius-card);
 }
 
 .job-jacket {
@@ -222,42 +218,25 @@ button:disabled,
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card), inset 0 1px 0 var(--ink-soft);
-  transition:
-    transform var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
-
-.job-jacket:hover {
-  background: var(--surface-raised);
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .job-jacket:hover { background: var(--card-hover); border-color: var(--control-border); }
 }
+.job-jacket:active { background: var(--card-hover); }
 
-.job-jacket:active {
-  transform: translateY(0) scale(0.995);
-}
-
+/* ป้ายสถานะ: คำอ่านได้เสมอ จุดสี่เหลี่ยมช่วยแยกเมื่อแยกสีไม่ออก */
 .status-stamp {
   display: inline-flex;
-  min-height: 1.75rem;
+  min-height: 1.5rem;
   align-items: center;
-  gap: 0.45rem;
-  border-radius: 999px;
-  padding-inline: 0.65rem;
-  font-size: 0.8125rem;
+  gap: 0.375rem;
+  border-radius: var(--radius-control);
+  padding-inline: 0.5rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.4;
   white-space: nowrap;
-}
-
-.status-stamp::before {
-  content: "";
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 2px;
-  background: currentColor;
-  transform: rotate(45deg);
 }
 
 .status-slate { background: var(--status-slate-bg); color: var(--status-slate-fg); }
@@ -270,7 +249,7 @@ button:disabled,
 .auto-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
-  gap: var(--space-lg);
+  gap: 1rem;
 }
 
 .code-workspace-grid {
@@ -298,8 +277,8 @@ button:disabled,
   background: var(--code-surface);
   padding: 0.875rem 1rem;
   color: var(--code-foreground);
-  font-size: 0.8125rem;
-  line-height: 1.65;
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 
 .assistant-message code {
@@ -316,32 +295,7 @@ button:disabled,
   }
 }
 
-.scrollbar-none {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.scrollbar-none::-webkit-scrollbar {
-  display: none;
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #2a4258;
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in oklab, var(--accent) 40%, #2a4258);
-}
+* { scrollbar-width: thin; scrollbar-color: var(--stage-track) transparent; }
 
 input, select, textarea {
   font-family: inherit;
@@ -357,7 +311,7 @@ input, select, textarea {
 }
 
 .amount-input {
-  font-size: 1.875rem !important;
+  font-size: 2rem !important;
   line-height: 1.2;
   appearance: textfield;
   -moz-appearance: textfield;
@@ -387,7 +341,7 @@ input, select, textarea {
     gap: 0.75rem;
     background: var(--background);
     color: var(--foreground);
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     font-weight: 600;
   }
 
@@ -421,12 +375,12 @@ input, select, textarea {
 }
 
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .animate-fade-in {
-  animation: fade-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: fade-in var(--duration-base) var(--ease-out);
 }
 
 @keyframes slide-up {
@@ -435,16 +389,7 @@ input, select, textarea {
 }
 
 .animate-slide-up {
-  animation: slide-up 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 16px rgba(47, 158, 216, 0.08); }
-  50% { box-shadow: 0 0 28px rgba(47, 158, 216, 0.14); }
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 4s ease-in-out infinite;
+  animation: slide-up var(--duration-base) var(--ease-out);
 }
 
 @keyframes toast-in {
@@ -458,23 +403,8 @@ input, select, textarea {
   }
 }
 
-@keyframes toast-out {
-  from {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(calc(-100% - 0.5rem));
-  }
-}
-
 .animate-toast-in {
-  animation: toast-in 0.35s ease-out forwards;
-}
-
-.animate-toast-out {
-  animation: toast-out 0.28s ease-in forwards;
+  animation: toast-in var(--duration-base) var(--ease-out) forwards;
 }
 
 .brief-typing {
@@ -537,9 +467,7 @@ input, select, textarea {
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-slide-up,
-  .animate-pulse-glow,
   .animate-toast-in,
-  .animate-toast-out,
   .brief-dots span,
   .brief-caret {
     animation: none;
@@ -579,157 +507,114 @@ input, select, textarea {
 
 [data-theme="light"] {
   color-scheme: light;
-  --background: oklch(0.97 0.004 260);
-  --foreground: oklch(0.25 0.012 260);
-  --card: oklch(0.995 0.002 260);
-  --card-hover: oklch(0.95 0.007 260);
-  --surface-raised: oklch(0.945 0.008 260);
-  --surface-soft: oklch(0.965 0.005 260);
-  --border: oklch(0.86 0.008 260);
-  --accent: oklch(0.49 0.13 255);
-  --accent-dim: oklch(0.43 0.13 255);
-  --on-accent: oklch(0.99 0.002 260);
-  --accent-glow: oklch(0.49 0.13 255 / 0.05);
-  --muted: oklch(0.49 0.015 260);
-  --sidebar: oklch(0.985 0.003 260);
-  --sale: oklch(0.5 0.12 165);
-  --ink-soft: oklch(0.25 0.025 245 / 0.04);
-  --code-surface: oklch(0.955 0.01 235);
-  --code-gutter: oklch(0.925 0.015 235);
-  --code-foreground: oklch(0.25 0.035 245);
-  --code-line-number: oklch(0.56 0.035 235);
+  --background: #EDF1F7;
+  --card: #FFFFFF;
+  --card-hover: #F1F5FB;
+  --surface-raised: #E3EAF3;
+  --surface-soft: #F5F8FC;
+  --sidebar: #FFFFFF;
+  --foreground: #14233B;
+  --muted: #52617A;
+  --border: #D5DEEA;
+  --control-border: #7889A5;
+  --ink-soft: #14233B0A;
+  --shade: #0B1A3473;
 
-  --status-slate-bg: oklch(0.91 0.015 245);
-  --status-slate-fg: oklch(0.39 0.025 245);
-  --status-blue-bg: oklch(0.91 0.045 230);
-  --status-blue-fg: oklch(0.42 0.13 230);
-  --status-amber-bg: oklch(0.93 0.065 85);
-  --status-amber-fg: oklch(0.42 0.11 65);
-  --status-violet-bg: oklch(0.92 0.045 295);
-  --status-violet-fg: oklch(0.43 0.12 295);
-  --status-green-bg: oklch(0.92 0.05 165);
-  --status-green-fg: oklch(0.4 0.11 165);
-  --status-red-bg: oklch(0.92 0.045 25);
-  --status-red-fg: oklch(0.43 0.13 25);
+  --accent: #1D5FD1;
+  --accent-dim: #174EA6;
+  --on-accent: #FFFFFF;
+  --accent-soft: #E3ECFC;
+  --sale: #11613A;
 
-  --timeline-blue-bg: oklch(0.91 0.05 230);
-  --timeline-blue-fg: oklch(0.34 0.12 230);
-  --timeline-blue-border: oklch(0.66 0.12 230);
-  --timeline-green-bg: oklch(0.91 0.05 160);
-  --timeline-green-fg: oklch(0.33 0.1 160);
-  --timeline-green-border: oklch(0.65 0.11 160);
-  --timeline-violet-bg: oklch(0.92 0.045 292);
-  --timeline-violet-fg: oklch(0.35 0.11 292);
-  --timeline-violet-border: oklch(0.68 0.11 292);
-  --timeline-orange-bg: oklch(0.93 0.055 72);
-  --timeline-orange-fg: oklch(0.36 0.105 55);
-  --timeline-orange-border: oklch(0.7 0.12 65);
-  --timeline-pink-bg: oklch(0.93 0.045 350);
-  --timeline-pink-fg: oklch(0.36 0.11 350);
-  --timeline-pink-border: oklch(0.7 0.11 350);
-  --timeline-amber-bg: oklch(0.94 0.06 92);
-  --timeline-amber-fg: oklch(0.36 0.1 72);
-  --timeline-amber-border: oklch(0.72 0.12 85);
-  --menu-today: oklch(0.52 0.13 78);
-  --menu-tasks: oklch(0.52 0.13 255);
-  --menu-projects: oklch(0.52 0.13 165);
-  --menu-code: oklch(0.52 0.13 215);
-  --menu-chat: oklch(0.52 0.13 235);
-  --menu-assistant: oklch(0.52 0.13 295);
-  --menu-finance: oklch(0.52 0.13 145);
-  --menu-schedule: oklch(0.52 0.13 20);
-  --shadow-card: 0 2px 8px oklch(0.3 0.01 260 / 0.04);
-  --shadow-float: 0 12px 32px oklch(0.3 0.01 260 / 0.13);
-}
+  --rail: #11264A;
+  --rail-hover: #1A3460;
+  --rail-active: #1F4680;
+  --rail-line: #24406E;
 
-[data-theme="light"] .bg-brand-mesh {
-  background:
-    radial-gradient(ellipse 70% 42% at 8% -10%, rgba(27, 126, 179, 0.08), transparent 58%),
-    var(--background);
+  --stage-track: #C3CFDF;
+  --stage-todo: #7889A5;
+  --stage-doing: #1D5FD1;
+  --stage-review: #B06F00;
+  --stage-done: #1B7F4D;
+
+  --code-surface: #F5F8FC;
+  --code-gutter: #E9EFF7;
+  --code-foreground: #1B2C48;
+  --code-line-number: #5F7089;
+
+  --status-blue-bg: #E3ECFC;
+  --status-blue-fg: #174EA6;
+  --status-slate-bg: #E6EBF2;
+  --status-slate-fg: #44536B;
+  --status-amber-bg: #FBF0D6;
+  --status-amber-fg: #7A4B00;
+  --status-violet-bg: #DCE4F2;
+  --status-violet-fg: #1F3F77;
+  --status-green-bg: #DDF3E6;
+  --status-green-fg: #11613A;
+  --status-red-bg: #FCE6E4;
+  --status-red-fg: #A62018;
+  --shadow-float: 0 1px 2px #14233B1A, 0 16px 40px #14233B2E;
 }
 
 /* โครงหน้าระหว่างรอข้อมูล */
-.skeleton {
-  background: linear-gradient(90deg, var(--surface-soft) 25%, var(--card-hover) 50%, var(--surface-soft) 75%);
-  background-size: 200% 100%;
-  animation: skeleton-sweep 1.4s ease-in-out infinite;
-}
-
-@keyframes skeleton-sweep {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
-}
+.skeleton { background: var(--surface-raised); animation: skeleton-breathe 1.4s ease-in-out infinite; }
+@keyframes skeleton-breathe { 50% { opacity: 0.45; } }
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
 }
 
-/* เมนูและหัวหน้าเพจใช้สีเดียวกัน จะได้รู้ว่าอยู่ส่วนไหน */
-[data-tone] { --tone: var(--accent); }
-[data-tone="today"] { --tone: var(--menu-today); }
-[data-tone="tasks"] { --tone: var(--menu-tasks); }
-[data-tone="projects"] { --tone: var(--menu-projects); }
-[data-tone="code"] { --tone: var(--menu-code); }
-[data-tone="chat"] { --tone: var(--menu-chat); }
-[data-tone="assistant"] { --tone: var(--menu-assistant); }
-[data-tone="finance"] { --tone: var(--menu-finance); }
-[data-tone="schedule"] { --tone: var(--menu-schedule); }
+.stage-segment {
+  transition: stroke var(--duration-base) var(--ease-out);
+}
 
-.menu-link,
-.menu-icon,
-.menu-tab-icon {
+.menu-link {
   transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
-}
-
-.menu-icon,
-.menu-chip {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-control);
-  color: var(--tone, var(--muted));
-}
-
-.menu-icon { width: 2rem; height: 2rem; }
-
-.menu-chip {
-  width: 2.5rem;
-  height: 2.5rem;
-  background: color-mix(in oklab, var(--tone, var(--muted)) 14%, transparent);
-}
-
-.menu-link-active {
-  background: color-mix(in oklab, var(--tone) 12%, transparent);
-  color: var(--foreground);
-  font-weight: 600;
-}
-
-.menu-tab-active { color: var(--foreground); }
-.menu-tab-icon { padding: 0.125rem 0.875rem; border-radius: 999px; }
-.menu-tab-active .menu-tab-icon {
-  background: color-mix(in oklab, var(--tone, var(--accent)) 16%, transparent);
-  color: var(--tone, var(--accent));
 }
 
 .segment-thumb { transition: transform var(--duration-base) var(--ease-out); }
 
-/* รายการทยอยขึ้น: บอกลำดับการอ่าน จำกัด 8 แถวแรกไม่ให้รอนาน */
-.stagger > * { animation: fade-in var(--duration-base) var(--ease-out) backwards; }
-.stagger > :nth-child(2) { animation-delay: 28ms; }
-.stagger > :nth-child(3) { animation-delay: 56ms; }
-.stagger > :nth-child(4) { animation-delay: 84ms; }
-.stagger > :nth-child(5) { animation-delay: 112ms; }
-.stagger > :nth-child(6) { animation-delay: 140ms; }
-.stagger > :nth-child(7) { animation-delay: 168ms; }
-.stagger > :nth-child(8) { animation-delay: 196ms; }
-.stagger > :nth-child(n + 9) { animation-delay: 210ms; }
-
-@keyframes panel-in {
-  from { transform: translateX(2rem); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
+/* ชั้นที่ลอย: เข้าตามทิศที่มา ออกเร็วกว่าเข้า */
+@keyframes panel-in { from { transform: translateX(100%); } }
+@keyframes panel-out { to { transform: translateX(100%); } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
+@keyframes fade-out { to { opacity: 0; } }
+.layer-shade { animation: fade-in var(--duration-base) var(--ease-out); }
+.layer-panel { animation: panel-in 260ms var(--ease-out); }
+.layer-sheet { animation: sheet-in 260ms var(--ease-out); }
+@media (min-width: 40rem) {
+  .layer-sheet { animation: dialog-in var(--duration-base) var(--ease-out); }
 }
-.panel-in { animation: panel-in var(--duration-base) var(--ease-out); }
+.layer-out { pointer-events: none; }
+.layer-out .layer-shade { animation: fade-out 160ms ease-in forwards; }
+.layer-out .layer-panel { animation: panel-out 160ms ease-in forwards; }
+.layer-out .layer-sheet { animation: sheet-out 160ms ease-in forwards; }
+@media (min-width: 40rem) {
+  .layer-out .layer-sheet { animation: fade-out var(--duration-fast) ease-in forwards; }
+}
+
+/* วันที่: แสดงแบบไทย ช่องของเครื่องโผล่ตอนกำลังแก้ */
+.date-text { display: none; }
+@supports selector(::-webkit-datetime-edit) {
+  .date-field input::-webkit-calendar-picker-indicator { opacity: 0; }
+  .date-field input:not(:focus)::-webkit-datetime-edit { opacity: 0; }
+  .date-field input:not(:focus) ~ .date-text { display: flex; }
+}
+
+/* เอกสาร A4 มีขนาดของตัวเอง ไม่เปลี่ยนตามหน้าตาเว็บ */
+.a4-doc {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.3333;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.4286;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5556;
+}
 
 @keyframes menu-pop {
   from { transform: translateY(-0.375rem) scale(0.98); opacity: 0; }
@@ -755,12 +640,4 @@ input, select, textarea {
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* การ์ด "ทำสิ่งนี้ก่อน" เด่นด้วยสีเมนูวันนี้ */
-.first-card {
-  background: linear-gradient(120deg, color-mix(in oklab, var(--tone) 16%, var(--card)), var(--card) 70%);
-  border: 1px solid color-mix(in oklab, var(--tone) 34%, var(--border));
-  border-radius: var(--radius-section);
-  box-shadow: var(--shadow-card);
 }

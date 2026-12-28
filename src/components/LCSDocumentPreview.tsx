@@ -46,7 +46,7 @@ function InvoiceReceiptBody({ data, client }: Props) {
 
   return (
     <div
-      className="bg-white text-black text-[11px] leading-relaxed p-8 sm:p-10 min-h-[297mm]"
+      className="a4-doc bg-white text-black text-[11px] leading-relaxed p-8 sm:p-10 min-h-[297mm]"
       style={{ fontFamily: "var(--font-ibm-plex), system-ui, sans-serif" }}
     >
       <div className="text-right mb-6">
@@ -204,7 +204,7 @@ function ProposalBody({ data, client }: Props) {
 
   return (
     <div
-      className="bg-white text-black text-[11px] leading-relaxed p-8 sm:p-10 min-h-[297mm] space-y-6"
+      className="a4-doc bg-white text-black text-[11px] leading-relaxed p-8 sm:p-10 min-h-[297mm] space-y-6"
       style={{ fontFamily: "var(--font-ibm-plex), system-ui, sans-serif" }}
     >
       <div className="text-center border-b border-zinc-300 pb-4">
@@ -356,7 +356,7 @@ function QuotationBody({ data, client }: Props) {
 
   return (
     <div
-      className="bg-white text-black text-[11px] leading-relaxed p-8 sm:p-10 min-h-[297mm] space-y-5"
+      className="a4-doc bg-white text-black text-[11px] leading-relaxed p-8 sm:p-10 min-h-[297mm] space-y-5"
       style={{ fontFamily: "var(--font-ibm-plex), system-ui, sans-serif" }}
     >
       <div className="flex items-start justify-between border-b border-zinc-300 pb-4">
@@ -570,7 +570,7 @@ function AgreementBody({ data }: Pick<Props, "data">) {
 
   return (
     <div
-      className="bg-white text-black text-[11px] leading-relaxed p-8 sm:p-10 min-h-[297mm] space-y-5"
+      className="a4-doc bg-white text-black text-[11px] leading-relaxed p-8 sm:p-10 min-h-[297mm] space-y-5"
       style={{ fontFamily: "var(--font-ibm-plex), system-ui, sans-serif" }}
     >
       <div className="text-center border-b border-zinc-300 pb-4">
