@@ -298,6 +298,7 @@ main:focus {
 }
 
 * { scrollbar-width: thin; scrollbar-color: var(--stage-track) transparent; }
+@utility scrollbar-none { scrollbar-width: none; }
 
 input, select, textarea {
   font-family: inherit;

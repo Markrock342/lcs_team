@@ -8,7 +8,7 @@ import { Avatar, Button, Card, EmptyState, ErrorState, Modal } from "@/component
 import { PageHeader, PageShell, SegmentedTabs } from "@/components/mobile-ui";
 import { ListSkeleton } from "@/components/Skeleton";
 import { TaskPanel } from "@/components/tasks/TaskPanel";
-import { TaskRow } from "@/components/tasks/TaskRow";
+import { TaskRow, TaskSheet } from "@/components/tasks/TaskRow";
 import { useOpenTask } from "@/components/tasks/use-open-task";
 import { useTasks } from "@/components/tasks/use-tasks";
 import { agenda, shiftMonth, taskRange, workloads } from "@/lib/tasks/calendar";
@@ -43,7 +43,7 @@ export function ScheduleView() {
   const daySection = (group: (typeof days)[number]) => (
     <section key={group.day} aria-label={DAY_NAME.format(asDate(group.day))} className="space-y-2">
       <h2 className={`text-sm font-semibold ${group.day === today ? "text-accent" : group.day < today ? "text-(--status-red-fg)" : "text-muted"}`}>{group.day === today && "วันนี้ · "}{DAY_NAME.format(asDate(group.day))}</h2>
-      <ul className="space-y-2">{group.tasks.map((task) => <TaskRow key={task.id} task={task} {...rowActions} />)}</ul>
+      <TaskSheet><ul className="divide-y divide-border">{group.tasks.map((task) => <TaskRow key={task.id} task={task} {...rowActions} />)}</ul></TaskSheet>
     </section>
   );
   const people = workloads(api.tasks, api.people.map((item) => item.id), today).filter((row) => row.id !== null || row.open.length);
@@ -70,7 +70,7 @@ export function ScheduleView() {
                   </div>
                   {row.open.length > 0 && <p className="text-sm text-muted">{row.late > 0 && <span className="font-semibold text-(--status-red-fg)">เลยกำหนด {row.late} · </span>}ส่งใน 7 วัน {row.week} · รอตรวจ {row.review}</p>}
                 </header>
-                {row.open.length > 0 && <ul className="divide-y divide-border border-t border-border">{row.open.slice(0, PEOPLE_SHOWN).map((task) => <TaskRow key={task.id} task={task} nested {...rowActions} />)}</ul>}
+                {row.open.length > 0 && <ul className="@container divide-y divide-border border-t border-border">{row.open.slice(0, PEOPLE_SHOWN).map((task) => <TaskRow key={task.id} task={task} {...rowActions} />)}</ul>}
                 {row.open.length > PEOPLE_SHOWN && <Link href={`/tasks?assignee=${row.id ?? NO_ASSIGNEE}`} className="flex min-h-11 items-center justify-center border-t border-border text-sm font-semibold text-accent hover:bg-card-hover">ดูทั้งหมด {row.open.length} งาน</Link>}
               </Card>
             );
@@ -95,7 +95,7 @@ export function ScheduleView() {
         {undated.length > 0 && (
           <details className="ticket-card group">
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 font-medium">ยังไม่มีกำหนด {undated.length} งาน<ChevronRight size={18} aria-hidden className="text-muted transition-transform group-open:rotate-90" /></summary>
-            <ul className="divide-y divide-border border-t border-border">{undated.map((task) => <TaskRow key={task.id} task={task} nested {...rowActions} />)}</ul>
+            <ul className="@container divide-y divide-border border-t border-border">{undated.map((task) => <TaskRow key={task.id} task={task} {...rowActions} />)}</ul>
           </details>
         )}
       </>
@@ -125,7 +125,7 @@ export function ScheduleView() {
       </div>
       {content()}
       <Modal open={Boolean(day)} onClose={() => setDay(null)} title={day ? DAY_NAME.format(asDate(day)) : ""}>
-        <ul className="-mx-2 divide-y divide-border">{dayTasks.map((task) => <TaskRow key={task.id} task={task} nested {...rowActions} onOpen={(id) => { setDay(null); panel.open(id); }} />)}</ul>
+        <ul className="@container -mx-2 divide-y divide-border">{dayTasks.map((task) => <TaskRow key={task.id} task={task} {...rowActions} onOpen={(id) => { setDay(null); panel.open(id); }} />)}</ul>
       </Modal>
       <TaskPanel taskId={panel.openId} api={api} onOpen={panel.open} onClose={panel.close} />
     </PageShell>

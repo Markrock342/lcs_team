@@ -5,23 +5,28 @@ import { useSearchParams } from "next/navigation";
 import { CheckCircle2, CheckSquare, LayoutGrid, List, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { Button, EmptyState, ErrorState } from "@/components/ui";
 import { PageHeader, PageShell, SearchField, SegmentedTabs } from "@/components/mobile-ui";
+import { useWide } from "@/hooks/useWide";
 import { ListSkeleton } from "@/components/Skeleton";
 import { TASK_PRIORITY_LABELS } from "@/lib/constants";
 import { useStoredChoice } from "@/lib/stored-choice";
-import { DUE_GROUP_LABELS, NO_ASSIGNEE, NO_FILTERS, columnOf, doneRows, groupByDue, matchesFilters, myRows, sharedTaskIds, subtasksByParent, teamRows, type TaskFilters } from "@/lib/tasks/rules";
+import { NO_ASSIGNEE, NO_FILTERS, columnOf, doneRows, matchesFilters, myRows, sharedTaskIds, subtasksByParent, teamRows, type TaskFilters } from "@/lib/tasks/rules";
 import { thaiDay } from "@/lib/thai-date";
 import type { TaskPriority } from "@/lib/types";
 import { TaskBoard } from "./TaskBoard";
 import { TaskCreate } from "./TaskCreate";
 import { TaskFiltersDialog, columnFromStatus } from "./TaskFiltersDialog";
+import { TaskGroups } from "./TaskGroups";
 import { TaskPanel } from "./TaskPanel";
-import { TaskRow } from "./TaskRow";
+import { TaskRow, TaskSheet } from "./TaskRow";
 import { useOpenTask } from "./use-open-task";
 import { useTasks } from "./use-tasks";
 
 type Tab = "mine" | "team" | "done";
 const VIEWS = ["list", "board"] as const;
 const DONE_PAGE = 40;
+const TOOL = "flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-lg text-muted active:bg-surface-raised lg:hidden";
+/** มือถือให้รายการชิดขอบจอ ได้พื้นที่ชื่องานเต็มที่ */
+const BLEED = "max-lg:-mx-4 max-lg:-mt-4 max-lg:rounded-none max-lg:border-x-0 max-lg:border-t-0";
 
 export function TasksView() {
   const params = useSearchParams();
@@ -34,8 +39,11 @@ export function TasksView() {
   const [tab, setTab] = useState<Tab>(() => (linkStatus === "done" ? "done" : linkStatus || params.get("client") || params.get("assignee") ? "team" : "mine"));
   const [view, setView] = useStoredChoice("lcs-tasks-view", VIEWS, "list");
   const [filterOpen, setFilterOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [creating, setCreating] = useState(false);
+  const docked = useWide("(min-width: 96rem)");
   const [doneLimit, setDoneLimit] = useState(DONE_PAGE);
+  const showSearch = searching || Boolean(filters.query);
   const createOpen = api.canEdit && (creating || params.get("create") === "1");
 
   const { tasks, userId } = api;
@@ -67,7 +75,7 @@ export function TasksView() {
     setCreating(false);
     if (params.get("create")) panel.close();
   };
-  const actions = { canEdit: api.canEdit, today, onOpen: panel.open, onNext: (task: Parameters<typeof api.changeStatus>[0], to: Parameters<typeof api.changeStatus>[1]) => void api.changeStatus(task, to) };
+  const actions = { canEdit: api.canEdit, today, openId: panel.openId, onOpen: panel.open, onNext: (task: Parameters<typeof api.changeStatus>[0], to: Parameters<typeof api.changeStatus>[1]) => void api.changeStatus(task, to) };
 
   function content() {
     if (api.loading) return <ListSkeleton rows={6} label="กำลังโหลดงาน" />;
@@ -81,37 +89,18 @@ export function TasksView() {
     if (!count) {
       return <EmptyState icon={<CheckSquare size={26} />} title={tab === "done" ? "ยังไม่มีงานที่เสร็จ" : "ยังไม่มีงาน"} description={tab === "done" ? "งานที่กดเสร็จแล้วจะอยู่ที่นี่" : "สร้างงานแรกแล้วเลือกคนที่รับผิดชอบ"} action={tab === "team" && api.canEdit ? <Button onClick={() => setCreating(true)}><Plus size={17} /> สร้างงาน</Button> : undefined} />;
     }
-    if (board) return <TaskBoard tasks={boardTasks} titles={titles} today={today} canEdit={api.canEdit} onOpen={panel.open} onMove={(task, to) => void api.changeStatus(task, to)} onShowDone={() => setTab("done")} />;
+    if (board) return <TaskBoard tasks={boardTasks} titles={titles} today={today} canEdit={api.canEdit} openId={panel.openId} onOpen={panel.open} onMove={(task, to) => void api.changeStatus(task, to)} onShowDone={() => setTab("done")} />;
     if (tab === "done") {
       return (
         <div className="space-y-3">
-          <ul className="space-y-2.5">
+          <TaskSheet head className={BLEED}><ul className="divide-y divide-border">
             {done.slice(0, doneLimit).map((task) => <TaskRow key={task.id} task={task} parentTitle={task.parent_id ? titles.get(task.parent_id) : undefined} {...actions} />)}
-          </ul>
+          </ul></TaskSheet>
           {done.length > doneLimit && <Button variant="secondary" className="w-full" onClick={() => setDoneLimit((limit) => limit + DONE_PAGE)}>ดูเพิ่ม (เหลือ {done.length - doneLimit} งาน)</Button>}
         </div>
       );
     }
-    return groupByDue(rows, today).map((group) => (
-      <section key={group.key} aria-labelledby={`due-${group.key}`} className="space-y-2.5">
-        <h2 id={`due-${group.key}`} className={`flex items-center gap-2 text-sm font-semibold ${group.key === "overdue" ? "text-(--status-red-fg)" : "text-muted"}`}>
-          {DUE_GROUP_LABELS[group.key]} <span className="font-normal tabular-nums">{group.rows.length}</span>
-        </h2>
-        <ul className="space-y-2.5">
-          {group.rows.map((row) => (
-            <TaskRow
-              key={row.task.id}
-              task={row.task}
-              subtasks={row.subtasks}
-              allSubtasks={children.get(row.task.id)}
-              openSubtasks={narrowed}
-              parentTitle={row.task.parent_id ? titles.get(row.task.parent_id) : undefined}
-              {...actions}
-            />
-          ))}
-        </ul>
-      </section>
-    ));
+    return <TaskGroups rows={rows} subtasks={children} titles={titles} openSubtasks={narrowed} className={BLEED} {...actions} />;
   }
 
   return (
@@ -119,24 +108,27 @@ export function TasksView() {
       <PageHeader
         title="งาน"
         tabs={
-          <SegmentedTabs<Tab>
-            label="เลือกชุดงาน"
-            active={tab}
-            onChange={setTab}
-            tabs={[{ key: "mine", label: "ของฉัน", count: api.loading ? undefined : mine }, { key: "team", label: "ทั้งทีม" }, { key: "done", label: "เสร็จแล้ว" }]}
-          />
+          <div className="flex items-center gap-1">
+            <div className="min-w-0 flex-1">
+              <SegmentedTabs<Tab>
+                label="เลือกชุดงาน"
+                active={tab}
+                onChange={setTab}
+                tabs={[{ key: "mine", label: "ของฉัน", count: api.loading ? undefined : mine }, { key: "team", label: "ทั้งทีม" }, { key: "done", label: "เสร็จแล้ว" }]}
+              />
+            </div>
+            <button type="button" aria-label="ค้นหางาน" aria-expanded={showSearch} onClick={() => { if (showSearch) setFilters({ ...filters, query: "" }); setSearching(!showSearch); }} className={TOOL}>{showSearch ? <X size={20} aria-hidden /> : <Search size={20} aria-hidden />}</button>
+            <button type="button" aria-label={`ตัวกรอง${chips.length ? ` ใช้อยู่ ${chips.length}` : ""}`} onClick={() => setFilterOpen(true)} className={`${TOOL} ${chips.length ? "bg-accent-soft text-accent" : ""}`}><SlidersHorizontal size={20} aria-hidden /></button>
+          </div>
         }
         tools={<>
           <SearchField label="ค้นหางาน" value={filters.query} onChange={(query) => setFilters({ ...filters, query })} />
-          <Button type="button" variant="secondary" onClick={() => setFilterOpen(true)}>
+          <Button type="button" variant="secondary" className="max-lg:hidden" onClick={() => setFilterOpen(true)}>
             <SlidersHorizontal size={16} aria-hidden /> ตัวกรอง{chips.length > 0 && ` (${chips.length})`}
           </Button>
-          {tab !== "done" && (
-            <Button type="button" variant="secondary" onClick={() => setView(board ? "list" : "board")} aria-label={board ? "ดูแบบรายการ" : "ดูแบบกระดาน"}>
-              {board ? <List size={17} aria-hidden /> : <LayoutGrid size={17} aria-hidden />}<span className="max-sm:hidden">{board ? "รายการ" : "กระดาน"}</span>
-            </Button>
-          )}
         </>}
+        toolsClosed={!showSearch}
+        more={tab === "done" ? [] : [board ? { label: "รายการ", icon: <List size={17} aria-hidden />, onClick: () => setView("list") } : { label: "กระดาน", icon: <LayoutGrid size={17} aria-hidden />, onClick: () => setView("board") }]}
         primary={api.canEdit && { label: "สร้างงาน", icon: <Plus size={20} />, onClick: () => setCreating(true) }}
       />
 
@@ -150,11 +142,14 @@ export function TasksView() {
         </div>
       )}
 
-      {content()}
+      <div className={docked && panel.openId ? "grid grid-cols-[minmax(0,1fr)_30rem] items-start gap-6" : ""}>
+        <div className="min-w-0">{content()}</div>
+        {docked && <TaskPanel docked taskId={panel.openId} api={api} onOpen={panel.open} onClose={panel.close} />}
+      </div>
 
       <TaskFiltersDialog open={filterOpen} onClose={() => setFilterOpen(false)} filters={filters} onChange={setFilters} mine={tab === "mine"} onTab={setTab} count={count} api={api} />
       {createOpen && !api.loading && <TaskCreate api={api} clientId={params.get("create") === "1" ? params.get("client") ?? undefined : undefined} onClose={closeCreate} onCreated={(id, repeated) => { if (tab === "done") setTab("team"); if (repeated) panel.open(id); }} />}
-      <TaskPanel taskId={panel.openId} api={api} onOpen={panel.open} onClose={panel.close} />
+      {!docked && <TaskPanel taskId={panel.openId} api={api} onOpen={panel.open} onClose={panel.close} />}
     </PageShell>
   );
 }

@@ -107,8 +107,8 @@ export function TodayView() {
   const taskSection = (title: string, icon: React.ReactNode, tasks: Task[], more: { href: string; label: string }) => tasks.length > 0 && (
     <Card>
       <CardHeader title={title} icon={icon} action={<Link href={more.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:underline">{more.label}</Link>} />
-      <ul className="divide-y divide-border">
-        {tasks.slice(0, SHOWN).map((task) => <TaskRow key={task.id} task={task} nested parentTitle={task.parent_id ? api.tasks.find((row) => row.id === task.parent_id)?.title : undefined} {...rowActions} />)}
+      <ul className="@container divide-y divide-border">
+        {tasks.slice(0, SHOWN).map((task) => <TaskRow key={task.id} task={task} parentTitle={task.parent_id ? api.tasks.find((row) => row.id === task.parent_id)?.title : undefined} {...rowActions} />)}
       </ul>
     </Card>
   );

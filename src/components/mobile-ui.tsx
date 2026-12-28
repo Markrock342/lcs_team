@@ -74,6 +74,8 @@ interface PageHeaderProps {
   tabs?: React.ReactNode;
   /** ค้นหาและตัวกรอง */
   tools?: React.ReactNode;
+  /** มือถือ: ยังไม่โชว์แถวเครื่องมือ รอให้กดเปิด */
+  toolsClosed?: boolean;
   /** คำสั่งรอง: จอคอมเป็นปุ่ม มือถืออยู่ในเมนูจุดบนแถบบน */
   more?: RowMenuItem[];
   /** ปุ่มหลัก 1 ปุ่ม · มือถือเป็นปุ่มลอยมุมล่าง */
@@ -81,7 +83,7 @@ interface PageHeaderProps {
 }
 
 /** แถบควบคุมแถวเดียวของทุกหน้า: ชื่อ แท็บ เครื่องมือ ปุ่มหลัก */
-export function PageHeader({ title, description, back, tabs, tools, more = [], primary }: PageHeaderProps) {
+export function PageHeader({ title, description, back, tabs, tools, toolsClosed = false, more = [], primary }: PageHeaderProps) {
   useDeepPage(title, back);
   return (
     <>
@@ -98,7 +100,7 @@ export function PageHeader({ title, description, back, tabs, tools, more = [], p
             {description && <p className="max-w-3xl truncate text-xs text-muted">{description}</p>}
           </div>
           {tabs && <div className="max-lg:w-full">{tabs}</div>}
-          {tools && <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-lg:basis-full">{tools}</div>}
+          {tools && <div className={`flex min-w-0 flex-1 items-center justify-end gap-2 max-lg:basis-full ${toolsClosed ? "max-lg:hidden" : ""}`}>{tools}</div>}
           {(more.length > 0 || primary) && (
             <div className="flex shrink-0 items-center gap-2 max-lg:hidden lg:ml-auto">
               {more.map((item) => {

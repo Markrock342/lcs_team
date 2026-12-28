@@ -191,7 +191,7 @@ export function Avatar({
 }: {
   name: string;
   src?: string | null;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const initials = name
@@ -203,12 +203,13 @@ export function Avatar({
     .toUpperCase();
 
   const sizeClass = {
+    xs: "w-6 h-6 text-xs",
     sm: "w-7 h-7 text-xs",
     md: "w-9 h-9 text-sm",
     lg: "w-12 h-12 text-base",
   }[size];
 
-  const px = { sm: 28, md: 36, lg: 48 }[size];
+  const px = { xs: 24, sm: 28, md: 36, lg: 48 }[size];
 
   if (src && failedSrc !== src) {
     return (
