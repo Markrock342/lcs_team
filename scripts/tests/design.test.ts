@@ -71,7 +71,7 @@ test("ตัวอักษรต่างจากพื้นอย่าง�
   const pairs: [string, string, number][] = [
     ...["background", "card", "card-hover", "surface-soft", "surface-raised"].flatMap((ground): [string, string, number][] => [["foreground", ground, 4.5], ["muted", ground, 4.5]]),
     ["accent", "card", 4.5], ["accent", "background", 4.5], ["accent", "accent-soft", 4.5], ["on-accent", "accent", 4.5], ["on-accent", "accent-dim", 4.5],
-    ["rail-fg", "rail-active", 4.5], ["rail-muted", "rail", 4.5], ["rail-muted", "rail-hover", 4.5], ["control-border", "card", 3],
+    ["rail-fg", "rail-active", 4.5], ["rail-muted", "rail", 4.5], ["rail-muted", "rail-hover", 4.5], ["badge-fg", "badge", 4.5], ["control-border", "card", 3],
     ...["blue", "slate", "amber", "violet", "green", "red"].map((tone): [string, string, number] => [`status-${tone}-fg`, `status-${tone}-bg`, 4.5]),
   ];
   for (const [theme, values] of [["มืด", dark], ["สว่าง", { ...dark, ...read(lightPart) }]] as const) {
