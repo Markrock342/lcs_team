@@ -2,193 +2,101 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCheck, AtSign, Bell, CheckSquare, Handshake, MessageCircle, Receipt } from "lucide-react";
+import { AtSign, Bell, Check, CheckCheck, CheckSquare, Handshake, MessageCircle, Receipt, Settings, type LucideIcon } from "lucide-react";
 import { useNotifications } from "@/components/NotificationProvider";
-import { PageHeader, PageShell } from "@/components/mobile-ui";
-import {
-  Button,
-  Card,
-  CardHeader,
-  EmptyState,
-  ErrorState,
-  ListRow,
-  PageLoader,
-  StatusStamp,
-} from "@/components/ui";
-import { inferNotificationKind, type NotificationKind } from "@/lib/notifications";
+import { PageHeader, PageShell, SegmentedTabs } from "@/components/mobile-ui";
+import { ListSkeleton } from "@/components/Skeleton";
+import { Card, EmptyState, ErrorState } from "@/components/ui";
+import { clock, dayLabel } from "@/lib/chat/messages";
+import type { AppNotification } from "@/lib/extras-types";
 import { inboxActionsFor } from "@/lib/inbox-actions";
-import { formatDistanceToNow } from "date-fns";
-import { th } from "date-fns/locale";
+import { inferNotificationKind, type NotificationKind } from "@/lib/notifications";
 
-const KIND_ICON = {
-  chat: MessageCircle,
-  mention: AtSign,
-  task: CheckSquare,
-  system: Bell,
-  sales: Handshake,
-  invoice: Receipt,
-} as const;
+const KINDS: Record<NotificationKind, { icon: LucideIcon; label: string }> = {
+  chat: { icon: MessageCircle, label: "แชท" },
+  mention: { icon: AtSign, label: "กล่าวถึง" },
+  task: { icon: CheckSquare, label: "งาน" },
+  system: { icon: Bell, label: "ระบบ" },
+  sales: { icon: Handshake, label: "ขาย" },
+  invoice: { icon: Receipt, label: "เอกสาร" },
+};
+const FILTERS = [["all", "ทั้งหมด"], ["unread", "ยังไม่อ่าน"], ["chat", "ข้อความ"], ["mention", "กล่าวถึงคุณ"]] as const;
+type Filter = (typeof FILTERS)[number][0];
 
-const KIND_ICON_BG = {
-  chat: "bg-accent-soft text-accent",
-  mention: "bg-(--status-violet-bg) text-(--status-violet-fg)",
-  task: "bg-(--status-amber-bg) text-(--status-amber-fg)",
-  system: "bg-(--status-slate-bg) text-(--status-slate-fg)",
-  sales: "bg-(--status-green-bg) text-(--status-green-fg)",
-  invoice: "bg-(--status-blue-bg) text-(--status-blue-fg)",
-} as const;
-
-const KIND_LABEL = {
-  chat: "แชต",
-  mention: "กล่าวถึง",
-  task: "งาน",
-  system: "ระบบ",
-  sales: "ขาย",
-  invoice: "เอกสาร",
-} as const;
-
-function NotificationIcon({ kind }: { kind: NotificationKind }) {
-  const Icon = KIND_ICON[kind];
+function Item({ item, onRead }: { item: AppNotification; onRead: (done?: boolean) => void }) {
+  const kind = inferNotificationKind(item.title, item.link);
+  const { icon: Icon, label } = KINDS[kind];
+  const href = item.link ?? (kind === "system" ? undefined : inboxActionsFor(item)[0].href);
+  const fresh = !item.read && !item.done_at;
+  const row = "group flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 py-2 pl-4 text-left";
+  const content = (
+    <>
+      <Icon size={19} aria-hidden className={`shrink-0 ${fresh ? "text-accent" : "text-muted"}`} />
+      <span className="min-w-0 flex-1 xl:flex xl:items-baseline xl:gap-3">
+        <span className={`block truncate group-hover:text-accent xl:max-w-[45%] xl:shrink-0 ${fresh ? "font-semibold" : ""}`}>{item.title}</span>
+        {item.body && <span className="block min-w-0 truncate text-sm text-muted">{item.body}</span>}
+      </span>
+      {fresh && <span className="size-2.5 shrink-0 rounded-full bg-accent"><span className="sr-only">ยังไม่อ่าน</span></span>}
+      <span className="w-20 shrink-0 text-sm text-muted max-lg:sr-only">{label}</span>
+      <time dateTime={item.created_at} className="shrink-0 text-sm tabular-nums text-muted">{clock(item.created_at)}</time>
+    </>
+  );
   return (
-    <div className={`shrink-0 rounded-lg p-2 ${KIND_ICON_BG[kind]}`} aria-hidden="true">
-      <Icon size={16} />
-    </div>
+    <li className={`flex items-center pr-1 hover:bg-card-hover ${fresh ? "" : "text-muted"}`}>
+      {href
+        ? <Link href={href} onClick={() => onRead()} className={row}>{content}</Link>
+        : <button type="button" onClick={() => onRead()} className={row}>{content}</button>}
+      <button
+        type="button"
+        disabled={Boolean(item.done_at)}
+        onClick={() => onRead(true)}
+        aria-label={item.done_at ? `เสร็จแล้ว ${item.title}` : `ทำเครื่องหมายว่าเสร็จ ${item.title}`}
+        title={item.done_at ? "เสร็จแล้ว" : "ทำเครื่องหมายว่าเสร็จ"}
+        className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${item.done_at ? "text-(--status-green-fg)" : "text-muted hover:bg-accent-soft hover:text-accent"}`}
+      >
+        {item.done_at ? <CheckCheck size={18} aria-hidden /> : <Check size={18} aria-hidden />}
+      </button>
+    </li>
   );
 }
 
 export default function NotificationsPage() {
-  const { items, unreadCount, loading, error, refresh: load, markRead, markAllRead } = useNotifications();
-  const [filter, setFilter] = useState("all");
-  const visible = items.filter((item) => {
-    if (filter === "unread") return !item.read;
-    if (filter === "all") return true;
-    return inferNotificationKind(item.title, item.link) === filter;
-  });
-
-  if (loading) {
-    return <PageLoader label="กำลังโหลดการแจ้งเตือน..." />;
+  const { items, unreadCount, loading, error, refresh, markRead, markAllRead } = useNotifications();
+  const [filter, setFilter] = useState<Filter>("all");
+  const visible = items.filter((item) => filter === "all" || (filter === "unread" ? !item.read : inferNotificationKind(item.title, item.link) === filter));
+  const days = new Map<string, AppNotification[]>();
+  for (const item of visible) {
+    const day = dayLabel(item.created_at);
+    days.set(day, [...(days.get(day) ?? []), item]);
   }
-
-  if (error && !items.length) {
-    return (
-      <PageShell>
-        <ErrorState
-          description={error}
-          onRetry={() => void load()}
-        />
-      </PageShell>
-    );
-  }
-
-  const unread = unreadCount;
 
   return (
     <PageShell>
       <PageHeader
         title="การแจ้งเตือน"
-        description={
-          unread > 0 ? `ยังไม่ได้อ่าน ${unread} รายการ` : "อ่านครบแล้ว"
-        }
-        more={unread > 0 ? [{ label: "อ่านทั้งหมด", icon: <CheckCheck size={17} />, onClick: () => void markAllRead().catch(() => {}) }] : []}
+        description={loading ? undefined : unreadCount > 0 ? `ยังไม่อ่าน ${unreadCount} รายการ` : "อ่านครบแล้ว"}
+        tabs={<SegmentedTabs label="กรองการแจ้งเตือน" active={filter} onChange={setFilter} tabs={FILTERS.map(([key, label]) => ({ key, label, count: key === "unread" ? unreadCount || undefined : undefined }))} />}
+        more={[
+          ...(unreadCount > 0 ? [{ label: "อ่านทั้งหมด", icon: <CheckCheck size={17} />, onClick: () => void markAllRead().catch(() => {}) }] : []),
+          { label: "ตั้งค่าการแจ้งเตือน", icon: <Settings size={17} />, href: "/settings?section=notify" },
+        ]}
       />
-
-      {error && <p role="status" className="rounded-xl bg-(--status-amber-bg) p-3 text-sm text-(--status-amber-fg)">{error}</p>}
-      <div className="flex flex-wrap items-center gap-2" aria-label="กรองการแจ้งเตือน">
-        {[["all", "ทั้งหมด"], ["unread", "ยังไม่อ่าน"], ["chat", "ข้อความ"], ["mention", "กล่าวถึงคุณ"]].map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}
-            className={`min-h-11 rounded-lg px-3 text-sm font-medium ${filter === value ? "bg-accent-soft text-accent" : "text-muted hover:bg-card-hover"}`}>{label}</button>
-        ))}
-        <Link href="/settings" className="ml-auto flex min-h-11 items-center px-2 text-sm text-accent hover:underline">ตั้งค่าการแจ้งเตือน</Link>
-      </div>
-      <Card>
-        <CardHeader
-          title="การแจ้งเตือนล่าสุด"
-          description={`แสดง ${visible.length} รายการล่าสุด · อัปเดตอัตโนมัติ`}
-          icon={<Bell size={18} className="text-accent" />}
-        />
-        {visible.length > 0 ? (
-          <div className="divide-y divide-border">
-        {visible.map((n) => {
-          const kind = inferNotificationKind(n.title, n.link);
-          const actions = inboxActionsFor(n);
-          const content = (
-            <ListRow
-              className={n.done_at ? "opacity-60" : n.read ? undefined : "bg-surface-soft"}
-              leading={<NotificationIcon kind={kind} />}
-              title={<span className="block text-sm">{n.title}</span>}
-              description={
-                <div className="space-y-1">
-                  {n.body && <p>{n.body}</p>}
-                  <time className="block text-xs" dateTime={n.created_at}>
-                  {formatDistanceToNow(new Date(n.created_at), {
-                    addSuffix: true,
-                    locale: th,
-                  })}
-                  </time>
-                </div>
-              }
-              trailing={
-                <div className="flex flex-col items-end gap-1">
-                  <StatusStamp label={KIND_LABEL[kind]} />
-                  <StatusStamp
-                    label={n.done_at ? "เสร็จแล้ว" : n.read ? "อ่านแล้ว" : "ยังไม่อ่าน"}
-                    tone={n.done_at ? "green" : n.read ? "slate" : "blue"}
-                  />
-                </div>
-              }
-            />
-          );
-
-          return (
-            <div key={n.id} className="space-y-2 py-1">
-              {n.link ? (
-                <Link
-                  href={n.link}
-                  onClick={() => void markRead(n.id).catch(() => {})}
-                  className="block hover:bg-card-hover"
-                >
-                  {content}
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void markRead(n.id).catch(() => {})}
-                  className="block w-full text-left hover:bg-card-hover"
-                >
-                  {content}
-                </button>
-              )}
-              {!n.done_at && (
-                <div className="flex flex-wrap gap-2 px-4 pb-3">
-                  {actions.map((action) =>
-                    action.href ? (
-                      <Link key={action.id} href={action.href} onClick={() => void markRead(n.id).catch(() => {})}>
-                        <Button variant="secondary">{action.label}</Button>
-                      </Link>
-                    ) : (
-                      <Button
-                        key={action.id}
-                        variant="secondary"
-                        onClick={() => void markRead(n.id, true).catch(() => {})}
-                      >
-                        {action.label}
-                      </Button>
-                    )
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-          </div>
-        ) : (
-          <EmptyState
-            icon={<Bell size={28} />}
-            title={filter === "all" ? "ยังไม่มีการแจ้งเตือน" : "ไม่มีรายการในตัวกรองนี้"}
-            description="ข้อความ งาน และการกล่าวถึงใหม่จะแสดงที่นี่"
-          />
-        )}
-      </Card>
+      {error && items.length > 0 && <p role="status" className="rounded-lg bg-(--status-amber-bg) p-3 text-sm text-(--status-amber-fg)">{error}</p>}
+      {loading ? <Card className="p-4"><ListSkeleton rows={8} label="กำลังโหลดการแจ้งเตือน" /></Card>
+        : error && !items.length ? <ErrorState description={error} onRetry={() => void refresh()} />
+          : (
+            <Card className="overflow-clip max-lg:-mx-4 max-lg:-mt-4 max-lg:rounded-none! max-lg:border-x-0! max-lg:border-t-0!">
+              {[...days].map(([day, list]) => (
+                <section key={day} aria-label={day}>
+                  <h2 className="border-b border-border bg-surface-soft px-4 py-1.5 text-sm font-medium text-muted">{day}</h2>
+                  <ul className="divide-y divide-border border-b border-border">
+                    {list.map((item) => <Item key={item.id} item={item} onRead={(done) => void markRead(item.id, done).catch(() => {})} />)}
+                  </ul>
+                </section>
+              ))}
+              {!visible.length && <EmptyState icon={<Bell size={26} />} title={filter === "all" ? "ยังไม่มีการแจ้งเตือน" : "ไม่มีรายการในตัวกรองนี้"} description="ข้อความ งาน และการกล่าวถึงใหม่จะแสดงที่นี่" />}
+            </Card>
+          )}
     </PageShell>
   );
 }

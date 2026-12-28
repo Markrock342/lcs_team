@@ -2,7 +2,7 @@
 
 import { CommandPalette } from "@/components/CommandPalette";
 import { PageHeader, PageShell } from "@/components/mobile-ui";
-import { Button } from "@/components/ui";
+import { Button, EmptyState } from "@/components/ui";
 import { Search } from "lucide-react";
 import { useState } from "react";
 
@@ -11,27 +11,10 @@ export default function SearchPage() {
 
   return (
     <PageShell>
-      <PageHeader
-        title="ค้นหา"
-        description="ค้นหางาน โปรเจกต์ ข้อความ และเอกสารจากที่เดียว"
-      />
+      <PageHeader title="ค้นหา" />
       <CommandPalette open={open} onClose={() => setOpen(false)} />
       {!open && (
-        <section className="ticket-card flex flex-col items-start gap-5 p-6 sm:p-8">
-          <div className="flex min-h-14 min-w-14 items-center justify-center rounded-2xl bg-surface-soft text-muted">
-            <Search size={24} />
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-xl font-semibold">พร้อมค้นหาเมื่อคุณต้องการ</h2>
-            <p className="max-w-lg text-sm leading-relaxed text-muted">
-              เปิดหน้าต่างค้นหาอีกครั้ง หรือกด Ctrl K ได้จากทุกหน้า คลิกผลลัพธ์แชทจะพาไปข้อความนั้นเลย
-            </p>
-          </div>
-          <Button type="button" onClick={() => setOpen(true)}>
-            <Search size={18} />
-            เปิดค้นหา
-          </Button>
-        </section>
+        <EmptyState icon={<Search size={26} />} title="ค้นหาจากที่เดียว" description="งาน โปรเจกต์ ข้อความ และเอกสาร กด Ctrl K ได้จากทุกหน้า" action={<Button onClick={() => setOpen(true)}>เปิดค้นหา</Button>} />
       )}
     </PageShell>
   );
