@@ -561,6 +561,9 @@ input, select, textarea {
 }
 
 .rail-small { --rail-width: 4rem; }
+/* ธีมมืด: แผ่นกรมในหน้าต้องลอยพ้นพื้น มือถือยังกลืนกับแถบบน */
+@media (min-width: 64rem) { :root:not([data-theme="light"]) .page-body .bg-rail { background: var(--rail-active); --rail-muted: #DCE6F5; --rail-hover: #2A5899; } }
+
 .rail-mark { transition: transform var(--duration-base) var(--ease-out); }
 
 /* บนพื้นกรม กรอบโฟกัสเป็นสีสว่าง */
@@ -570,7 +573,7 @@ input, select, textarea {
 /* คีย์บอร์ดเปิด: แถบล่างและปุ่มลอยหลบให้ช่องพิมพ์ */
 :root { --tabs-space: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); }
 [data-keyboard] { --tabs-space: 0px; }
-@media (max-width: 63.99rem) { .page-body:has(> .action-dock) { padding-bottom: 5rem; } }
+@media (max-width: 63.99rem) { .page-body:has(> :is(.action-dock, .floating-action)) { padding-bottom: 5rem; } }
 body:has(.tab-action) .tabbar { padding-right: 4rem; }
 [data-keyboard] :is(.tabbar, .tab-action, .floating-action, .action-dock) { visibility: hidden; }
 

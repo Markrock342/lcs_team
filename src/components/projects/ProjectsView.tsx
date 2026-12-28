@@ -36,9 +36,9 @@ function ProjectCard({ project, work, profiles, today, showStatus }: { project: 
             {company && <span className="block truncate text-sm text-muted">{company}</span>}
           </span>
           {people.length > 0 && (
-            <span className="flex shrink-0 -space-x-2" title={people.map((person) => person.display_name).join(", ")}>
-              {people.slice(0, FACES).map((person) => <span key={person.id} className="rounded-full ring-2 ring-card"><Avatar name={person.display_name} src={person.avatar_url} size="sm" /></span>)}
-              {people.length > FACES && <span className="flex size-7 items-center justify-center rounded-full bg-surface-raised text-xs font-semibold ring-2 ring-card">+{people.length - FACES}</span>}
+            <span className="flex shrink-0 gap-0.5" title={people.map((person) => person.display_name).join(", ")}>
+              {people.slice(0, FACES).map((person) => <span key={person.id} className="rounded-full"><Avatar name={person.display_name} src={person.avatar_url} size="sm" /></span>)}
+              {people.length > FACES && <span className="flex size-7 items-center justify-center rounded-full bg-surface-raised text-xs font-semibold">+{people.length - FACES}</span>}
             </span>
           )}
         </span>

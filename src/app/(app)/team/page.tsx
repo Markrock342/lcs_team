@@ -53,7 +53,7 @@ export default function TeamPage() {
                           <span className="relative shrink-0"><Avatar name={member.display_name} src={member.avatar_url} /><span aria-hidden className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card ${online ? "bg-(--status-green-fg)" : "bg-muted"}`} /></span>
                           <div className="min-w-0">
                             <h2 className="truncate font-medium">{member.display_name}</h2>
-                            <p className="truncate text-sm text-muted"><span className="max-lg:hidden">@{member.username}</span><span className="lg:hidden">{ROLE_ASSIGN_LABELS[member.role]}{count === undefined ? "" : count ? ` · งานค้าง ${count}` : " · ไม่มีงานค้าง"} · {online ? "ออนไลน์" : formatPresenceStatus(member.last_seen_at)}</span></p>
+                            <p className="truncate text-sm text-muted"><span className="max-lg:hidden">@{member.username}</span><span className="lg:hidden">{ROLE_ASSIGN_LABELS[member.role]}{count === undefined ? "" : count ? ` · งานค้าง ${count}` : " · ไม่มีงานค้าง"} · {online ? "ออนไลน์" : formatPresenceStatus(member.last_seen_at).replace("ออฟไลน์ · ", "")}</span></p>
                           </div>
                         </div>
                         <div className="max-lg:hidden"><ProfileRoleBadges profile={member} size="xs" /></div>

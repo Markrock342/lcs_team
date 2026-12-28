@@ -31,12 +31,13 @@ function Item({ item, onRead }: { item: AppNotification; onRead: (done?: boolean
   const row = "group flex min-h-14 min-w-0 flex-1 touch-manipulation items-center gap-3 py-2 pl-4 text-left";
   const content = (
     <>
-      <Icon size={19} aria-hidden className={`shrink-0 ${fresh ? "text-accent" : "text-muted"}`} />
+      {/* จุดหน้าแถวบอกว่ายังไม่อ่าน ไอคอนบอกแค่ชนิด */}
+      <span className="-ml-2 -mr-1.5 flex w-2 shrink-0">{fresh && <span className="size-2 rounded-full bg-accent"><span className="sr-only">ยังไม่อ่าน</span></span>}</span>
+      <Icon size={19} aria-hidden className="shrink-0 text-muted" />
       <span className="min-w-0 flex-1 xl:flex xl:items-baseline xl:gap-3">
-        <span className={`block truncate group-hover:text-accent xl:max-w-[45%] xl:shrink-0 ${fresh ? "font-semibold" : ""}`}>{item.title}</span>
-        {item.body && <span className="block min-w-0 truncate text-sm text-muted">{item.body}</span>}
+        <span className={`block truncate group-hover:text-accent xl:max-w-[45%] xl:shrink-0 ${fresh ? "font-medium" : ""}`}>{item.title}</span>
+        {item.body && <span className="min-w-0 text-sm text-muted max-xl:line-clamp-2 xl:block xl:truncate">{item.body}</span>}
       </span>
-      {fresh && <span className="size-2.5 shrink-0 rounded-full bg-accent"><span className="sr-only">ยังไม่อ่าน</span></span>}
       <span className="w-20 shrink-0 text-sm text-muted max-lg:sr-only">{label}</span>
       <time dateTime={item.created_at} className="shrink-0 text-sm tabular-nums text-muted">{clock(item.created_at)}</time>
     </>

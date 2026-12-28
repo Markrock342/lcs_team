@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
-import { stageIndex } from "@/components/StageRing";
+import { StageLabel, stageIndex } from "@/components/StageRing";
 import { monthWeeks, weekBars } from "@/lib/tasks/calendar";
 import type { Task } from "@/lib/types";
 
@@ -16,6 +16,11 @@ const isLate = (task: Task, today: string) => task.status !== "done" && Boolean(
 export function MonthCalendar({ month, tasks, today, selected, onOpen, onDay }: { month: string; tasks: Task[]; today: string; selected: string; onOpen: (id: string) => void; onDay: (day: string) => void }) {
   return (
     <div className="flex min-h-[calc(100dvh-7rem)] flex-col overflow-clip rounded-2xl border border-border bg-card">
+      <p className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-border px-4 py-2 text-xs text-muted">
+        <span>สีแถบคือขั้นของงาน</span>
+        {(["pending", "in_progress", "review"] as const).map((status) => <span key={status} className={`rounded-lg px-2 py-0.5 ${STAGE_TONE[stageIndex(status)]}`}><StageLabel status={status} size={13} /></span>)}
+        <span className="inline-flex items-center gap-1.5"><AlertTriangle size={13} aria-hidden className="text-(--status-red-fg)" />เลยกำหนด</span>
+      </p>
       <div aria-hidden className="grid grid-cols-7 border-b border-border">
         {WEEKDAYS.map((day) => <div key={day} className="py-2 text-center text-xs text-muted">{day}</div>)}
       </div>
